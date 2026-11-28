@@ -3375,9 +3375,7 @@ function programYoluSayfa(ic) {
     videoOynatici({ id: v.id, url: v.url, baslik: v.baslik, sure_sn: +v.sure_sn || 0, prog: true }, vk, ops.basla);
     const alt = h("div", { class: "yol-vid-alt" });
     if (V[j + 1]) alt.append(h("button", { class: "btn", type: "button", style: "margin-left:auto", on: { click: () => programYolu(k.k, { vid: V[j + 1].id }) } }, "Sonraki video →"));
-    alt.append(h("a", { class: "not", href: v.url, target: "_blank", rel: "noopener" }, "YouTube'da aç ↗")); vk.append(alt);
-    const kisa = V.filter(x => x !== v); if (kisa.length) vk.append(h("div", { class: "yol-kisa" }, ...kisa.map(x => { const y = vY(x);
-      return h("button", { type: "button", on: { click: () => programYolu(k.k, { vid: x.id }) } }, h("span", { class: "tur tur-video" }, "Video"), h("b", {}, x.baslik), h("small", {}, [snYaz(+x.sure_sn || 0), y >= 90 ? "✓ izledin" : y ? `%${y}` : ""].filter(Boolean).join(" · "))); }))); }
+    vk.append(alt); }
   sol.append(vk);
   // adım listesi: üstte bölüm paketi, gruplar açılır-kapanır
   sag.append(h("div", { class: "baslik-satir", style: "margin-bottom:4px" }, h("h3", { style: "margin:0" }, "Adım listesi"), h("span", { class: "sayi not" }, `${biten}/${toplam}`)));
@@ -4114,10 +4112,7 @@ function konuYoluSayfa(ic) {
     if (v.ozet_sn != null) alt.append(h("button", { class: "btn yol-toparla", type: "button", title: "Videonun sonundaki özet bölümüne geçer",
       on: { click: () => { if (!oy.git(v.ozet_sn)) konuYolu(f, { sira: g.sira, anlatici: v.anlatici, basla: v.ozet_sn }); } } }, "⏭ Toparlayalım", v.sure_sn > v.ozet_sn ? h("small", {}, ` · ${snYaz(v.sure_sn - v.ozet_sn)}`) : null));
     const i = G.indexOf(g); if (G[i + 1]) alt.append(h("button", { class: "btn", type: "button", style: "margin-left:auto", on: { click: () => konuYolu(f, { sira: G[i + 1].sira }) } }, "Sonraki video →"));
-    alt.append(h("a", { class: "not", href: v.url, target: "_blank", rel: "noopener" }, "YouTube'da aç ↗"));
-    vk.append(alt);
-    const kisa = G.filter(x => x !== g); if (kisa.length) vk.append(h("div", { class: "yol-kisa" }, ...kisa.map(x => { const vv = kvSec(x), y = kvYuzde(x);
-      return h("button", { type: "button", on: { click: () => konuYolu(f, { sira: x.sira }) } }, h("span", { class: "tur tur-" + VTUR_CLS[vv.tur || "anlatim"] }, VTUR[vv.tur || "anlatim"]), h("b", {}, vv.baslik), h("small", {}, [snYaz(vv.sure_sn), y >= 90 ? "✓ izledin" : y ? `%${y}` : ""].filter(Boolean).join(" · "))); }))); }
+    vk.append(alt); }
   sol.append(vk);
   if (MR.length) { const tb = h("div", { class: "mr-tablo", role: "table", "aria-label": "Soru bankası merdiveni" },
       h("div", { class: "mr-s mr-bas", role: "row" }, h("span", { role: "columnheader" }, "Konu"), h("span", { role: "columnheader" }, "İlk Adım"), h("span", { role: "columnheader" }, "Standart")));
@@ -5498,8 +5493,7 @@ async function ogrVideolar(ic) {
     oynat.append(h("div", { class: "kart" }, h("h3", {}, d.baslik), d.aciklama ? h("p", { class: "not", style: "margin-top:-4px" }, d.aciklama) : null,
       h("div", { class: "video-kap" }, h("iframe", { src: `https://www.youtube-nocookie.com/embed/${id}?rel=0`, title: d.baslik, allow: "accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen", allowfullscreen: true })),
       h("div", { style: "display:flex;gap:10px;margin-top:10px;align-items:center" }, IZLEME.some(z => z.ders_id === d.id) ? h("span", { class: "etiket e-iyi" }, "✓ İzledin") :
-        h("button", { class: "btn ana", type: "button", on: { click: async e => { e.currentTarget.disabled = true; try { await q(sb.from("ders_izleme").upsert({ ders_id: d.id, ogrenci_id: BEN.id })); IZLEME.push({ ders_id: d.id, ogrenci_id: BEN.id }); ac(d); ciz(); } catch (er) { bilgi(`<p>${kac(hataMetni(er))}</p>`); } } } }, "İzledim ✓"),
-        h("a", { class: "not", href: d.url, target: "_blank", rel: "noopener" }, "YouTube'da aç ↗")))); scrollTo(0, 0); };
+        h("button", { class: "btn ana", type: "button", on: { click: async e => { e.currentTarget.disabled = true; try { await q(sb.from("ders_izleme").upsert({ ders_id: d.id, ogrenci_id: BEN.id })); IZLEME.push({ ders_id: d.id, ogrenci_id: BEN.id }); ac(d); ciz(); } catch (er) { bilgi(`<p>${kac(hataMetni(er))}</p>`); } } } }, "İzledim ✓")))); scrollTo(0, 0); };
   const ciz = () => { l.innerHTML = ""; DERSLER.forEach(d => { const id = ytKimlik(d.url);
     l.append(h("button", { type: "button", class: "kart video-kart", on: { click: () => ac(d) } }, id ? h("img", { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: "", loading: "lazy" }) : null,
       h("b", {}, d.baslik), h("span", { class: "not" }, (d.tarih ? gun(d.tarih) + " · " : "") + (SEVIYE[d.seviye] || "") + (IZLEME.some(z => z.ders_id === d.id) ? " · ✓ izlendi" : "")))); }); };
