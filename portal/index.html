@@ -1441,6 +1441,26 @@ tr.soluk-satir td{color:var(--soluk)}
 .sayi,.o-sayi,.ozet b,.yon-kutu b,.seri-ust b,.hucre,.isi-tablo td,.tema-no{font-variant-numeric:tabular-nums}
 .ara-ac kbd,.tdug .tk,.tayar-tus{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 .fas .kod{letter-spacing:.02em}
+/* konu kartı (29.11.2026) */
+.fas2{gap:14px}
+.fas2-ust{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center}
+.fas2-b{min-width:0}.fas2-b h4{margin:2px 0 0;overflow-wrap:anywhere}
+.fas2 .kod{font-size:14px;font-weight:700;color:var(--ana);letter-spacing:.04em}
+.fas2-halka{position:relative;width:72px;height:72px}
+.fas2-halka svg{width:72px;height:72px;transform:rotate(-90deg)}
+.fas2-halka .iz{stroke:var(--lacivert2)}.fas2-halka .dl{stroke:var(--ana)}
+.fas2-halka b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.fas2-ilr{display:grid;gap:8px;padding-left:16px}
+.fas2-sat{display:grid;grid-template-columns:70px 1fr 40px;gap:10px;align-items:center;font-weight:600;font-size:15px}
+.fas2-sat em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.fas2-kt{display:flex;flex-wrap:wrap;gap:3px}.fas2-kt i{width:9px;height:9px;border-radius:3px;background:var(--lacivert2)}.fas2-kt i.d{background:var(--ana)}
+.fas2-yok{font-size:13px;color:var(--soluk);font-weight:500}
+.fas2-dugler{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.fas2-d{min-height:72px;border:0;border-radius:12px;padding:12px 14px;font-weight:700;font-size:16px;line-height:1.25;font-family:inherit;color:#fff;cursor:pointer;text-align:center;background:var(--ana)}
+.fas2-d.test{background:var(--lacivert)}
+.fas2-d span{display:block}.fas2-d .ik{font-size:13px;font-weight:600;opacity:.92}
+.fas2-d:hover{filter:brightness(1.1)}
+@media (max-width:420px){.fas2-dugler{grid-template-columns:1fr}}
 .yon-kutular{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:900px){.yon-kutular{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .btn.kilitli-dug{background:transparent;border:1.5px solid color-mix(in srgb,var(--lacivert) 35%,var(--cizgi));color:var(--ana-koyu)}
@@ -2872,6 +2892,20 @@ function yeniSinif() {
 // ---------- öğrenci sayfaları ----------
 const benimSonuc = () => SONUC[BEN.id] || {};
 const etkSay = (oid, f) => { const E = ETKK[oid] || {}; const k = f.etk.kesif.filter((_, i) => E[`${f.kod}|kesif|${i + 1}`]).length, p = f.etk.pek.filter((_, i) => E[`${f.kod}|pek|${i + 1}`]).length; return { k, p, n: f.etk.kesif.length + f.etk.pek.length }; };
+// 29.11.2026: konu kartı — halka, kutucuklu ilerleme (her test/etkinlik bir kutu) ve iki büyük düğme. Düğme metni ilerlemeye göre Başla / Devam Et.
+function konuKarti(f, { kilit, cz, tt, e }) {
+  const ed = e.k + e.p, top = tt + e.n, yuz = (d, n) => n ? Math.round(100 * d / n) : 0, P = yuz(cz + ed, top);
+  const taslakVar = f.testler.some(t => taslak(`${f.kod}-${t.tip}${t.no}`));
+  const konuDevam = ed > 0, testDevam = cz > 0 || taslakVar;
+  const halka = h("div", { class: "fas2-halka" }); halka.innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke-width="4" class="iz"/><circle cx="18" cy="18" r="15" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="${(94.2 * (1 - P / 100)).toFixed(1)}" class="dl"/></svg><b>%${P}</b>`;
+  const satir = (ad, n, d) => { const kt = h("span", { class: "fas2-kt" }); for (let i = 0; i < Math.min(n, 40); i++) kt.append(h("i", { class: i < d ? "d" : "" }));
+    return h("div", { class: "fas2-sat", title: `${ad}: ${d}/${n}` }, h("span", {}, ad), n ? kt : h("span", { class: "fas2-yok" }, "yok"), h("em", {}, n ? `%${yuz(d, n)}` : "–")); };
+  const dug = (sinif, ust, dev, tik) => h("button", { type: "button", class: "fas2-d " + sinif, on: { click: tik } }, h("span", { class: "ik" }, ust), h("span", {}, dev ? "Devam Et" : "Başla"));
+  return h("div", { class: "kart fas fas2 r-" + temaRenk(f) }, kilit,
+    h("div", { class: "fas2-ust" }, halka, h("div", { class: "fas2-b" }, h("span", { class: "kod" }, (f.dizi === "LGS" ? `LGS · ${f.kod}` : `${fBrans(f)}.${f.kod}`) + (f.fasikul ? ` · Fasikül ${f.fasikul}` : "")), h("h4", {}, f.ad))),
+    h("div", { class: "fas2-ilr" }, satir("Test", tt, cz), satir("Etkinlik", e.n, ed)),
+    h("div", { class: "fas2-dugler" }, dug("konu", "Konuyu Öğrenmeye", konuDevam, () => konuYolu(f, {})), dug("test", "Test Çözmeye", testDevam, () => testleriAc(f))));
+}
 const etkBtn = (f, tur, yazi) => h("button", { type: "button", class: "b-" + tur, on: { click: () => etkinlikAc(f.kod, tur) } }, yazi);
 const OGRS = {
 async kredi(ic) {
@@ -2934,12 +2968,14 @@ kitap(ic) {
       TS.n++; TS.cz += cz; TS.tt += tt; TS.el.textContent = `${TS.n} konu · ${TS.cz}/${TS.tt} test çözüldü`;
       const kilit = !f.ek && KREDI && !krediAcik("paket", f.kod) ? h("button", { type: "button", class: "kilit-dug", title: `Konu paketi · ${krediFiyat("paket")} kredi`, "aria-label": "Konu paketi: fiyat ve ödeme bilgisi",
           on: { click: async () => { if (await krediAc("paket", f.kod, `${f.kod} ${f.ad} · konu paketi`)) uygulama(); } } }, ikon("kilit")) : null;
-      g.append(h("div", { class: "kart fas r-" + temaRenk(f) }, kilit, h("span", { class: "kod" }, f.ek ? `Ek soru seti · ${f.testler.reduce((a, t) => a + t.sorular.length, 0)} soru` : (f.dizi === "LGS" ? `LGS · ${f.kod}` : `${fBrans(f)}.${f.kod}`) + (f.fasikul ? ` · Fasikül ${f.fasikul}` : "")), h("h4", {}, f.ad),
+      if (f.ek) { g.append(h("div", { class: "kart fas r-" + temaRenk(f) }, kilit, h("span", { class: "kod" }, f.ek ? `Ek soru seti · ${f.testler.reduce((a, t) => a + t.sorular.length, 0)} soru` : (f.dizi === "LGS" ? `LGS · ${f.kod}` : `${fBrans(f)}.${f.kod}`) + (f.fasikul ? ` · Fasikül ${f.fasikul}` : "")), h("h4", {}, f.ad),
         h("span", { class: "not" }, f.ek ? (cz ? "Çözüldü" : "Henüz çözülmedi") : `Testler ${cz}/${tt} · Etkinlikler ${e.k + e.p}/${e.n}`),
         f.ek ? null : h("div", { class: "fas-ilerle", title: "İlerleme" }, h("i", { style: `width:${Math.round(100 * (cz + e.k + e.p) / Math.max(1, tt + e.n))}%` })),
         h("div", { class: "baglar" }, f.ek ? null : h("button", { type: "button", class: "b-yol", on: { click: () => konuYolu(f, {}) } }, "Konuyu öğren →"), f.ek ? h("button", { type: "button", on: { click: ev => dosyaAc(ekPdfYol(`${f.kod}-${f.testler[0].tip}${f.testler[0].no}`), ev.currentTarget) } }, "Soru kitapçığı (PDF)") : null,
           h("button", { type: "button", class: "b-test", on: { click: () => testleriAc(f) } }, "Testler"),
-          null))); });
+          null))); }
+      else g.append(konuKarti(f, { kilit, cz, tt, e }));
+    });
     if (!alan.children.length) alan.append(qq ? h("p", { class: "ekran-yok" }, "Bu aramayla eşleşen konu yok.")
       : bosEkran("📚", bosBaslik(pr), "Konu anlatımları, videolar, etkinlikler ve testler yüklendiği anda burada görünecek.")); };
   ara.oninput = ciz; ciz();
@@ -4625,7 +4661,7 @@ const etkAdres = (f, tur) => depoSayfa(`etkinlik/${f.kod}/${tur === "kesif" ? "k
 const ATOLYE = {
   "6.1.6": [["doldur-tasir", "Doldur ve Taşır · Bileşik ve tam sayılı kesir", "/6-sinif/mat-6-1-6/doldur-tasir.html"], ["doldur-cevir", "Doldur ve Taşır · Çevir", "/6-sinif/mat-6-1-6/doldur-cevir.html"]],
   "4.1.10": [["kesir-seritleri", "Kesir Şeritleri · Toplama ve çıkarma", "/4-sinif/mat-4-1-10/kesir-seritleri.html"], ["kesir-hesapla", "Kesir Şeritleri · Hesapla", "/4-sinif/mat-4-1-10/kesir-hesapla.html"], ["serit-modeli", "Şerit Modeli · Kesir problemleri", "/4-sinif/mat-4-1-10/serit-modeli.html"], ["serit-coz", "Şerit Modeli · Problem çöz", "/4-sinif/mat-4-1-10/serit-coz.html"]],
-  "7.1.4": [["ust-uste-carpma", "Üst Üste Çarpma · Ondalık ve kesir modeli", "/7-sinif/mat-7-1-4/ust-uste-carpma.html"], ["ust-uste-bul", "Üst Üste Çarpma · Çarpımı bul", "/7-sinif/mat-7-1-4/ust-uste-bul.html"], ["ust-uste-kesir", "Üst Üste Çarpma · Kesirlerle çarpma", "/7-sinif/mat-7-1-4/ust-uste-kesir.html"], ["kesir-seritleri", "Kesir Şeritleri · Toplama ve çıkarma", "/7-sinif/mat-7-1-4/kesir-seritleri.html"], ["kesir-hesapla", "Kesir Şeritleri · Hesapla", "/7-sinif/mat-7-1-4/kesir-hesapla.html"], ["serit-modeli", "Şerit Modeli · Kesir problemleri", "/7-sinif/mat-7-1-4/serit-modeli.html"], ["serit-coz", "Şerit Modeli · Problem çöz", "/7-sinif/mat-7-1-4/serit-coz.html"]],
+  "7.1.4": [["ust-uste-carpma", "Üst Üste Çarpma · Ondalık çarpma modeli", "/7-sinif/mat-7-1-4/ust-uste-carpma.html"], ["ust-uste-bul", "Üst Üste Çarpma · Çarpımı bul", "/7-sinif/mat-7-1-4/ust-uste-bul.html"], ["ust-uste-kesir", "Üst Üste Çarpma · Kesirlerle çarpma", "/7-sinif/mat-7-1-4/ust-uste-kesir.html"], ["kesir-seritleri", "Kesir Şeritleri · Toplama ve çıkarma", "/7-sinif/mat-7-1-4/kesir-seritleri.html"], ["kesir-hesapla", "Kesir Şeritleri · Hesapla", "/7-sinif/mat-7-1-4/kesir-hesapla.html"], ["serit-modeli", "Şerit Modeli · Kesir problemleri", "/7-sinif/mat-7-1-4/serit-modeli.html"], ["serit-coz", "Şerit Modeli · Problem çöz", "/7-sinif/mat-7-1-4/serit-coz.html"], ["ust-uste-meydan", "Üst Üste Çarpma · Meydan okuma", "/7-sinif/mat-7-1-4/ust-uste-meydan.html"]],
   "7.5.1": [["pergel-cetvel", "Pergel ve Cetvel · Orta dikme, açıortay, dikme", "/7-sinif/mat-7-5-1/pergel-cetvel.html"]],
   "7.5.2": [["pergel-cetvel", "Pergel ve Cetvel · Orta dikme ile orta nokta", "/7-sinif/mat-7-5-2/pergel-cetvel.html"], ["pergel-ciz", "Pergel ve Cetvel · Çizimi yap", "/7-sinif/mat-7-5-2/pergel-ciz.html"]],
   "M.8.3.1.1": [["pergel-cetvel", "Pergel ve Cetvel · Temel çizimler", "/lgs/m-8-3-1-1/pergel-cetvel.html"], ["pergel-ciz", "Pergel ve Cetvel · Kenarları verilen üçgen", "/lgs/m-8-3-1-1/pergel-ciz.html"]],
@@ -4655,19 +4691,19 @@ const ATOLYE = {
   "4.1.1": [["onluk-taban", "Onluk Taban Blokları · Basamak değeri", "/4-sinif/mat-4-1-1/onluk-taban.html"], ["onluk-olustur", "Onluk Taban Blokları · Sayıyı oluştur", "/4-sinif/mat-4-1-1/onluk-olustur.html"], ["sayi-yerlestir", "Sayı Doğrusu · Yerleştir", "/4-sinif/mat-4-1-1/sayi-yerlestir.html"], ["yuvarlama-tepesi", "Yuvarlama Tepesi · En yakın onluk, yüzlük, binlik", "/4-sinif/mat-4-1-1/yuvarlama-tepesi.html"], ["yuvarla", "Yuvarlama Tepesi · Yuvarla", "/4-sinif/mat-4-1-1/yuvarla.html"]],
   "5.1.1": [["onluk-taban", "Onluk Taban Blokları · Basamak değeri", "/5-sinif/mat-5-1-1/onluk-taban.html"], ["onluk-olustur", "Onluk Taban Blokları · Sayıyı oluştur", "/5-sinif/mat-5-1-1/onluk-olustur.html"], ["yuvarlama-tepesi", "Yuvarlama Tepesi · En yakın onluk, yüzlük, binlik", "/5-sinif/mat-5-1-1/yuvarlama-tepesi.html"], ["yuvarla", "Yuvarlama Tepesi · Yuvarla", "/5-sinif/mat-5-1-1/yuvarla.html"]],
   "7.4.5": [["tasirma-kabi", "Taşırma Kabı · cm³, dm³ ve litre", "/7-sinif/mat-7-4-5/tasirma-kabi.html"], ["tasirma-olc", "Taşırma Kabı · Taşı ölç", "/7-sinif/mat-7-4-5/tasirma-olc.html"]],
-  "6.1.7": [["karisim-atolyesi", "Karışım Atölyesi · Oran ve yüzde", "/6-sinif/mat-6-1-7/karisim-atolyesi.html"], ["karisim-hazirla", "Karışım Atölyesi · Karışım hazırla", "/6-sinif/mat-6-1-7/karisim-hazirla.html"], ["ust-uste-carpma", "Üst Üste Çarpma · Ondalık ve kesir modeli", "/6-sinif/mat-6-1-7/ust-uste-carpma.html"], ["ust-uste-bul", "Üst Üste Çarpma · Çarpımı bul", "/6-sinif/mat-6-1-7/ust-uste-bul.html"], ["ust-uste-kesir", "Üst Üste Çarpma · Kesirlerle çarpma", "/6-sinif/mat-6-1-7/ust-uste-kesir.html"], ["kesir-seritleri", "Kesir Şeritleri · Toplama ve çıkarma", "/6-sinif/mat-6-1-7/kesir-seritleri.html"], ["kesir-hesapla", "Kesir Şeritleri · Hesapla", "/6-sinif/mat-6-1-7/kesir-hesapla.html"], ["serit-modeli", "Şerit Modeli · Kesir problemleri", "/6-sinif/mat-6-1-7/serit-modeli.html"], ["serit-coz", "Şerit Modeli · Problem çöz", "/6-sinif/mat-6-1-7/serit-coz.html"]],
+  "6.1.7": [["karisim-atolyesi", "Karışım Atölyesi · Oran ve yüzde", "/6-sinif/mat-6-1-7/karisim-atolyesi.html"], ["karisim-hazirla", "Karışım Atölyesi · Karışım hazırla", "/6-sinif/mat-6-1-7/karisim-hazirla.html"], ["ust-uste-carpma", "Üst Üste Çarpma · Ondalık çarpma modeli", "/6-sinif/mat-6-1-7/ust-uste-carpma.html"], ["ust-uste-bul", "Üst Üste Çarpma · Çarpımı bul", "/6-sinif/mat-6-1-7/ust-uste-bul.html"], ["ust-uste-kesir", "Üst Üste Çarpma · Kesirlerle çarpma", "/6-sinif/mat-6-1-7/ust-uste-kesir.html"], ["kesir-seritleri", "Kesir Şeritleri · Toplama ve çıkarma", "/6-sinif/mat-6-1-7/kesir-seritleri.html"], ["kesir-hesapla", "Kesir Şeritleri · Hesapla", "/6-sinif/mat-6-1-7/kesir-hesapla.html"], ["serit-modeli", "Şerit Modeli · Kesir problemleri", "/6-sinif/mat-6-1-7/serit-modeli.html"], ["serit-coz", "Şerit Modeli · Problem çöz", "/6-sinif/mat-6-1-7/serit-coz.html"], ["ust-uste-meydan", "Üst Üste Çarpma · Meydan okuma", "/6-sinif/mat-6-1-7/ust-uste-meydan.html"]],
   "5.6.1": [["alan-olasiligi", "Yağmur Damlası · Alan olasılığı", "/5-sinif/mat-5-6-1/alan-olasiligi.html"]],
-  "7.7.1": [["alan-olasiligi", "Yağmur Damlası · Alan olasılığı", "/7-sinif/mat-7-7-1/alan-olasiligi.html"]],
-  "7.7.2": [["alan-olasiligi", "Yağmur Damlası · Eşit olasılık", "/7-sinif/mat-7-7-2/alan-olasiligi.html"], ["yagmurla-pi", "Yağmur Damlası · Yağmurla π", "/7-sinif/mat-7-7-2/yagmurla-pi.html"]],
-  "M.8.5.1.1": [["alan-olasiligi", "Yağmur Damlası · Alan olasılığı", "/lgs/m-8-5-1-1/alan-olasiligi.html"]],
-  "M.8.5.1.4": [["alan-olasiligi", "Yağmur Damlası · Olasılık hesaplama", "/lgs/m-8-5-1-4/alan-olasiligi.html"], ["yagmurla-pi", "Yağmur Damlası · Yağmurla π", "/lgs/m-8-5-1-4/yagmurla-pi.html"]],
+  "7.7.1": [["alan-olasiligi", "Yağmur Damlası · Alan olasılığı", "/7-sinif/mat-7-7-1/alan-olasiligi.html"], ["olasilik-meydan", "Yağmur Damlası · Meydan okuma", "/7-sinif/mat-7-7-1/olasilik-meydan.html"]],
+  "7.7.2": [["alan-olasiligi", "Yağmur Damlası · Eşit olasılık", "/7-sinif/mat-7-7-2/alan-olasiligi.html"], ["yagmurla-pi", "Yağmur Damlası · Yağmurla π", "/7-sinif/mat-7-7-2/yagmurla-pi.html"], ["olasilik-meydan", "Yağmur Damlası · Meydan okuma", "/7-sinif/mat-7-7-2/olasilik-meydan.html"]],
+  "M.8.5.1.1": [["alan-olasiligi", "Yağmur Damlası · Alan olasılığı", "/lgs/m-8-5-1-1/alan-olasiligi.html"], ["olasilik-meydan", "Yağmur Damlası · Meydan okuma", "/lgs/m-8-5-1-1/olasilik-meydan.html"]],
+  "M.8.5.1.4": [["alan-olasiligi", "Yağmur Damlası · Olasılık hesaplama", "/lgs/m-8-5-1-4/alan-olasiligi.html"], ["yagmurla-pi", "Yağmur Damlası · Yağmurla π", "/lgs/m-8-5-1-4/yagmurla-pi.html"], ["olasilik-meydan", "Yağmur Damlası · Meydan okuma", "/lgs/m-8-5-1-4/olasilik-meydan.html"]],
   "M.8.1.1.3": [["spirograf", "Spirograf · Aralarında asal dişler", "/lgs/m-8-1-1-3/spirograf.html"], ["carpan-agaci", "Çarpan Ağacı · Aralarında asal", "/lgs/m-8-1-1-3/carpan-agaci.html"]],
-  "M.8.3.3.1": [["ayna", "Ayna · Yansıma dönüşümü", "/lgs/m-8-3-3-1/ayna.html"]],
-  "M.8.3.3.3": [["ayna", "Ayna · Ardışık yansıma", "/lgs/m-8-3-3-3/ayna.html"]],
+  "M.8.3.3.1": [["ayna", "Ayna · Yansıma dönüşümü", "/lgs/m-8-3-3-1/ayna.html"], ["ayna-meydan", "Ayna ve Kaleydoskop · Meydan okuma", "/lgs/m-8-3-3-1/ayna-meydan.html"]],
+  "M.8.3.3.3": [["ayna", "Ayna · Ardışık yansıma", "/lgs/m-8-3-3-3/ayna.html"], ["ayna-meydan", "Ayna ve Kaleydoskop · Meydan okuma", "/lgs/m-8-3-3-3/ayna-meydan.html"]],
   "7.1.5": [["tarif-mutfak", "Tarif Ölçekleyici · Mutfak", "/7-sinif/mat-7-1-5/tarif-mutfak.html"], ["tarif-olcekle", "Tarif Ölçekleyici · Tarifi ölçekle", "/7-sinif/mat-7-1-5/tarif-olcekle.html"], ["karisim-atolyesi", "Karışım Atölyesi · Oran ve yüzde", "/7-sinif/mat-7-1-5/karisim-atolyesi.html"], ["karisim-hazirla", "Karışım Atölyesi · Karışım hazırla", "/7-sinif/mat-7-1-5/karisim-hazirla.html"]],
-  "8.1.1": [["bakteri-kabi", "Bakteri Kabı · Üslü sayılarla çoğalma", "/8-sinif/mat-8-1-1/bakteri-kabi.html"], ["yarilanma", "Bakteri Kabı · Yarılanma ve negatif üs", "/8-sinif/mat-8-1-1/yarilanma.html"], ["ziplayan-top", "Zıplayan Top · Sekmeler ve üslü sayılar", "/8-sinif/mat-8-1-1/ziplayan-top.html"]],
-  "M.8.1.2.1": [["bakteri-kabi", "Bakteri Kabı · Üslü sayılarla çoğalma", "/lgs/m-8-1-2-1/bakteri-kabi.html"], ["yarilanma", "Bakteri Kabı · Yarılanma ve negatif üs", "/lgs/m-8-1-2-1/yarilanma.html"], ["ziplayan-top", "Zıplayan Top · Sekmeler ve üslü sayılar", "/lgs/m-8-1-2-1/ziplayan-top.html"], ["ziplayan-top-tahmin", "Zıplayan Top · Tahmin et", "/lgs/m-8-1-2-1/ziplayan-top-tahmin.html"]],
-  "M.8.1.2.5": [["bakteri-kabi", "Bakteri Kabı · Bilimsel gösterim", "/lgs/m-8-1-2-5/bakteri-kabi.html"]],
+  "8.1.1": [["bakteri-kabi", "Bakteri Kabı · Üslü sayılarla çoğalma", "/8-sinif/mat-8-1-1/bakteri-kabi.html"], ["yarilanma", "Bakteri Kabı · Yarılanma ve negatif üs", "/8-sinif/mat-8-1-1/yarilanma.html"], ["ziplayan-top", "Zıplayan Top · Sekmeler ve üslü sayılar", "/8-sinif/mat-8-1-1/ziplayan-top.html"], ["bakteri-meydan", "Bakteri Kabı · Meydan okuma", "/8-sinif/mat-8-1-1/bakteri-meydan.html"]],
+  "M.8.1.2.1": [["bakteri-kabi", "Bakteri Kabı · Üslü sayılarla çoğalma", "/lgs/m-8-1-2-1/bakteri-kabi.html"], ["yarilanma", "Bakteri Kabı · Yarılanma ve negatif üs", "/lgs/m-8-1-2-1/yarilanma.html"], ["ziplayan-top", "Zıplayan Top · Sekmeler ve üslü sayılar", "/lgs/m-8-1-2-1/ziplayan-top.html"], ["ziplayan-top-tahmin", "Zıplayan Top · Tahmin et", "/lgs/m-8-1-2-1/ziplayan-top-tahmin.html"], ["bakteri-meydan", "Bakteri Kabı · Meydan okuma", "/lgs/m-8-1-2-1/bakteri-meydan.html"]],
+  "M.8.1.2.5": [["bakteri-kabi", "Bakteri Kabı · Bilimsel gösterim", "/lgs/m-8-1-2-5/bakteri-kabi.html"], ["bakteri-meydan", "Bakteri Kabı · Meydan okuma", "/lgs/m-8-1-2-5/bakteri-meydan.html"]],
   "M.8.3.2.1": [["golge-benzerlik", "Gölge ve Benzerlik · Güneş ve gölgeler", "/lgs/m-8-3-2/golge-benzerlik.html"], ["golge-yukseklik-bul", "Gölge ve Benzerlik · Yüksekliği bul", "/lgs/m-8-3-2/golge-yukseklik-bul.html"]],
   "7.1.7": [["golge-yukseklik-bul", "Gölge ve Benzerlik · Yüksekliği bul", "/7-sinif/mat-7-1-7/golge-yukseklik-bul.html"], ["tarif-olcekle", "Tarif Ölçekleyici · Tarifi ölçekle", "/7-sinif/mat-7-1-7/tarif-olcekle.html"], ["yay-tahmin", "Yay Ölçer · Uzamayı tahmin et", "/7-sinif/mat-7-1-7/yay-tahmin.html"]],
   "7.2.2": [["tahterevalli-dengele", "Tahterevalli · Dengele", "/7-sinif/mat-7-2-2/tahterevalli-dengele.html"], ["tahterevalli", "Tahterevalli · Ağırlık ve uzaklık", "/7-sinif/mat-7-2-2/tahterevalli.html"], ["terazi", "Eşit Kollu Terazi · Denge ve denklem", "/7-sinif/mat-7-2-2/terazi.html"], ["terazi-coz", "Eşit Kollu Terazi · Denklemi çöz", "/7-sinif/mat-7-2-2/terazi-coz.html"]],
@@ -4679,27 +4715,25 @@ const ATOLYE = {
   "M.8.2.2.2": [["yaris-pisti", "Yarış Pisti · Doğrusal ilişki", "/lgs/m-8-2-2-2/yaris-pisti.html"]],
   "M.8.2.2.4": [["yaris-pisti", "Yarış Pisti · Doğrunun grafiği", "/lgs/m-8-2-2-4/yaris-pisti.html"], ["yaris-grafik-oku", "Yarış Pisti · Grafikten oku", "/lgs/m-8-2-2-4/yaris-grafik-oku.html"], ["su-grafik-eslestir", "Su Deposu · Grafiği eşleştir", "/lgs/m-8-2-2-4/su-grafik-eslestir.html"], ["musluk-problemleri", "Su Deposu · Musluk problemleri", "/lgs/m-8-2-2-4/musluk-problemleri.html"], ["yay-olceri", "Yay Ölçer · Doğrusal ilişkinin grafiği", "/lgs/m-8-2-2-4/yay-olceri.html"]],
   "M.8.2.2.6": [["yaris-pisti", "Yarış Pisti · Eğim ve hız", "/lgs/m-8-2-2-6/yaris-pisti.html"]],
-  "7.1.1": [["bogaz-3b", "Boğaz'ın Altında ve Üstünde (3B)", "/7-sinif/mat-7-1-1/bogaz-3b.html"], ["sayi-dogrusu", "Sayı Doğrusu Atölyesi", "/7-sinif/mat-7-1-1/sayi-dogrusu.html"], ["sayilar-atolyesi-7", "Sayılar Atölyesi", "/7-sinif/mat-7-1-1/sayilar-atolyesi.html"], ["termometre", "Termometre · Tam sayılarla toplama ve çıkarma", "/7-sinif/mat-7-1-1/termometre.html"], ["asansor", "Asansör · Katlar ve tam sayılar", "/7-sinif/mat-7-1-1/asansor.html"], ["sayi-dogrusu", "Sayı Doğrusu · Tam sayılar", "/7-sinif/mat-7-1-1/sayi-dogrusu.html"]],
-  "7.3.1": [["yansima-atolyesi", "Yansıma Atölyesi", "/7-sinif/mat-7-3/yansima-atolyesi.html"], ["ayna", "Ayna · Yansıma dönüşümü", "/7-sinif/mat-7-3-1/ayna.html"], ["kaleydoskop", "Kaleydoskop · Açılı aynalar", "/7-sinif/mat-7-3-1/kaleydoskop.html"]],
-  // 27.11.2026 · simülasyonlar (Küp Atölyesi: dışa bağımlılıksız 3B sahne; birim klasöründe portal\atolye\<ad>.html)
-  "7.4.1": [["kup-atolyesi", "Küp Atölyesi · 3B simülasyon", "/7-sinif/mat-7-4-1/kup-atolyesi.html"]],
+  "7.1.1": [["bogaz-3b", "Boğaz'ın Altında ve Üstünde (3B)", "/7-sinif/mat-7-1-1/bogaz-3b.html"], ["sayi-dogrusu", "Sayı Doğrusu Atölyesi", "/7-sinif/mat-7-1-1/sayi-dogrusu.html"], ["sayilar-atolyesi-7", "Sayılar Atölyesi", "/7-sinif/mat-7-1-1/sayilar-atolyesi.html"], ["termometre", "Termometre · Tam sayılarla toplama ve çıkarma", "/7-sinif/mat-7-1-1/termometre.html"], ["asansor", "Asansör · Katlar ve tam sayılar", "/7-sinif/mat-7-1-1/asansor.html"], ["sayi-dogrusu", "Sayı Doğrusu · Tam sayılar", "/7-sinif/mat-7-1-1/sayi-dogrusu.html"], ["tam-sayi-meydan", "Termometre ve Asansör · Meydan okuma", "/7-sinif/mat-7-1-1/tam-sayi-meydan.html"]],
+  "7.3.1": [["yansima-atolyesi", "Yansıma Atölyesi", "/7-sinif/mat-7-3/yansima-atolyesi.html"], ["ayna", "Ayna · Yansıma dönüşümü", "/7-sinif/mat-7-3-1/ayna.html"], ["kaleydoskop", "Kaleydoskop · Açılı aynalar", "/7-sinif/mat-7-3-1/kaleydoskop.html"], ["ayna-meydan", "Ayna ve Kaleydoskop · Meydan okuma", "/7-sinif/mat-7-3-1/ayna-meydan.html"]],
+  "7.4.1": [["kup-atolyesi", "Küp Atölyesi · 3B simülasyon", "/7-sinif/mat-7-4-1/kup-atolyesi.html"], ["kup-meydan", "Küp Atölyesi · Meydan okuma", "/7-sinif/mat-7-4-1/kup-meydan.html"]],
   "6.1.1": [["disli-kutusu", "Dişli Kutusu · Katlar ve dönen dişliler", "/6-sinif/mat-6-1-1/disli-kutusu.html"]],
   "6.1.4": [["disli-ekok", "Dişli Kutusu · EKOK tahmin oyunu", "/6-sinif/mat-6-1-4/disli-ekok.html"], ["disli-kutusu", "Dişli Kutusu · Keşfet", "/6-sinif/mat-6-1-4/disli-kutusu.html"], ["bilardo-masasi", "Bilardo Masası · Topun yolu ve EKOK", "/6-sinif/mat-6-1-4/bilardo-masasi.html"], ["bilardo-tahmin", "Bilardo Masası · Tahmin et", "/6-sinif/mat-6-1-4/bilardo-tahmin.html"], ["spirograf", "Spirograf · EBOB ile desen", "/6-sinif/mat-6-1-4/spirograf.html"], ["carpan-agaci", "Çarpan Ağacı · Asal daireler", "/6-sinif/mat-6-1-4/carpan-agaci.html"], ["carpan-ebob", "Çarpan Ağacı · EBOB ve EKOK", "/6-sinif/mat-6-1-4/carpan-ebob.html"]],
-  "M.8.1.1.2b": [["disli-ekok", "Dişli Kutusu · EKOK tahmin oyunu", "/lgs/m-8-1-1-2/disli-ekok.html"], ["disli-kutusu", "Dişli Kutusu · Keşfet", "/lgs/m-8-1-1-2/disli-kutusu.html"], ["bilardo-masasi", "Bilardo Masası · Topun yolu ve EKOK", "/lgs/m-8-1-1-2/bilardo-masasi.html"], ["bilardo-tahmin", "Bilardo Masası · Tahmin et", "/lgs/m-8-1-1-2/bilardo-tahmin.html"], ["carpan-ebob", "Çarpan Ağacı · EBOB ve EKOK", "/lgs/m-8-1-1-2/carpan-ebob.html"]],
+  "M.8.1.1.2b": [["ebob-ekok-kesif", "EBOB ve EKOK Keşif Atölyesi", "/lgs/m-8-1-1/ebob-ekok-kesif.html"]],
   "6.5.1": [["denge-ortalama", "Denge ve Ortalama · Cetvel ve paralarla ortalama", "/6-sinif/mat-6-5-1/denge-ortalama.html"], ["denge-bul", "Denge ve Ortalama · Dengeyi bul oyunu", "/6-sinif/mat-6-5-1/denge-bul.html"]],
   "7.6.1": [["denge-ortalama", "Denge ve Ortalama · Cetvel ve paralarla ortalama", "/7-sinif/mat-7-6-1/denge-ortalama.html"], ["denge-bul", "Denge ve Ortalama · Dengeyi bul oyunu", "/7-sinif/mat-7-6-1/denge-bul.html"]],
   "8.6.1": [["denge-ortalama", "Denge ve Ortalama · Cetvel ve paralarla ortalama", "/8-sinif/mat-8-6-1/denge-ortalama.html"], ["denge-bul", "Denge ve Ortalama · Dengeyi bul oyunu", "/8-sinif/mat-8-6-1/denge-bul.html"]],
   "M.8.4.1.1": [["denge-ortalama", "Denge ve Ortalama · Cetvel ve paralarla ortalama", "/lgs/m-8-4-1-1/denge-ortalama.html"], ["denge-bul", "Denge ve Ortalama · Dengeyi bul oyunu", "/lgs/m-8-4-1-1/denge-bul.html"]],
-  "7.4.2": [["acinim-yuzey-alani", "Açınım Atölyesi · Yüzey alanı simülasyonu", "/7-sinif/mat-7-4-2/acinim-yuzey-alani.html"], ["acinim-atolyesi", "Açınım Atölyesi · Katla ve aç", "/7-sinif/mat-7-4-2/acinim-atolyesi.html"]],
-  "7.4.3": [["kup-hacim", "Küp Atölyesi · Hacim simülasyonu", "/7-sinif/mat-7-4-3/kup-hacim.html"], ["kup-atolyesi", "Küp Atölyesi · Görünümler", "/7-sinif/mat-7-4-1/kup-atolyesi.html"], ["tasirma-kabi", "Taşırma Kabı · Hacmi suyla ölç", "/7-sinif/mat-7-4-3/tasirma-kabi.html"]],
-  "7.4.4": [["kup-hacim", "Küp Atölyesi · Hacim simülasyonu", "/7-sinif/mat-7-4-4/kup-hacim.html"]],
+  "7.4.2": [["acinim-yuzey-alani", "Açınım Atölyesi · Yüzey alanı simülasyonu", "/7-sinif/mat-7-4-2/acinim-yuzey-alani.html"], ["acinim-atolyesi", "Açınım Atölyesi · Katla ve aç", "/7-sinif/mat-7-4-2/acinim-atolyesi.html"], ["acinim-meydan", "Açınım Atölyesi · Meydan okuma", "/7-sinif/mat-7-4-2/acinim-meydan.html"]],
+  "7.4.3": [["kup-hacim", "Küp Atölyesi · Hacim simülasyonu", "/7-sinif/mat-7-4-3/kup-hacim.html"], ["kup-atolyesi", "Küp Atölyesi · Görünümler", "/7-sinif/mat-7-4-1/kup-atolyesi.html"], ["tasirma-kabi", "Taşırma Kabı · Hacmi suyla ölç", "/7-sinif/mat-7-4-3/tasirma-kabi.html"], ["kup-meydan", "Küp Atölyesi · Meydan okuma", "/7-sinif/mat-7-4-3/kup-meydan.html"]],
+  "7.4.4": [["kup-hacim", "Küp Atölyesi · Hacim simülasyonu", "/7-sinif/mat-7-4-4/kup-hacim.html"], ["kup-meydan", "Küp Atölyesi · Meydan okuma", "/7-sinif/mat-7-4-4/kup-meydan.html"]],
   "M.8.1.1.1": [["carpanlar-katlar-atolyesi", "Çarpanlar ve Katlar Atölyesi (60 etkinlik)", "/lgs/m-8-1-1/carpanlar-katlar-atolyesi.html"], ["lgs-laboratuvari", "LGS Laboratuvarı (simülatör ve sesli çözüm)", "/lgs/m-8-1-1/laboratuvar.html"], ["carpan-agaci", "Çarpan Ağacı · Asal çarpanlar", "/lgs/m-8-1-1-1/carpan-agaci.html"]],
   "M.8.1.1.2a": [["ebob-ekok-kesif", "EBOB ve EKOK Keşif Atölyesi", "/lgs/m-8-1-1/ebob-ekok-kesif.html"], ["spirograf", "Spirograf · EBOB ile desen", "/lgs/m-8-1-1-2/spirograf.html"], ["spirograf-tahmin", "Spirograf · Uç sayısını tahmin et", "/lgs/m-8-1-1-2/spirograf-tahmin.html"], ["carpan-ebob", "Çarpan Ağacı · EBOB ve EKOK", "/lgs/m-8-1-1-2/carpan-ebob.html"]],
-  "M.8.1.1.2b": [["ebob-ekok-kesif", "EBOB ve EKOK Keşif Atölyesi", "/lgs/m-8-1-1/ebob-ekok-kesif.html"]],
-  "M.8.3.4.1": [["acinim-atolyesi", "Açınım Atölyesi · Prizma açınımları (3B)", "/lgs/m-8-3-4/acinim-atolyesi.html"]],
-  "M.8.3.4.2": [["silindir-acinimi", "Silindirin Açınımı (3B)", "/8-sinif/mat-8-4-2/silindir-acinimi.html"], ["silindir-alan-hacim", "Açınım Atölyesi · Silindirin yüzey alanı ve hacmi", "/lgs/m-8-3-4-2/silindir-alan-hacim.html"]],
-  "M.8.3.4.4": [["silindir-alan-hacim", "Açınım Atölyesi · Silindirin yüzey alanı ve hacmi", "/lgs/m-8-3-4-4/silindir-alan-hacim.html"]],
-  "M.8.3.4.5": [["acinim-piramit-koni", "Açınım Atölyesi · Piramit ve koni açınımları (3B)", "/lgs/m-8-3-4-5/acinim-piramit-koni.html"]]
+  "M.8.3.4.1": [["acinim-atolyesi", "Açınım Atölyesi · Prizma açınımları (3B)", "/lgs/m-8-3-4/acinim-atolyesi.html"], ["acinim-meydan", "Açınım Atölyesi · Meydan okuma", "/lgs/m-8-3-4/acinim-meydan.html"]],
+  "M.8.3.4.2": [["silindir-acinimi", "Silindirin Açınımı (3B)", "/8-sinif/mat-8-4-2/silindir-acinimi.html"], ["silindir-alan-hacim", "Açınım Atölyesi · Silindirin yüzey alanı ve hacmi", "/lgs/m-8-3-4-2/silindir-alan-hacim.html"], ["acinim-meydan", "Açınım Atölyesi · Meydan okuma", "/lgs/m-8-3-4-2/acinim-meydan.html"]],
+  "M.8.3.4.4": [["silindir-alan-hacim", "Açınım Atölyesi · Silindirin yüzey alanı ve hacmi", "/lgs/m-8-3-4-4/silindir-alan-hacim.html"], ["acinim-meydan", "Açınım Atölyesi · Meydan okuma", "/lgs/m-8-3-4-4/acinim-meydan.html"]],
+  "M.8.3.4.5": [["acinim-piramit-koni", "Açınım Atölyesi · Piramit ve koni açınımları (3B)", "/lgs/m-8-3-4-5/acinim-piramit-koni.html"], ["acinim-meydan", "Açınım Atölyesi · Meydan okuma", "/lgs/m-8-3-4-5/acinim-meydan.html"]],
 };
 const atoAdres = a => depoSayfa(`atolye/${a[0]}.html`, a[2], "atölye");
 function atolyeAc(kod, i) {
