@@ -3976,7 +3976,8 @@ function videoOynatici(v, kap, basla) {
     // istenen saniyeye atlar ve oynatır (Toparlayalım); API yoksa false döner
     git: sn => { try { if (P && P.seekTo) { P.seekTo(sn, true); P.playVideo(); yer.scrollIntoView({ behavior: "smooth", block: "center" }); return true; } } catch (e) {} return false; } };
   const kaydet = (bitti) => { if (!P || !P.getDuration) return; const t = P.getCurrentTime() || 0, dur = P.getDuration() || v.sure_sn || 0; if (!dur) return;
-    const y = bitti ? 100 : 100 * t / dur; if (bitti || y - sonY >= 3 || Date.now() - son > 15000) { son = Date.now(); sonY = Math.max(sonY, y); kvIlerleme(v, bitti ? 0 : t, y); } };
+    const ozetGecti = v.ozet_sn != null && t >= v.ozet_sn;   // 29.11.2026: "Toparlayalım" bölümüne gelinince video tamamlandı sayılır
+    const y = bitti || ozetGecti ? 100 : 100 * t / dur; if (bitti || (ozetGecti && sonY < 100) || y - sonY >= 3 || Date.now() - son > 15000) { son = Date.now(); sonY = Math.max(sonY, y); kvIlerleme(v, bitti ? 0 : t, y); } };
   const duz = () => { yer.innerHTML = ""; yer.append(h("iframe", { src: `https://www.youtube-nocookie.com/embed/${id}?rel=0${ilk ? "&start=" + Math.floor(ilk) : ""}`, title: v.baslik, allow: "accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen", allowfullscreen: true }));
     if (ROL === "ogr" && !KVIZ.has(v.id)) kap.append(h("button", { class: "btn ana", type: "button", style: "margin-top:8px", on: { click: async e => { e.currentTarget.disabled = true; await kvIlerleme(v, 0, 100); e.currentTarget.replaceWith(h("span", { class: "etiket e-iyi" }, "✓ İzledin")); } } }, "İzledim ✓"));
     const ek = kvEtkListe(v, yer, null); if (ek) kap.append(ek); };
