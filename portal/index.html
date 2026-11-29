@@ -2564,7 +2564,7 @@ async function havuzSayfa(ic) {
       const liste = h("div", { class: "havuz-liste" }), say = h("span", { class: "not" });
       const G = () => T.filter(e => (!fk.value || e.k === fk.value) && (!ft.value || e.tur === ft.value) && (fo.value === "hepsi" || !O.has(`${e.t}-${e.n}`)));
       const kitap = h("button", { class: "btn ana", type: "button", on: { click: () => { const L = G(); if (!L.length) return;
-        yaprakYazdir({ baslik: fk.value ? `Hata kitapçığım · ${fk.value}` : "Hata kitapçığım", sorular: L.slice(0, 80).map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }); } } }, "Hata kitapçığı oluştur");
+        yaprakYazdir({ serbest: true, baslik: fk.value ? `Hata kitapçığım · ${fk.value}` : "Hata kitapçığım", sorular: L.slice(0, 80).map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }); } } }, "Hata kitapçığı oluştur");
       const listele = () => { liste.innerHTML = ""; const L = G(); say.textContent = `${L.length} soru`; kitap.disabled = !L.length;
         if (!T.length) { liste.append(bosEkran("✓", "Henüz hatan yok", "Test çözdükçe yanlış ya da boş bıraktığın sorular burada birikir.")); return; }
         if (!L.length) { liste.append(bosEkran("✓", "Bu süzgeçte soru yok", "Hepsini öğrenmişsin ya da süzgeç çok dar.")); return; }
@@ -4540,10 +4540,45 @@ const A4_CSS = `@page{size:A4;margin:0}body{margin:0;background:#e9e7e1;font:12p
 .a4-alt{position:absolute;left:12mm;right:12mm;bottom:8mm;text-align:center;font-size:10px;color:#666;border-top:1px solid #ddd;padding-top:1.5mm}
 .bas{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #111;padding-bottom:2mm}.bas h1{font-size:16px;margin:1px 0}.m{font:600 9px monospace;letter-spacing:.08em;color:#555}.kim{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-top:3mm}.kim span{border-bottom:1px solid #999;font-size:11px;color:#444;padding-bottom:1px}
 .qr{text-align:center;font-size:9px;color:#444;line-height:1.2}.qr svg{display:block;margin:0 auto 1px;width:22mm;height:22mm}.kitap{font:700 18px monospace;border:2px solid #111;border-radius:6px;padding:1px 8px}.ust2{display:flex;justify-content:space-between;font-size:10px;color:#555;border-bottom:1px solid #ccc;padding-bottom:1mm}
+.anahtar{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm 6mm;margin-top:8mm}.anahtar>div{display:flex;gap:3mm;align-items:baseline;border-bottom:1px solid #ddd;padding:1mm 0}.anahtar b{width:7mm}.anahtar .c{font-weight:800;font-size:15px;width:6mm}.anahtar small{color:#777;margin-left:auto}
 table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:3px 5px;text-align:center}.yazdir{position:fixed;right:16px;top:16px;padding:9px 16px;border:0;border-radius:8px;background:#24466b;color:#fff;font-weight:700;cursor:pointer}
 @media print{body{background:#fff}.a4{margin:0}.yazdir,.secenek-cubuk{display:none}}`;
 function a4Ac(baslik, govde) { const w = window.open("", "_blank"); if (!w) { bilgi("<p>Tarayıcı yeni pencereyi engelledi. Açılır pencerelere izin verip tekrar deneyin.</p>"); return; }
   w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${kac(baslik)}</title><style>${A4_CSS}</style></head><body>${govde}<button class="yazdir" onclick="print()">Yazdır / PDF olarak kaydet</button></body></html>`); w.document.close(); }
+// ---------- bant düzeni (29.11.2026): hata kitapçığı / kişisel ödev. Sorular serbestçe yerleşir (numaralar yerleşim sırasına göre verilir, cevap anahtarı buna göre dizilir).
+// Sayfa, üst üste "bant"lardan oluşur: geniş soru tam genişlik bir bant, normal sorular iki sütunlu bant. Boşluk kalmaması için sığan en büyük soru seçilir.
+async function sayfaDuzeniBant(L, o) {
+  const PAY = 12, GEN = 210 - 2 * PAY, YUK = 297 - 2 * PAY, ARA = 8, NO = 7, KOL = (GEN - ARA) / 2, ILK_UST = 40, ALT = 7, BOS = 6, PENCERE = 14;
+  const O = (await Promise.all(L.map(x => resimOlcu(x.src)))).map((v, i) => [v[0] * (L[i].olcek || 1), v[1] * (L[i].olcek || 1)]);
+  const H1 = YUK - ILK_UST - ALT, H2 = YUK - ALT, f = (KOL - NO) / 600, genis = O.map(v => v[0] * f > KOL - NO + 3);
+  const Wm = i => Math.min(O[i][0] * f, genis[i] ? GEN - NO : KOL - NO), Hm = i => Math.min(O[i][1] * Wm(i) / Math.max(O[i][0], 1), H1 - 6), hh = i => Hm(i) + BOS;
+  let kalan = L.map((_, i) => i); const sayfalar = [];
+  while (kalan.length) {
+    const H = sayfalar.length ? H2 : H1; let bantlar = [], cur = null, done = 0; const top = () => done + (cur ? Math.max(cur.h[0], cur.h[1]) : 0);
+    const dene = i => { if (genis[i]) return top() + hh(i) <= H + 1e-6; const c = !cur || cur.h[0] <= cur.h[1] ? 0 : 1, y = (cur ? cur.h[c] : 0) + hh(i); return done + Math.max(y, cur ? cur.h[1 - c] : 0) <= H + 1e-6; };
+    for (;;) {
+      let en = -1, enH = -1; const pen = kalan.slice(0, PENCERE);
+      pen.forEach(i => { if (dene(i) && hh(i) > enH) { en = i; enH = hh(i); } });
+      if (en < 0) break; kalan = kalan.filter(x => x !== en);
+      if (genis[en]) { if (cur) { done += Math.max(cur.h[0], cur.h[1]); cur = null; } bantlar.push({ w: true, i: en, y: done }); done += hh(en); }
+      else { if (!cur) { cur = { y: done, h: [0, 0], it: [[], []] }; bantlar.push(cur); } const c = cur.h[0] <= cur.h[1] ? 0 : 1; cur.it[c].push({ i: en, y: cur.h[c] }); cur.h[c] += hh(en); }
+    }
+    if (!bantlar.length) { const i = kalan.shift(); bantlar.push({ w: true, i, y: 0 }); }   // güvenlik: hiçbir şey sığmadıysa tek soru
+    sayfalar.push({ H, bantlar });
+  }
+  const sira = []; let n = 0; const no = {};
+  sayfalar.forEach(p => p.bantlar.forEach(b => { if (b.w) { no[b.i] = ++n; sira.push(b.i); } else b.it.forEach(c => c.forEach(e => { no[e.i] = ++n; sira.push(e.i); })); }));
+  const kutu = (i, sol, ust, gen) => `<div class="a4-soru" style="left:${sol.toFixed(2)}mm;top:${ust.toFixed(2)}mm;width:${gen}mm"><b>${no[i]}.</b>${L[i].src ? `<img src="${L[i].src}" alt="" style="width:${Wm(i).toFixed(2)}mm">` : `<em>(görsel yok)</em>`}</div>`;
+  const html = sayfalar.map((p, j) => { const parca = [];
+    p.bantlar.forEach((b, k) => {
+      if (b.w) parca.push(kutu(b.i, 0, b.y, GEN)); else { b.it.forEach((c, ci) => c.forEach(e => parca.push(kutu(e.i, ci * (KOL + ARA), b.y + e.y, KOL))));
+        if (b.it[0].length && b.it[1].length) parca.push(`<i class="a4-cizgi" style="left:${KOL + ARA / 2}mm;top:${b.y}mm;height:${Math.max(b.h[0], b.h[1]) - 3}mm"></i>`); }
+      if (k) parca.push(`<i class="a4-ayrac" style="top:${(b.y - 3).toFixed(2)}mm"></i>`); });
+    return `<section class="a4">${j ? "" : `<div class="a4-ust" style="height:${ILK_UST}mm">${o.ilkUst}</div>`}
+    <div class="a4-alan" style="height:${p.H}mm">${parca.join("")}</div>
+    <div class="a4-alt">${kac(o.alt || "")} · sayfa ${j + 1}/${sayfalar.length}</div></section>`; }).join("");
+  return { html, sira };
+}
 function baskiSecenek(baslik, calis) {
   $("#dlgIc").innerHTML = ""; const s = h("select", { "aria-label": "Sayfa başına soru" }, ...BASKI_ADET.map(([n, a]) => h("option", { value: n }, a))); s.value = String(depo.al("baski_adet", 4));
   $("#dlgIc").append(h("div", { style: "display:flex;flex-direction:column;gap:10px;width:min(420px,80vw)" }, h("h3", { style: "margin:0" }, baslik), h("label", {}, "Sayfa düzeni", s),
@@ -4560,11 +4595,18 @@ async function sinavYazdir(s, k) { baskiSecenek(`${s.baslik} · ${k} kitapçığ
   a4Ac(`${s.baslik} · ${k} kitapçığı`, await sayfaDuzeni(await Promise.all(L.map((e, i) => soruBaski(e.t, e.n, i + 1))), { adet, ilkUst: ilk, ust: `<div class="ust2"><span>${kac(s.baslik)}</span><span>${s.b_sira ? k + " kitapçığı" : ""}</span></div>`, alt: `Keşfet ve Çöz · ${s.baslik}${s.b_sira ? ` · ${k} kitapçığı` : ""}` })); }); }
 async function yaprakYazdir(D) { baskiSecenek(D.baslik || "Çalışma yaprağı", async adet => {
   await Promise.all([...new Set(D.sorular.map(sTid))].map(t => soruPaketi(t).catch(() => null)));
-  const A = D.cevapAnahtari ? await Promise.all(D.sorular.map(e => anahtarAl(e.t).then(x => x[e.n - 1] || "?").catch(() => "?"))) : [];
-  const ilk = `<div class="bas"><div><div class="m">KEŞFET VE ÇÖZ · ÇALIŞMA YAPRAĞI</div><h1>${kac(D.baslik || "Çalışma yaprağı")}</h1><div>${[...new Set(D.sorular.map(s => s.k))].map(k => kac(k)).join(", ")}</div></div></div>
+  const A0 = D.cevapAnahtari ? await Promise.all(D.sorular.map(e => anahtarAl(e.t).then(x => x[e.n - 1] || "?").catch(() => "?"))) : [];
+  const ilk = `<div class="bas"><div><div class="m">KEŞFET VE ÇÖZ · ${D.serbest ? "KİŞİSEL ÇALIŞMA" : "ÇALIŞMA YAPRAĞI"}</div><h1>${kac(D.baslik || "Çalışma yaprağı")}</h1><div>${[...new Set(D.sorular.map(s => s.k))].map(k => kac(k)).join(", ")}</div></div></div>
     <div class="kim"><span>Ad Soyad:</span><span>Okul no:</span><span>Tarih:</span></div>`;
-  const sayfalar = await sayfaDuzeni(await Promise.all(D.sorular.map((e, i) => soruBaski(e.t, e.n, i + 1))), { adet, ilkUst: ilk, ust: `<div class="ust2"><span>${kac(D.baslik || "Çalışma yaprağı")}</span><span></span></div>`, alt: `Keşfet ve Çöz · ${D.baslik || "Çalışma yaprağı"}` });
-  a4Ac(D.baslik || "Çalışma yaprağı", sayfalar + (A.length ? `<section class="a4"><div class="bas"><div><div class="m">CEVAP ANAHTARI</div><h1>${kac(D.baslik || "Çalışma yaprağı")}</h1></div></div><table style="margin-top:6mm"><tr>${A.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr><tr>${A.map(a => `<td><b>${a}</b></td>`).join("")}</tr></table></section>` : "")); }); }
+  const ust = `<div class="ust2"><span>${kac(D.baslik || "Çalışma yaprağı")}</span><span></span></div>`, alt = `Keşfet ve Çöz · ${D.baslik || "Çalışma yaprağı"}`;
+  const L = await Promise.all(D.sorular.map((e, i) => soruBaski(e.t, e.n, i + 1)));
+  let sayfalar, sira = D.sorular.map((_, i) => i);
+  if (D.serbest) { const r = await sayfaDuzeniBant(L, { adet, ilkUst: ilk, ust, alt }); sayfalar = r.html; sira = r.sira; } else sayfalar = await sayfaDuzeni(L, { adet, ilkUst: ilk, ust, alt });
+  const A = sira.map(i => A0[i]);
+  const anahtar = A.length ? `<section class="a4"><div class="bas"><div><div class="m">CEVAP ANAHTARI</div><h1>${kac(D.baslik || "Çalışma yaprağı")}</h1></div></div>${D.serbest
+    ? `<div class="anahtar">${sira.map((i, k) => `<div><b>${k + 1}</b><span class="c">${A[k]}</span><small>${kac(D.sorular[i].k)}</small></div>`).join("")}</div>`
+    : `<table style="margin-top:6mm"><tr>${A.map((_, i) => `<th>${i + 1}</th>`).join("")}</tr><tr>${A.map(a => `<td><b>${a}</b></td>`).join("")}</tr></table>`}</section>` : "";
+  a4Ac(D.baslik || "Çalışma yaprağı", sayfalar + anahtar); }); }
 
 // ---------- sınav sonuçları (öğretmen) ----------
 function sinavSonuc(s) {
@@ -9148,13 +9190,13 @@ async function ogrGenel(ic) {
       segs("Zorluk", [["", "Karışık"], ["K", "Kolay"], ["O", "Orta"], ["Z", "Zor"]], () => durumO.zor, v => { durumO.zor = v; }),
       h("p", { class: "not", style: "margin:10px 0" }, !durumO.sec.size ? "Önce en az bir konu seç." : !L.length ? "Seçtiğin konular için soru bankasında uygun soru yok." : `${L.length} soru hazır${L.length < istek ? ` (istediğin ${istek} sorudan az; soru bankasında bu kadar var)` : ""}. Hata kitapçığındaki sorular tekrar verilmez.${bankasiz.length ? ` ${bankasiz.join(", ")} için soru bankası henüz yok.` : ""}`),
       h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", disabled: !L.length, on: { click: () => gvKisiselCoz(L, "Kişisel ödev") } }, "Online çöz"),
-        h("button", { class: "btn", type: "button", disabled: !L.length, on: { click: () => { depo.yaz("baski_adet", durumO.per); yaprakYazdir({ baslik: `Kişisel ödev · ${gun(bugun())}`, sorular: L.map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }); } } }, "PDF / yazdır (A4)")));
+        h("button", { class: "btn", type: "button", disabled: !L.length, on: { click: () => { depo.yaz("baski_adet", durumO.per); yaprakYazdir({ serbest: true, baslik: `Kişisel ödev · ${gun(bugun())}`, sorular: L.map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }); } } }, "PDF / yazdır (A4)")));
   };
   odevCiz();
   g.append(h("div", { class: "gv-s7" }, gvKart("Kişisel ödev", "koç hazırlar", kodEl)));
   // ---- hata kitapçığı + kamp
   const hk = h("div"); hk.append(h("p", { style: "margin:0 0 10px" }, HK.length ? `Yapamadığın ${HK.length} soru konu konu bekliyor: ${[...kapsam].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} (${n})`).join(", ")}.` : "Hata kitapçığın boş. Yanlış ya da boş bıraktığın sorular burada birikir."),
-    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", disabled: !HK.length, on: { click: () => yaprakYazdir({ baslik: "Hata kitapçığım", sorular: HK.slice(0, 80).map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }) } }, "Kitapçığı hazırla"),
+    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", disabled: !HK.length, on: { click: () => yaprakYazdir({ serbest: true, baslik: "Hata kitapçığım", sorular: HK.slice(0, 80).map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }) } }, "Kitapçığı hazırla"),
       h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz("havuz_sekme", "hata"); git_("havuz")(); } } }, "Hatalarımı çöz")));
   g.append(h("div", { class: "gv-s5" }, gvKart("Hata kitapçığı", HK.length ? `${HK.length} soru` : "", hk)));
   const kz = Z.slice(0, 3), kp = h("div");
