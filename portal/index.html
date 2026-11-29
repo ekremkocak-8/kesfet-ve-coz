@@ -946,6 +946,10 @@ button.an-satir:hover{background:var(--kagit);border-color:color-mix(in srgb,var
 @keyframes ypNabiz{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0);border-color:#f59e0b}50%{box-shadow:0 0 0 7px rgba(245,158,11,.28);border-color:#fbbf24}}
 @media (prefers-reduced-motion:reduce){.yp-bu-grup{animation:none;box-shadow:0 0 0 5px rgba(245,158,11,.3)}}
 .fas2-bkart{opacity:.8}.fas2-bkart .fas2-d{background:#aab6c2;cursor:default}.fas2-bkart .fas2-halka b{color:#8794a3}
+.an-yan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}@media(max-width:1000px){.an-yan{grid-template-columns:1fr}}
+.an-yan .izgara.i3{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.hafta-bu{border-color:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.16)}.hafta-bu .tema-buhafta{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.hafta-gelecek{border-style:dashed}.hafta-gelecek .tema-buhafta{background:var(--lacivert);color:#fff;border-color:var(--lacivert)}
 .koc-uyari{border-left:5px solid var(--lacivert)}.koc-bas{font-size:17px;font-weight:700}
 .devam-sekme{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .devam-sekme button{border:1px solid var(--cizgi);background:var(--yuzey);border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;cursor:pointer}
@@ -8257,11 +8261,16 @@ function anPlanKartlari(oid) {
   const U = ogrPlanUyari(oid); if (!U) return [];
   const { D } = U, w = D.su, out = [];
   const fBul = k => VERI.find(f => (f.kod === kodKisa(k) || f.kod.replace(/[a-z]$/, "") === kodKisa(k)) && VB(f));
+  const pl = SINIF ? yplanBul(+SINIF.seviye || 0) : null, hf = (pl && pl.haftalar) || [];
+  const haftaGrup = (x, baslik, rozet, sinif) => { const FL = (x.konular || []).map(k => fBul(k.kod)), tatil = x.tur === "tatil", f0 = FL.find(Boolean);
+    const KK = (x.konular || []).map((k, i) => FL[i] ? ogrKonuKartiAl(FL[i]) : kitapYokKarti(k.kod, k.ad));
+    const g = kitapGrup({ no: x.no, kucuk: "Hafta", baslik, orta: [`${x.no}. hafta`, haftaAralik(x) + (tatil ? " · tatil" : x.tema ? " · " + x.tema : "")], sag: rozet, rk: f0 ? temaRenk(f0) : "gri",
+      alt: x.not || tatil ? h("p", { class: "not", style: "margin:0" }, (x.not ? x.not + ". " : "") + (tatil ? "Geride kaldığın konu varsa tatil iyi bir fırsat." : "")) : null }, KK); g.classList.add(sinif); return g; };
   if (D.bitti) out.push(anKart("Yıllık plan", "tamamlandı", h("p", { class: "not an-not" }, "Bu eğitim yılının bütün konuları işlendi. Eksik kaldığın konuları tekrar edebilirsin.")));
-  else if (w && w.tur === "tatil") out.push(anKart(`${D.sonra ? "Gelecek hafta" : "Bu hafta"} tatil`, haftaAralik(w), h("p", { class: "not an-not" }, (w.not ? w.not + ". " : "") + "Geride kaldığın konu varsa tatil iyi bir fırsat.")));
   else if (w) {
-    const KK = (w.konular || []).map(k => { const f = fBul(k.kod); return f ? ogrKonuKartiAl(f) : kitapYokKarti(k.kod, k.ad); }), f0 = (w.konular || []).map(k => fBul(k.kod)).find(Boolean);
-    out.push(kitapGrup({ no: w.no, kucuk: "Hafta", baslik: D.sonra ? "Gelecek hafta" : "Sınıfında bu hafta", orta: [`${w.no}. hafta`, haftaAralik(w) + (w.tema ? " · " + w.tema : "")], rk: f0 ? temaRenk(f0) : "mavi", alt: w.not ? h("p", { class: "not", style: "margin:0" }, w.not) : null }, KK));
+    const sn = !D.sonra ? hf.find(x => x.no === w.no + 1) : null;
+    const A = haftaGrup(w, D.sonra ? "Gelecek hafta işlenecek konular" : "Bu hafta sınıfında işlenen konular", D.sonra ? "Sıradaki" : "Şimdi", D.sonra ? "hafta-gelecek" : "hafta-bu");
+    out.push(sn ? h("div", { class: "an-yan" }, A, haftaGrup(sn, "Gelecek hafta işlenecek konular", "Sıradaki", "hafta-gelecek")) : A);
   }
   if (U.geride.length) out.push(kitapGrup({ no: "!", kucuk: "Plana göre", baslik: "Geride kalan konular", orta: [`${U.geride.length} konu`, "sınıfında işlendi, test çözmedin"], rk: temaRenk(U.geride[0]), acik: U.geride.length <= 3 }, U.geride.slice(0, 9).map(ogrKonuKartiAl)));
   else if (!D.bitti) out.push(h("p", { class: "an-iyi" }, "✓ Plana göre geride kaldığın konu yok."));
