@@ -2548,7 +2548,7 @@ async function havuzCoz(e, sonra) {
       [...siklar.children].forEach(c => { c.disabled = true; if (c.textContent === r.cevap) c.classList.add(r.dogru ? "dogru" : "cevap"); });
       if (!r.dogru) b.classList.add("yanlis");
       durum.textContent = r.dogru ? "Doğru! 🎉" : `Olmadı. Doğru cevap ${r.cevap}.`;
-      if (r.dogru && sonra) alt.append(h("button", { class: "btn ana", type: "button", on: { click: () => { d.close(); sonra(); } } }, "Öğrendim, havuzdan çıkar")); }
+      if (r.dogru && sonra) { sonra(); durum.textContent = "Doğru! 🎉 Bu soru Arşiv'e taşındı."; alt.append(h("button", { class: "btn ana", type: "button", on: { click: () => d.close() } }, "Tamam")); } }
     catch (er) { bitti = false; durum.textContent = /havuz_cevap|could not find|PGRST20[25]/i.test(String(er && er.message)) ? "Soru havuzu henüz açılmadı." : hataMetni(er); } } } }, L)));
   x.innerHTML = "";
   x.append(h("div", { class: "havuz-coz" }, h("h3", { style: "margin:0 0 4px" }, `${tx ? `${tx.f.kod} ${tx.f.ad}` : e.k} · ${e.n}. soru`),
@@ -2563,24 +2563,24 @@ async function havuzSayfa(ic) {
   const ciz = async () => { bar.innerHTML = ""; alan.innerHTML = "";
     [["hata", "Hatalarım"], ["zor", "Zor sorular"], ["guzel", "Güzel sorular"]].forEach(([k, ad]) => bar.append(h("button", { type: "button", role: "tab", "aria-selected": String(k === sek), on: { click: () => { sek = k; depo.yaz("havuz_sekme", k); ciz(); } } }, ad)));
     if (sek === "hata") {
-      const O = hataOgrendim(), T = benimHatalarim(), konular = [...new Map(T.map(e => [e.k, e.f])).values()];
+      const O = hataOgrendim(), T = benimHatalarim().filter(e => e.f && +e.f.seviye === aktifSeviye()), konular = [...new Map(T.map(e => [e.k, e.f])).values()];
       const fk = h("select", { "aria-label": "Konu" }, h("option", { value: "" }, "Bütün konular"), ...konular.map(f => h("option", { value: f.kod }, `${f.kod} ${f.ad}`)));
       const ft = h("select", { "aria-label": "Tür" }, h("option", { value: "" }, "Yanlış ve boş"), h("option", { value: "yanlis" }, "Yalnız yanlışlar"), h("option", { value: "bos" }, "Yalnız boşlar"));
-      const fo = h("select", { "aria-label": "Durum" }, h("option", { value: "" }, "Öğrenmediklerim"), h("option", { value: "hepsi" }, "Hepsi (öğrendiklerim dahil)"));
+      const fo = h("select", { "aria-label": "Durum" }, h("option", { value: "" }, `Hatalarım (${T.filter(e => !O.has(`${e.t}-${e.n}`)).length})`), h("option", { value: "arsiv" }, `Arşiv · öğrendiklerim (${T.filter(e => O.has(`${e.t}-${e.n}`)).length})`), h("option", { value: "hepsi" }, "Hepsi"));
       const liste = h("div", { class: "havuz-liste" }), say = h("span", { class: "not" });
-      const G = () => T.filter(e => (!fk.value || e.k === fk.value) && (!ft.value || e.tur === ft.value) && (fo.value === "hepsi" || !O.has(`${e.t}-${e.n}`)));
+      const G = () => T.filter(e => (!fk.value || e.k === fk.value) && (!ft.value || e.tur === ft.value) && (fo.value === "hepsi" || (fo.value === "arsiv" ? O.has(`${e.t}-${e.n}`) : !O.has(`${e.t}-${e.n}`))));
       const kitap = h("button", { class: "btn ana", type: "button", on: { click: () => { const L = G(); if (L.length) hataKonuSecimi(L, "Hata kitapçığım"); } } }, "Konu seç ve çalış");
       const listele = () => { liste.innerHTML = ""; const L = G(); say.textContent = `${L.length} soru`; kitap.disabled = !L.length;
         if (!T.length) { liste.append(bosEkran("✓", "Henüz hatan yok", "Test çözdükçe yanlış ya da boş bıraktığın sorular burada birikir.")); return; }
         if (!L.length) { liste.append(bosEkran("✓", "Bu süzgeçte soru yok", "Hepsini öğrenmişsin ya da süzgeç çok dar.")); return; }
         L.slice(0, 200).forEach(e => { const kk = `${e.t}-${e.n}`, ogr = O.has(kk);
-          liste.append(satir(e, `${tlabel(TID[e.t])} · ${e.n}. soru · ${e.tur === "yanlis" ? `senin cevabın ${e.sen}` : "boş bıraktın"}${ogr ? " · öğrendin" : ""}`,
+          liste.append(satir(e, `${tlabel(TID[e.t])} · ${e.n}. soru · ${e.tur === "yanlis" ? `senin cevabın ${e.sen}` : "boş bıraktın"}${ogr ? " · arşivde" : ""}`,
             [h("button", { class: "btn", type: "button", on: { click: () => havuzCoz(e, () => { const S_ = hataOgrendim(); S_.add(kk); depo.yaz(`hata_ogrendim_${BEN.id}`, [...S_]); O.add(kk); listele(); }) } }, "Tekrar çöz"),
-             ogr ? h("button", { class: "btn", type: "button", on: { click: () => { const S_ = hataOgrendim(); S_.delete(kk); depo.yaz(`hata_ogrendim_${BEN.id}`, [...S_]); O.delete(kk); listele(); } } }, "Havuza geri al") : null].filter(Boolean))); });
+             ogr ? h("button", { class: "btn", type: "button", on: { click: () => { const S_ = hataOgrendim(); S_.delete(kk); depo.yaz(`hata_ogrendim_${BEN.id}`, [...S_]); O.delete(kk); listele(); } } }, "Hatalarıma geri al") : null].filter(Boolean))); });
         if (L.length > 200) liste.append(h("p", { class: "not" }, "İlk 200 soru gösteriliyor; konu seçerek daralt.")); };
       fk.onchange = ft.onchange = fo.onchange = listele;
       alan.append(h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0 0 10px" }, fk, ft, fo, say, h("span", { style: "flex:1" }), kitap),
-        h("p", { class: "not", style: "margin:0 0 8px" }, "Tekrar çözüp doğru bulduğun soru havuzdan çıkar. Hata kitapçığı seçili soruları A4 sayfaya dizer, sonuna cevap anahtarı ekler."), liste)); listele(); return; }
+        h("p", { class: "not", style: "margin:0 0 8px" }, "Tekrar çözüp doğru bulduğun soru otomatik olarak Arşiv'e taşınır; istersen Arşiv'den geri alabilirsin. Hata kitapçığı seçili soruları A4 sayfaya dizer, sonuna cevap anahtarı ekler."), liste)); listele(); return; }
     alan.append(h("div", { class: "kart" }, h("p", { class: "not" }, "Yükleniyor…")));
     let L; try { L = (await q(sb.rpc(sek === "zor" ? "zor_sorular" : "guzel_sorular", { p_seviye: SINIF && SINIF.seviye ? +SINIF.seviye : null }))) || []; }
     catch (e) { alan.innerHTML = ""; return alan.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, /zor_sorular|guzel_sorular|could not find|PGRST20[25]/i.test(String(e && e.message)) ? "Soru havuzu henüz açılmadı (51_soru_havuzu.sql)." : hataMetni(e)))); }
@@ -9142,7 +9142,7 @@ async function gvKisiselCoz(L, baslik) {   // online çözüm: soru soru, anınd
     const tx = TID[e.t], durum = h("p", { class: "not", role: "status", style: "margin:8px 0 0" }), alt = h("div", { class: "ok-alt", style: "margin-top:10px" }), siklar = h("div", { class: "siklar", role: "group", "aria-label": "Cevabın" }); let bitti = false;
     "ABCDE".slice(0, (tx && tx.t.secenek) || 4).split("").forEach(Lk => siklar.append(h("button", { type: "button", class: "sik", on: { click: async ev => { if (bitti) return; const b = ev.currentTarget; bitti = true;
       try { const r = await q(sb.rpc("havuz_cevap", { p_test: e.t, p_no: e.n, p_cevap: Lk }));
-        [...siklar.children].forEach(c => { c.disabled = true; if (c.textContent === r.cevap) c.classList.add(r.dogru ? "dogru" : "cevap"); }); if (!r.dogru) { b.classList.add("yanlis"); yanlis.push(e); } else dogru++;
+        [...siklar.children].forEach(c => { c.disabled = true; if (c.textContent === r.cevap) c.classList.add(r.dogru ? "dogru" : "cevap"); }); if (!r.dogru) { b.classList.add("yanlis"); yanlis.push(e); } else { dogru++; try { const S_ = hataOgrendim(); S_.add(`${e.t}-${e.n}`); depo.yaz(`hata_ogrendim_${BEN.id}`, [...S_]); } catch (er3) {} }
         durum.textContent = r.dogru ? "Doğru!" : `Olmadı. Doğru cevap ${r.cevap}.`;
         alt.append(h("button", { class: "btn ana", type: "button", on: { click: () => { i++; ciz(); } } }, i + 1 < L.length ? "Sonraki soru →" : "Bitir")); }
       catch (er2) { bitti = false; durum.textContent = hataMetni(er2); } } } }, Lk)));
