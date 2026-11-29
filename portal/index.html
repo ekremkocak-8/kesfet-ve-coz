@@ -1461,6 +1461,11 @@ tr.soluk-satir td{color:var(--soluk)}
 .fas2-d span{display:block}.fas2-d .ik{font-size:13px;font-weight:600;opacity:.92}
 .fas2-d:hover{filter:brightness(1.1)}
 @media (max-width:420px){.fas2-dugler{grid-template-columns:1fr}}
+/* ana sayfa kutuları: dolu başlık şeridi, keskin çerçeve (29.11.2026) */
+.ana-iki .kart:not(.fas){border-radius:10px;border:1px solid var(--lacivert);box-shadow:none;overflow:hidden}
+.ana-iki .kart:not(.fas)>h3:first-child,.ana-iki .kart:not(.fas)>.baslik-satir:first-child{margin:-18px -18px 14px!important;padding:11px 18px;background:var(--lacivert);color:var(--yuzey);font-size:15px;align-items:center}
+.ana-iki .kart:not(.fas)>.baslik-satir:first-child h3{margin:0;color:inherit;font-size:15px}
+.ana-iki .kart:not(.fas)>.baslik-satir:first-child .btn{padding:5px 11px;font-size:13px}
 .yon-kutular{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:900px){.yon-kutular{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .btn.kilitli-dug{background:transparent;border:1.5px solid color-mix(in srgb,var(--lacivert) 35%,var(--cizgi));color:var(--ana-koyu)}
@@ -3776,9 +3781,10 @@ function ogrAnaSayfa(ic, o, bakis) {
   ic.append(sinavTakvimSatir(o, bakis));
   const sol = h("div", { class: "sol" }), sag = h("div", { class: "sag" });
   ic.append(h("div", { class: "ana-iki" }, sol, sag));
+  const gorevYer = h("div", { class: "gorev-yer" }); sag.append(gorevYer);   // 29.11.2026: "Bugünün görevleri" sağ sütunun en üstünde
   sag.append(kutuAd(oyunKarti(o, bakis), "oyun")); if (!bakis) sag.append(kutuAd(hzAnaKart(), "hizli"));
   // kaldığın yerden devam (yalnız öğrencinin kendisi)
-  if (!bakis) sol.append(kutuAd(devamKarti(), "devam"));
+  if (!bakis) { sol.append(kutuAd(devamKarti(), "devam")); const gh = gelecekHaftaKarti(); if (gh) sol.append(kutuAd(gh, "gelecek")); }
   // geliştirmen gereken noktalar
   const zk = h("section", { class: "kart", "data-kutu": "gelistir" }, h("div", { class: "baslik-satir", style: "margin-bottom:6px" }, h("h3", { style: "margin:0" }, "Geliştirmen gereken noktalar"),
     bakis ? null : h("button", { class: "btn", type: "button", on: { click: git_("karne") } }, "Bütün konularım")));
@@ -3799,8 +3805,8 @@ function ogrAnaSayfa(ic, o, bakis) {
         h("div", { class: "ad", style: ok ? "text-decoration:line-through;color:var(--soluk)" : "" }, gorevAd(x), h("small", {}, `${x.k || ""}${x.d ? " · " + sureYaz(x.d) : ""}`)))); });
     if (D.geciken.length) k.append(h("p", { class: "not", style: "color:var(--zayif);font-weight:700;margin:8px 0 0" }, `${D.geciken.length} geciken görev`));
     if (!bakis) k.append(h("button", { class: "btn", type: "button", style: "margin-top:10px", on: { click: git_("program") } }, "Programım →"));
-    sag.append(k); }
-  else if (!bakis) { const bp = bugunPlanKarti(); sag.append(kutuAd(bp, "gorev") || h("section", { class: "kart", "data-kutu": "gorev" }, h("h3", {}, "Bugünün görevleri"), bosEkran("☷", "Programın yok", "Kendine bir program kur; görevlerin her gün burada çıksın.", h("button", { class: "btn ana", type: "button", on: { click: git_("program") } }, "Program kur")))); }
+    gorevYer.append(k); }
+  else if (!bakis) { const bp = bugunPlanKarti(); gorevYer.append(kutuAd(bp, "gorev") || h("section", { class: "kart", "data-kutu": "gorev" }, h("h3", {}, "Bugünün görevleri"), bosEkran("☷", "Programın yok", "Kendine bir program kur; görevlerin her gün burada çıksın.", h("button", { class: "btn ana", type: "button", on: { click: git_("program") } }, "Program kur")))); }
   { const yer = h("div", { "data-kutu": "yplan" }); sag.append(yer); yplanYukle().then(() => { const k = yer.isConnected ? ogrPlanKarti(oid, false) : null; if (k) yer.replaceWith(kutuAd(k, "yplan")); }).catch(() => {}); }
   // bu hafta
   const A = aktivite(oid), deg = hg.map(g => (A[g] ? A[g].test + A[g].etk : 0)), en = Math.max(1, ...deg);
@@ -3816,7 +3822,7 @@ function ogrAnaSayfa(ic, o, bakis) {
 }
 // ---------- öğrenci ana sayfası: kutuları gizle / göster ----------
 const ANA_KUTU = [["seri", "Giriş serisi"], ["ozet", "Özet kutuları"], ["devam", "Kaldığın yerden devam"], ["gelistir", "Geliştirmen gereken noktalar"], ["gundem", "Gündem"],
-  ["sayac", "Sınava kalan gün"], ["takvim", "Takvim"], ["oyun", "Seviyem ve haftalık hedeflerim"], ["hizli", "Hızlı İşlem"], ["gorev", "Bugünün görevleri"], ["yplan", "Yıllık plan"], ["hafta", "Bu hafta"]];
+  ["sayac", "Sınava kalan gün"], ["takvim", "Takvim"], ["oyun", "Seviyem ve haftalık hedeflerim"], ["hizli", "Hızlı İşlem"], ["gorev", "Bugünün görevleri"], ["gelecek", "Gelecek hafta işlenecek konular"], ["yplan", "Yıllık plan"], ["hafta", "Bu hafta"]];
 const kutuAd = (el, k) => { if (el) el.setAttribute("data-kutu", k); return el; };
 const anaGizliAl = () => { const v = depo.al(`anasayfa_${BEN && BEN.id}`, null); return Array.isArray(v) ? v : []; };
 function anaGizleUygula(ic) { const G = new Set(anaGizliAl()); ic.querySelectorAll("[data-kutu]").forEach(e => { e.hidden = G.has(e.dataset.kutu); });
@@ -3835,6 +3841,19 @@ function anaDuzenle(ic, karsila) {
     try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } } } }, ikon("ayar"), "Düzenle");
   karsila.append(dug);
 }
+// 29.11.2026: yıllık plana göre gelecek hafta sınıfında işlenecek konular (bugünden sonra başlayan ilk hafta)
+function gelecekHaftaKarti() {
+  let p; try { p = yplanBul(+SINIF.seviye || 0); } catch (e) { return null; } if (!p || (ROL === "ogr" && !okulAcik())) return null;
+  const w = (p.haftalar || []).find(x => x.bas > bugun()); if (!w) return null;
+  const fBul = k => VERI.find(f => (f.kod === kodKisa(k) || f.kod.replace(/[a-z]$/, "") === kodKisa(k)) && VB(f));
+  const k = h("section", { class: "kart" }, h("h3", {}, "Gelecek hafta işlenecek konular"), h("p", { class: "not", style: "margin:0 0 8px" }, `${w.no}. hafta · ${haftaAralik(w)}${w.tema ? " · " + w.tema : ""}`));
+  if (w.tur === "tatil") { k.append(h("p", { class: "not" }, `Gelecek hafta tatil${w.not ? ": " + w.not : ""}. Geride kaldığın konulara dönmek için iyi bir fırsat.`)); return k; }
+  const L = w.konular || []; if (!L.length) { k.append(h("p", { class: "not" }, w.tur === "sinav" ? "Gelecek hafta yazılı haftası." : "Bu hafta için konu girilmemiş.")); return k; }
+  k.append(h("div", { class: "plan-konular" }, ...L.map(x => { const f = fBul(x.kod);
+    return f ? h("button", { type: "button", class: "plan-konu", on: { click: () => konuDetay(f) } }, h("span", { class: "sayi" }, kodKisa(x.kod)), " ", x.ad || f.ad)
+      : h("span", { class: "plan-konu yok", title: "İçeriği hazırlanıyor" }, h("span", { class: "sayi" }, kodKisa(x.kod)), " ", x.ad || ""); })));
+  return k;
+}
 // kaldığın yerden devam: yarım testler, konu anlatımında kalınan sayfa, ödevler
 function devamKarti() {
   const k = h("section", { class: "kart" }, h("h3", {}, "Kaldığın yerden devam"));
@@ -3846,15 +3865,19 @@ function devamKarti() {
     .filter(([f, s]) => f && s > 1).sort((a, b) => b[2] - a[2]).slice(0, 3);
   const S = benimSonuc(), O = ODEV.filter(o => !S[o.test_id] && TID[o.test_id]).sort((a, b) => String(a.son_gun || "9").localeCompare(String(b.son_gun || "9"))).slice(0, 3);
   const V = Object.values(KVIDEO).flat().filter(v => (v.yayinda || ROL === "yon") && KVIZD[v.id] && KVIZD[v.id].yuzde >= 3 && KVIZD[v.id].yuzde < 90).sort((a, b) => String(KVIZD[b.id].guncelleme || "").localeCompare(String(KVIZD[a.id].guncelleme || ""))).slice(0, 3);
-  const sekmeler = [["video", "Videolar", V.length], ["test", "Testler", T.length], ["konu", "Konu anlatımı", K.length]];
+  // program (olimpiyat, YKS…) videoları: izleme bilgisi pviz_ ile aynı KVIZD'de
+  const PV = []; try { const PG = pKonular(PROG.L || []); (PROG.L || []).filter(i => i.tur === "video" && KVIZD[i.id] && KVIZD[i.id].yuzde >= 3 && KVIZD[i.id].yuzde < 90).sort((a, b) => String(KVIZD[b.id].guncelleme || "").localeCompare(String(KVIZD[a.id].guncelleme || ""))).slice(0, 3)
+    .forEach(i => { const g = PG.find(x => x.L.includes(i)); if (g) PV.push([i, g.k]); }); } catch (e) {}
+  const sekmeler = [["video", "Videolar", V.length + PV.length], ["test", "Testler", T.length], ["konu", "Konu anlatımı", K.length]];
   let sec = depo.al("devam_sekme", null); if (!sekmeler.some(x => x[0] === sec && x[2])) sec = (sekmeler.find(x => x[2]) || sekmeler[0])[0];
   const alan = h("div"), bar = h("div", { class: "devam-sekme", role: "tablist", "aria-label": "Devam türü" });
   const ciz = () => { bar.innerHTML = ""; alan.innerHTML = "";
     sekmeler.forEach(([id, ad, n]) => bar.append(h("button", { type: "button", role: "tab", "aria-selected": String(id === sec), on: { click: () => { sec = id; depo.yaz("devam_sekme", id); ciz(); } } }, n ? `${ad} (${n})` : ad)));
     const satir = (tur, turAd, baslik, alt, yuzde, dugAd, eylem) => h("div", { class: "devam" }, h("div", { class: "d-ic" }, h("div", { class: "d-etk" }, h("span", { class: "tur tur-" + tur }, turAd)), h("b", {}, baslik), h("span", { class: "not" }, alt),
       yuzde != null ? h("div", { class: "cub" }, h("i", { style: `width:${yuzde}%` })) : null), h("button", { class: "btn ana", type: "button", on: { click: eylem } }, dugAd));
-    if (sec === "video") { if (!V.length) alan.append(bosEkran("▶", "Yarım video yok", "Bir konu videosunu yarıda bırakırsan kaldığın saniyeden devam edersin."));
-      V.forEach(v => { const f = VERI.find(x => x.kod === v.cikti_kod), d = KVIZD[v.id]; if (f) alan.append(satir("video", VTUR[v.tur || "anlatim"], `${f.kod} · ${v.baslik}`, `kaldığın yer ${snYaz(d.saniye || 0) || "0:00"}${v.sure_sn ? " · " + snYaz(v.sure_sn) : ""}`, d.yuzde, "İzlemeye devam", () => konuYolu(f, { sira: v.sira, anlatici: v.anlatici || "" }))); }); }
+    if (sec === "video") { if (!V.length && !PV.length) alan.append(bosEkran("▶", "Yarım video yok", "Bir konu videosunu yarıda bırakırsan kaldığın saniyeden devam edersin."));
+      V.forEach(v => { const f = VERI.find(x => x.kod === v.cikti_kod), d = KVIZD[v.id]; if (f) alan.append(satir("video", VTUR[v.tur || "anlatim"], `${f.kod} · ${v.baslik}`, `kaldığın yer ${snYaz(d.saniye || 0) || "0:00"}${v.sure_sn ? " · " + snYaz(v.sure_sn) : ""}`, d.yuzde, "İzlemeye devam", () => konuYolu(f, { sira: v.sira, anlatici: v.anlatici || "" }))); });
+      PV.forEach(([i, kid]) => { const d = KVIZD[i.id]; alan.append(satir("video", "Video", i.baslik, `kaldığın yer ${snYaz(d.saniye || 0) || "0:00"}${i.sure_sn ? " · " + snYaz(+i.sure_sn) : ""}`, d.yuzde, "İzlemeye devam", () => programYolu(kid, { vid: i.id, basla: d.saniye || 0 }))); }); }
     if (sec === "test") { if (!T.length) alan.append(bosEkran("✓", "Yarım test yok", "Başladığın bir testi bitirmeden çıkarsan burada kaldığın sorudan devam edersin."));
       T.forEach(([tid, c]) => { const x = TID[tid], n = x.t.sorular.length, d = c.filter(Boolean).length; alan.append(satir("test", "Test", `${fAd(x.f)} · ${tad(x.t)}`, `${d} / ${n} soru işaretli`, Math.round(100 * d / n), "Devam et", () => optikAc(tid))); }); }
     if (sec === "konu") { if (!K.length) alan.append(bosEkran("📖", "Okumaya başladığın konu yok", "Bir konu anlatımını açınca kaldığın sayfa burada görünür."));
@@ -3862,7 +3885,12 @@ function devamKarti() {
     if (sec === "odev") { if (!O.length) alan.append(bosEkran("✓", "Bekleyen test ödevin yok", "Açık uçlu ve dosya ödevlerin Ödevlerim sayfasında."));
       O.forEach(o => { const x = TID[o.test_id]; alan.append(satir("odev", "Ödev", `${fAd(x.f)} · ${tad(x.t)}`, o.son_gun ? `son gün ${gun(o.son_gun)}` : "son gün yok", null, taslak(o.test_id) ? "Devam et" : "Başla", () => optikAc(o.test_id))); }); }
   };
-  ciz(); k.append(bar, alan); return k;
+  ciz();
+  // 29.11.2026: en son açılan konu tek düğmeyle geri açılır
+  const sk = VERI.find(x => x.kod === depo.al("yol_konu", ""));
+  if (sk && VB(sk)) k.append(h("div", { class: "devam son-konu" }, h("div", { class: "d-ic" }, h("div", { class: "d-etk" }, h("span", { class: "tur tur-anlatim" }, "Son baktığın konu")), h("b", {}, `${sk.kod} · ${sk.ad}`)),
+    h("button", { class: "btn ana", type: "button", on: { click: () => konuYolu(sk, {}) } }, "Konuya dön")));
+  k.append(bar, alan); return k;
 }
 // öğretmen ana sayfası
 async function ogtAnaSayfa(ic) {
