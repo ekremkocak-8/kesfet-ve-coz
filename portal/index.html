@@ -1441,6 +1441,18 @@ tr.soluk-satir td{color:var(--soluk)}
 .sayi,.o-sayi,.ozet b,.yon-kutu b,.seri-ust b,.hucre,.isi-tablo td,.tema-no{font-variant-numeric:tabular-nums}
 .ara-ac kbd,.tdug .tk,.tayar-tus{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 .fas .kod{letter-spacing:.02em}
+/* "Bu hafta" rozeti çubuğun sağında, açma oku belirgin (29.11.2026) */
+.tema.tema-satir .tema-buhafta{flex:none;margin-right:12px;background:var(--lacivert);color:var(--yuzey);padding:6px 14px;border-radius:999px;font-weight:800;font-size:13px;letter-spacing:.03em;white-space:nowrap;box-shadow:0 0 0 4px color-mix(in srgb,var(--lacivert) 18%,transparent)}
+.tema.tema-satir .tema-ok{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--yuzey);color:var(--lacivert);border:2px solid var(--lacivert);font-size:0;line-height:0;transition:transform .15s,background .15s}
+.tema.tema-satir .tema-ok::before{content:"";width:9px;height:9px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg) translate(-2px,-2px)}
+.tema.tema-satir:hover .tema-ok{background:var(--lacivert);color:var(--yuzey)}
+@media (max-width:640px){.tema.tema-satir .tema-buhafta{padding:4px 10px;font-size:12px;margin-right:6px}.tema.tema-satir .tema-ok{width:34px;height:34px}}
+/* tema çubuğu: konu ve test sayısı çubuğun ortasında, alt alta (29.11.2026) */
+.tema.tema-satir .tema-baslik{flex:1 1 0;min-width:0}
+.tema.tema-satir .tema-orta{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:13.5px;font-weight:600;color:var(--soluk);padding:0 10px;font-variant-numeric:tabular-nums}
+.tema.tema-satir .tema-orta span:first-child{color:var(--murekkep);font-weight:700}
+.tema.tema-satir .tema-bosluk{flex:1 1 0}
+@media (max-width:640px){.tema.tema-satir .tema-bosluk{display:none}.tema.tema-satir .tema-orta{font-size:12px;padding:0 4px}}
 /* tema başlığı ve konu kartları tek çerçevede (29.11.2026) */
 .tema-grup{border:1.5px solid var(--lacivert);border-radius:14px;background:var(--lacivert2);padding:12px;display:flex;flex-direction:column;gap:12px}
 .tema-grup>.tema.tema-satir{background:transparent;box-shadow:none;border-color:transparent;padding:2px 4px}
@@ -2972,11 +2984,12 @@ kitap(ic) {
     L.forEach(f => {
       if (grupAnahtar(f) !== son) { son = grupAnahtar(f); const km = kavramKimlik(f);
         const tk = son, A = depo.al("kitap_acik", null), acik = !!qq || (A ? A.includes(tk) : !alan.children.length);
-        TS = { n: 0, cz: 0, tt: 0, el: h("small", { class: "tema-say" }) };
+        TS = { n: 0, cz: 0, tt: 0, el: h("span", { class: "tema-orta" }) };
         const tb = h("div", { class: "tema tema-satir r-" + temaRenk(f) + (acik ? "" : " kapali"), role: "button", tabIndex: 0, "aria-expanded": String(acik) },
           h("span", { class: "tema-no sayi", "aria-hidden": "true" }, f.ek ? "+" : String(f.tema_no || "•")),
           h("span", { class: "tema-baslik" }, h("small", {}, f.ek ? "Ek" : f.dizi === "LGS" ? `LGS · Ünite ${f.tema_no}` : f.program ? `Bölüm ${f.tema_no}` : `Tema ${f.tema_no}`), h("b", {}, f._parca && !/\(\d\)\s*$/.test(f.tema) ? `${f.tema} (${f._parca})` : f.tema),
-            BH.has(tk) ? h("span", { class: "etiket e-mavi", style: "margin-left:8px" }, "Bu hafta") : null, TS.el),
+            ),
+          TS.el, h("span", { class: "tema-bosluk", "aria-hidden": "true" }), BH.has(tk) ? h("span", { class: "tema-buhafta" }, "Bu hafta") : null,
           h("span", { class: "tema-ok", "aria-hidden": "true" }, "⌄"));
         const gg = h("div", { class: "izgara i3" + (acik ? "" : " gizli") }); g = gg;
         const cevir = e => { if (e.target.closest("a")) return; const a = gg.classList.toggle("gizli") === false; tb.classList.toggle("kapali", !a); tb.setAttribute("aria-expanded", String(a));
@@ -2984,7 +2997,7 @@ kitap(ic) {
         tb.dataset.k = tk; tb.onclick = cevir; tb.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cevir(e); } };
         alan.append(h("div", { class: "tema-grup" }, tb, gg)); }
       const S = benimSonuc(), tt = f.testler.length, cz = f.testler.filter(t => S[`${f.kod}-${t.tip}${t.no}`]).length, e = etkSay(BEN.id, f);
-      TS.n++; TS.cz += cz; TS.tt += tt; TS.el.textContent = `${TS.n} konu · ${TS.cz}/${TS.tt} test çözüldü`;
+      TS.n++; TS.cz += cz; TS.tt += tt; TS.el.replaceChildren(h("span", {}, `${TS.n} konu`), h("span", {}, `${TS.cz}/${TS.tt} test çözüldü`));
       const kilit = !f.ek && KREDI && !krediAcik("paket", f.kod) ? h("button", { type: "button", class: "kilit-dug", title: `Konu paketi · ${krediFiyat("paket")} kredi`, "aria-label": "Konu paketi: fiyat ve ödeme bilgisi",
           on: { click: async () => { if (await krediAc("paket", f.kod, `${f.kod} ${f.ad} · konu paketi`)) uygulama(); } } }, ikon("kilit")) : null;
       if (f.ek) { g.append(h("div", { class: "kart fas r-" + temaRenk(f) }, kilit, h("span", { class: "kod" }, f.ek ? `Ek soru seti · ${f.testler.reduce((a, t) => a + t.sorular.length, 0)} soru` : (f.dizi === "LGS" ? `LGS · ${f.kod}` : `${fBrans(f)}.${f.kod}`) + (f.fasikul ? ` · Fasikül ${f.fasikul}` : "")), h("h4", {}, f.ad),
@@ -3459,10 +3472,11 @@ function programKitap(ic, pr, PL, alt) {
     pGruplar(L.filter(i => !qq || `${i.baslik} ${i.bolum}`.toLocaleLowerCase("tr").includes(qq))).forEach((g, gi) => {
       const tk = `${pr}|${g.ad}`, A = depo.al("pkitap_acik", null), acik = !!qq || (A ? A.includes(tk) : gi === 0), renk = TEMA_RENK[gi % TEMA_RENK.length];
       const tT = g.L.filter(i => i.tur === "test"), cz = tT.filter(i => (PROG.sonuc[i.id] || []).length).length;
-      const say = [["foy", "föy"], ["test", "test"], ["video", "video"], ["belge", "belge"]].map(([t, a]) => { const n = g.L.filter(i => i.tur === t).length; return n ? `${n} ${a}` : null; }).filter(Boolean).join(" · ") + (tT.length ? ` · ${cz}/${tT.length} test çözüldü` : "");
+      const sayIc = [["foy", "föy"], ["test", "test"], ["video", "video"], ["belge", "belge"]].map(([t, a]) => { const n = g.L.filter(i => i.tur === t).length; return n ? `${n} ${a}` : null; }).filter(Boolean).join(" · "), say = sayIc;
       const tb = h("div", { class: "tema tema-satir r-" + renk + (acik ? "" : " kapali"), role: "button", tabIndex: 0, "aria-expanded": String(acik) },
         h("span", { class: "tema-no sayi", "aria-hidden": "true" }, String(gi + 1)),
-        h("span", { class: "tema-baslik" }, h("small", {}, `Bölüm ${gi + 1}`), h("b", {}, g.ad), h("small", { class: "tema-say" }, say)),
+        h("span", { class: "tema-baslik" }, h("small", {}, `Bölüm ${gi + 1}`), h("b", {}, g.ad)),
+        h("span", { class: "tema-orta" }, h("span", {}, sayIc), ...(tT.length ? [h("span", {}, `${cz}/${tT.length} test çözüldü`)] : [])), h("span", { class: "tema-bosluk", "aria-hidden": "true" }),
         h("span", { class: "tema-ok", "aria-hidden": "true" }, "⌄"));
       const gg = h("div", { class: "prog-govde" + (acik ? "" : " gizli") }), izg = h("div", { class: "izgara i3" });
       if (KREDI && !qq && g.L.some(i => !pAcik(i)) && krediFiyat("paket") > 0) gg.append(h("div", { class: "prog-paket" }, h("span", { "aria-hidden": "true" }, "🎁"),
