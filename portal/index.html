@@ -1441,6 +1441,16 @@ tr.soluk-satir td{color:var(--soluk)}
 .sayi,.o-sayi,.ozet b,.yon-kutu b,.seri-ust b,.hucre,.isi-tablo td,.tema-no{font-variant-numeric:tabular-nums}
 .ara-ac kbd,.tdug .tk,.tayar-tus{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 .fas .kod{letter-spacing:.02em}
+/* seri ve sınav daireleri (29.11.2026) */
+.seri-kart.daireler{flex-direction:row;flex-wrap:wrap;justify-content:space-around;align-items:flex-start;gap:14px 10px;padding:16px}
+.daire-blok{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;flex:1 1 160px;max-width:230px}
+.daire-svg{width:min(100%,190px);height:auto;display:block}
+.daire-dug{background:none;border:0;padding:0;cursor:pointer;width:100%;display:flex;justify-content:center;border-radius:50%}
+.daire-dug:disabled{cursor:default}
+.daire-dug:focus-visible{outline:2px solid var(--lacivert);outline-offset:3px}
+.daire-et{font-size:14px}.daire-alt{text-align:center;font-size:12.5px;max-width:200px}
+.d-halka,.d-iz{stroke:var(--lacivert2)}.d-bos{fill:var(--lacivert2)}.d-dolu{fill:var(--lacivert)}.d-tik{stroke:var(--yuzey)}.d-bugun{stroke:var(--lacivert)}
+.d-dolu-halka{stroke:var(--lacivert)}.d-orta{fill:var(--murekkep);font-family:var(--f-sayi);font-weight:700}.d-kucuk{fill:var(--soluk);font-weight:600}
 /* konu kartı (29.11.2026) */
 .fas2{gap:14px}
 .fas2-ust{display:grid;grid-template-columns:72px 1fr;gap:14px;align-items:center}
@@ -3678,8 +3688,8 @@ function sinavTakvimSatir(o, bakis) {
   const sayac = h("div", { class: "kart sayac-kart", "data-kutu": "sayac" }), takvim = h("div", { class: "kart takvim-kart", "data-kutu": "takvim" });
   const ciz = () => {
     satir.innerHTML = ""; const L = sinavlarim(o), U = sinavUygun(ogrDuzey(o));
-    if (U.length) { sayacCiz(sayac, o, L, bakis, ciz); satir.append(sayac); }
-    takvimCiz(takvim, o, L, bakis); satir.append(takvim); satir.classList.toggle("tek", !U.length); };
+    takvimCiz(takvim, o, L, bakis); satir.append(takvim); satir.classList.add("tek"); };   // sınava kalan gün artık ana sayfadaki dairede
+
   satir.append(h("div", { class: "kart" }, h("p", { class: "not", style: "margin:0" }, "Sınav takvimi yükleniyor…")));
   sinavTakvimYukle().then(ciz).catch(ciz);
   return satir;
@@ -3743,6 +3753,22 @@ function takvimCiz(k, o, L, bakis) {
   ciz();
 }
 
+// 29.11.2026: ana sayfa daireleri
+const HAFTA_KISA = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+function daireSeriSvg(n, dolu, bugunI) {
+  const R = 70, cx = 105, cy = 105; let o = `<svg class="daire-svg" viewBox="0 0 210 210" role="img" aria-label="${n} gün seri"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" class="d-halka" stroke-width="1.5"/>`;
+  for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / 7, x = cx + R * Math.cos(a), y = cy + R * Math.sin(a), lx = cx + (R + 24) * Math.cos(a), ly = cy + (R + 24) * Math.sin(a) + 4, dl = !!dolu[i];
+    o += dl ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" class="d-dolu"/><path d="M${(x - 4.5).toFixed(1)} ${y.toFixed(1)}l3.2 3.4 5.8-6.4" fill="none" class="d-tik" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`
+      : i === bugunI ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="none" class="d-bugun" stroke-width="2" stroke-dasharray="3 3"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" class="d-bos"/>`;
+    o += `<text class="d-kucuk" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="10.5" text-anchor="middle">${HAFTA_KISA[i]}</text>`; }
+  return o + `<text class="d-orta" x="${cx}" y="${cy + 8}" font-size="34" text-anchor="middle">${n}</text><text class="d-kucuk" x="${cx}" y="${cy + 26}" font-size="11.5" text-anchor="middle">gün seri</text></svg>`;
+}
+function daireSinavSvg(kalan, var_) {
+  const R = 78, C = 2 * Math.PI * R, f = var_ ? Math.max(0, Math.min(1, 1 - Math.min(kalan, 365) / 365)) : 0;
+  return `<svg class="daire-svg" viewBox="0 0 210 210" role="img"><circle cx="105" cy="105" r="${R}" fill="none" class="d-iz" stroke-width="14"/>` +
+    (var_ ? `<circle cx="105" cy="105" r="${R}" fill="none" class="d-dolu-halka" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - f)).toFixed(1)}" transform="rotate(-90 105 105)"/>` : "") +
+    `<text class="d-orta" x="105" y="116" font-size="${var_ ? 44 : 38}" text-anchor="middle">${var_ ? kalan : "–"}</text><text class="d-kucuk" x="105" y="138" font-size="12.5" text-anchor="middle">${var_ ? "gün kaldı" : "sınav seç"}</text></svg>`;
+}
 function ogrAnaSayfa(ic, o, bakis) {
   const oid = o.id, S = SONUC[oid] || {}, bitmis = Object.values(S), R = cikti(oid);
   const ort = bitmis.length ? Math.round(bitmis.reduce((a, s) => a + s.yuzde, 0) / bitmis.length) : null;
@@ -3761,10 +3787,23 @@ function ogrAnaSayfa(ic, o, bakis) {
   // seri
   const seri = seriHesap(oid, !bakis), G = GIRIS[oid] || new Set(), hg = haftaGunleri();
   const F = (typeof KREDI !== "undefined" && KREDI && KREDI.fiyat) || {}, odulSeri = F.odul_seri || 0;
-  const seriKart = h("section", { class: "seri-kart", "aria-label": "Giriş serisi", "data-kutu": "seri" },
-    h("div", { class: "seri-ust" }, h("span", { style: "font-weight:800" }, "Seri"), h("b", {}, `${seri} gün`)),
-    h("div", { class: "seri-gun" }, ...hg.map((g, i) => h("span", {}, h("i", { class: G.has(g) || (g === bugun() && !bakis) ? "var" : g === bugun() ? "bugun" : "" }), HAFTA_AD[i]))),
-    h("span", { class: "not" }, seri >= 1 && odulSeri && !bakis ? `7 güne ${7 - (seri % 7 || 7) || 7} gün kaldı: +${odulSeri} ödül kredisi` : seri ? "Her gün biraz çalış, serini koru." : "Bugün başla, serin başlasın."));
+  // 29.11.2026: seri ve sınava kalan gün daire olarak; seride 7 gün halkada, ortada seri sayısı; sınavda halka geçen süre, ortada kalan gün
+  const dolu = hg.map(g => G.has(g) || (g === bugun() && !bakis)), bI = hg.indexOf(bugun());
+  const seriAlt = seri >= 1 && odulSeri && !bakis ? `7 güne ${7 - (seri % 7 || 7) || 7} gün kaldı: +${odulSeri} ödül kredisi` : seri ? "Her gün biraz çalış, serini koru." : "Bugün başla, serin başlasın.";
+  const sinavD = h("div", { class: "daire-blok" });
+  let sinavSira = 0;
+  const sinavCiz = () => { sinavD.innerHTML = ""; let L = []; try { L = sinavlarim(o); } catch (e) {} const GL = L.length ? sinavGelecek(L, true) : [];
+    if (GL.length) sinavSira %= GL.length; const x = GL[sinavSira], kalan = x ? sinavKalan(x.tarih) : null, t = x ? (SINAV_TUR[x.sinav] || {}) : {};
+    const sv = daireSinavSvg(kalan, !!x);
+    const dug = h("button", { type: "button", class: "daire-dug", "aria-label": x ? `${t.ad || x.ad}: ${kalan} gün kaldı` : "Sınav seç", disabled: !!bakis && !x,
+      on: { click: () => { if (!x) { if (!bakis) sinavlarimPencere(o, sinavCiz); return; } if (GL.length > 1) { sinavSira++; sinavCiz(); } } } }); dug.innerHTML = sv;
+    sinavD.append(dug, h("b", { class: "daire-et" }, x ? (t.ad || x.ad) : "Sınava kalan"),
+      h("span", { class: "not daire-alt" }, x ? `${new Date(x.tarih + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}${GL.length > 1 ? " · dokun: sıradaki" : ""}` : (bakis ? "Sınav seçilmemiş" : "Hazırlandığın sınava dokun, kalan günü sayalım.")));
+    if (!bakis && x) sinavD.append(h("button", { type: "button", class: "btn ince", on: { click: () => sinavlarimPencere(o, sinavCiz) } }, "Sınavlarım")); };
+  sinavCiz(); sinavTakvimYukle().then(sinavCiz).catch(() => {});
+  const seriD = h("div", { class: "daire-blok" }); seriD.innerHTML = daireSeriSvg(seri, dolu, bI);
+  seriD.append(h("b", { class: "daire-et" }, "Seri"), h("span", { class: "not daire-alt" }, seriAlt));
+  const seriKart = h("section", { class: "seri-kart daireler", "aria-label": "Giriş serisi ve sınava kalan gün", "data-kutu": "seri" }, seriD, sinavD);
   ic.append(h("div", { class: "ana-ust" }, karsila, seriKart));
   // özet kutuları
   const hafta = new Set(hg), buHafta = bitmis.filter(s => s.tarih && hafta.has(gunK(s.tarih))).length;
