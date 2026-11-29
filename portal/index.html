@@ -945,6 +945,7 @@ button.an-satir:hover{background:var(--kagit);border-color:color-mix(in srgb,var
 .yp-bu-grup{border-color:#f59e0b;border-width:2.5px;animation:ypNabiz 1.8s ease-in-out infinite}
 @keyframes ypNabiz{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0);border-color:#f59e0b}50%{box-shadow:0 0 0 7px rgba(245,158,11,.28);border-color:#fbbf24}}
 @media (prefers-reduced-motion:reduce){.yp-bu-grup{animation:none;box-shadow:0 0 0 5px rgba(245,158,11,.3)}}
+.fas2-bkart{opacity:.8}.fas2-bkart .fas2-d{background:#aab6c2;cursor:default}.fas2-bkart .fas2-halka b{color:#8794a3}
 .koc-uyari{border-left:5px solid var(--lacivert)}.koc-bas{font-size:17px;font-weight:700}
 .devam-sekme{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .devam-sekme button{border:1px solid var(--cizgi);background:var(--yuzey);border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;cursor:pointer}
@@ -2961,7 +2962,13 @@ function ogrKonuKartiAl(f) {
     on: { click: async () => { if (await krediAc("paket", f.kod, `${f.kod} ${f.ad} · konu paketi`)) uygulama(); } } }, ikon("kilit")) : null;
   return konuKarti(f, { kilit, cz, tt, e });
 }
-const kitapYokKarti = (kod, ad) => h("div", { class: "kart fas fas2 r-gri" }, h("div", { class: "fas2-ust" }, h("div", { class: "fas2-b" }, h("span", { class: "kod" }, kodKisa(kod)), h("h4", {}, ad || ""))), h("span", { class: "not" }, "İçeriği hazırlanıyor"));
+const kitapYokKarti = (kod, ad) => {   // içeriği henüz yüklenmemiş konu: gerçek kartla aynı iskelet, düğmeler pasif
+  const halka = h("div", { class: "fas2-halka" }); halka.innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke-width="4" class="iz"/></svg><b>…</b>`;
+  const sat = a => h("div", { class: "fas2-sat" }, h("span", {}, a), h("span", { class: "fas2-yok" }, "hazırlanıyor"), h("em", {}, "–"));
+  const dug = (c, ust) => h("button", { type: "button", class: "fas2-d " + c, disabled: true }, h("span", { class: "ik" }, ust), h("span", {}, "Başla"));
+  return h("div", { class: "kart fas fas2 fas2-bkart r-gri", title: "Bu konunun içeriği hazırlanıyor" }, h("div", { class: "fas2-ust" }, halka, h("div", { class: "fas2-b" }, h("span", { class: "kod" }, kodKisa(kod)), h("h4", {}, ad || ""))),
+    h("div", { class: "fas2-ilr" }, sat("Test"), sat("Etkinlik")), h("div", { class: "fas2-dugler" }, dug("konu", "Konuyu Öğrenmeye"), dug("test", "Test Çözmeye")));
+};
 function kitapGrup(o, kartlar) {   // o: { no, kucuk, baslik, orta:[metin], sag, rk, acik, degisti(a), alt(element) }
   const acik = o.acik !== false;
   const tb = h("div", { class: "tema tema-satir r-" + (o.rk || "mavi") + (acik ? "" : " kapali"), role: "button", tabIndex: 0, "aria-expanded": String(acik) },
