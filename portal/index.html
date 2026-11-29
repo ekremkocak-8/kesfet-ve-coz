@@ -946,6 +946,12 @@ button.an-satir:hover{background:var(--kagit);border-color:color-mix(in srgb,var
 @keyframes ypNabiz{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0);border-color:#f59e0b}50%{box-shadow:0 0 0 7px rgba(245,158,11,.28);border-color:#fbbf24}}
 @media (prefers-reduced-motion:reduce){.yp-bu-grup{animation:none;box-shadow:0 0 0 5px rgba(245,158,11,.3)}}
 .fas2-bkart{opacity:.8}.fas2-bkart .fas2-d{background:#aab6c2;cursor:default}.fas2-bkart .fas2-halka b{color:#8794a3}
+.tn-liste{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.tn-kart{border:1.5px solid var(--cizgi);border-radius:14px;background:var(--kagit);padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:inherit;cursor:pointer;position:relative}
+.tn-kart:hover{border-color:var(--lacivert)}.tn-kart[aria-current=true]{border-color:var(--lacivert);box-shadow:0 0 0 3px rgba(30,58,138,.12)}
+.tn-no{width:34px;height:34px;border-radius:50%;background:var(--lacivert2);color:var(--lacivert);font:800 15px var(--f-govde);display:grid;place-items:center}
+.tn-kart.izlendi .tn-no{background:var(--iyi);color:#fff}.tn-kart b{font-size:15px}.tn-kart small{color:var(--soluk)}
+.tn-oynat{margin:0 0 14px}.tn-oynat h3{margin:10px 0 2px}
 .plan-ana{margin:0 0 16px}.plan-ana .plan-uyari{margin-top:12px}
 .an-yan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}@media(max-width:1000px){.an-yan{grid-template-columns:1fr}}
 .an-yan .izgara.i3{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
@@ -1758,6 +1764,7 @@ const depo = { al(k, v) { try { const x = localStorage.getItem("kvcp_" + k); ret
 const IK = {
   kilit: '<rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   ucnokta: '<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',
+  oynat: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/>',
   ev: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   kitap: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
   optik: '<circle cx="7" cy="7" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="7" r="2.5" fill="currentColor"/><circle cx="7" cy="17" r="2.5" fill="currentColor"/><circle cx="17" cy="17" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -2698,7 +2705,7 @@ function ogretmenEtkinlestir() {
 // ---------- uygulama kabuğu ----------
 // menü: [kimlik, ad, ikon, alt sayfalar ([[sayfa, sekme adı], …] ya da null), renk]
 const MENU = {
-  ogr: [["ana", "Ana sayfa", "ev", null, "mavi"], ["duyuru", "Duyurular", "yorum", null, "pembe"], ["kitap", "Kitaplığım", "kitap", null, "mor"], ["havuz", "Soru havuzu", "kalem", null, "mor"], ["okuma", "Hızlı okuma", "kitap", null, "turkuaz"], ["odevler", "Ödevlerim", "odev", null, "turuncu"], ["yazili", "Yazılılar", "yazili", null, "pembe"],
+  ogr: [["tanitim", "Portal tanıtımı", "oynat", null, "turkuaz"], ["ana", "Ana sayfa", "ev", null, "mavi"], ["duyuru", "Duyurular", "yorum", null, "pembe"], ["kitap", "Kitaplığım", "kitap", null, "mor"], ["havuz", "Soru havuzu", "kalem", null, "mor"], ["okuma", "Hızlı okuma", "kitap", null, "turkuaz"], ["odevler", "Ödevlerim", "odev", null, "turuncu"], ["yazili", "Yazılılar", "yazili", null, "pembe"],
         ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"], ["rehber", "Rehberlik"], ["ogretmen", "Öğretmenlerim"]], "turkuaz"], ["gelisim", "Gelişimim", "karne", [["genel", "Genel bakış"], ["karne", "Analizim"], ["basari", "Başarılarım"], ["program", "Programım"], ["yillik", "Yıllık plan"], ["terim", "Terim defterim"]], "yesil"],
         ["hesap", "Hesabım", "profil", [["profil", "Profilim"], ["kredi", "Kredilerim"], ["bildirim", "Geri bildirimlerim"]], "gri"]],
   ogt: [["ana", "Ana sayfa", "ev", null, "mavi"], ["sinifim", "Sınıfım", "tablo", [["tablo", "Sınıf tablosu"], ["takip", "Öğrenci takibi"], ["hizli", "Hızlı İşlem"], ["analiz", "Soru analizi"], ["program", "Çalışma programları"], ["yillik", "Yıllık plan"], ["ogrenci", "Öğrenciler"]], "mavi"],
@@ -2787,6 +2794,7 @@ function menuRozet(id) {
     if (id === "acik") return au;
     if (id === "dersler" || id === "gelisim" || id === "yazili") return (typeof ROZET_EK !== "undefined" && ROZET_EK[id]) || 0;
     if (id === "ana") return 0;
+    if (id === "tanitim") return tanitimIzlenmemis();
     if (id === "odevler") return (ODEV || []).filter(o => !S[o.test_id]).length + au + (DOSYA_ODEV || []).filter(o => !DOSYA_INDIR.has(o.id)).length;
   } catch (e) {}
   return 0;
@@ -11000,6 +11008,28 @@ function ogrPlanUyari(oid) {
   K.forEach(f => { if (!planVar(D.gecmis, f.kod)) return; const A = konuAnaliz(f, oid); if (!A.n) geride.push(f); else if (A.p < 50) zayif.push({ f, p: A.p }); });
   return { p, D, geride, zayif };
 }
+// 30.11.2026: Portal tanıtımı — portal/tanitim.json ({"videolar":[{"id","baslik","aciklama","url","sure"}]}); izleme bu cihazda (pviz_) saklanır
+let TANITIM = null;
+async function tanitimYukle() { if (TANITIM) return TANITIM; TANITIM = [];
+  try { const r = await fetch("tanitim.json?v=" + Date.now(), { cache: "no-store" }); if (r.ok) { const E = await r.json(); TANITIM = (E.videolar || []).filter(v => v && v.url && v.baslik).map((v, i) => ({ id: "tanitim-" + (v.id || i + 1), baslik: v.baslik, aciklama: v.aciklama || "", url: v.url, sure: v.sure || "", prog: true })); } } catch (e) {}
+  if (BEN) Object.entries(depo.al(`pviz_${BEN.id}`, null) || {}).forEach(([a, x]) => { if (!KVIZD[a] || (KVIZD[a].yuzde || 0) < (x.yuzde || 0)) KVIZD[a] = x; if ((x.yuzde || 0) >= 90) KVIZ.add(a); });
+  try { rozetYenile(); } catch (e) {} return TANITIM; }
+const tanitimIzlenmemis = () => { if (!TANITIM) { tanitimYukle(); return 0; } return TANITIM.filter(v => !KVIZ.has(v.id)).length; };
+async function tanitimSayfa(ic) {
+  ic.append(bas("Portal tanıtımı", "Portalı kısa videolarla tanı: neyin nerede olduğunu ve nasıl yararlanacağını sırayla göster."));
+  const L = await tanitimYukle(), yer = h("div"); ic.append(yer);
+  if (!L.length) { yer.append(h("div", { class: "kart" }, bosEkran("▶", "Tanıtım videoları hazırlanıyor", "Videolar hazır oldukça burada sırayla görünecek."))); return; }
+  const oyn = h("section", { class: "kart tn-oynat", hidden: true }), liste = h("div", { class: "tn-liste" }); yer.append(oyn, liste); let sec = null;
+  const ciz = () => { liste.innerHTML = ""; L.forEach((v, i) => { const iz = KVIZ.has(v.id), y = (KVIZD[v.id] || {}).yuzde || 0;
+    liste.append(h("button", { type: "button", class: "tn-kart" + (iz ? " izlendi" : ""), "aria-current": String(sec === v.id), on: { click: () => ac(v) } },
+      h("span", { class: "tn-no" }, iz ? "✓" : String(i + 1)), h("b", {}, v.baslik), v.aciklama ? h("small", {}, v.aciklama) : null,
+      h("small", {}, [v.sure, iz ? "izlendi" : y >= 3 ? `%${Math.round(y)} izlendi` : ""].filter(Boolean).join(" · ") || " "), y >= 3 && !iz ? h("div", { class: "cub" }, h("i", { style: `width:${y}%` })) : null)); }); };
+  const ac = v => { sec = v.id; oyn.hidden = false; oyn.innerHTML = ""; oyn.append(h("small", { class: "not" }, `${L.indexOf(v) + 1} / ${L.length}`), h("h3", {}, v.baslik), v.aciklama ? h("p", { class: "not", style: "margin:0 0 8px" }, v.aciklama) : null);
+    videoOynatici(v, oyn); const sn = L[L.indexOf(v) + 1]; if (sn) oyn.append(h("button", { class: "btn", type: "button", style: "margin-top:10px", on: { click: () => ac(sn) } }, "Sıradaki video →"));
+    ciz(); oyn.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  ciz(); const ilk = L.find(v => !KVIZ.has(v.id)); const iz = setInterval(() => { if (!liste.isConnected) clearInterval(iz); else ciz(); }, 10000); void ilk;
+}
+OGRS.tanitim = ic => tanitimSayfa(ic);
 // 30.11.2026: ana sayfa + Analizim için ortak: bu hafta / gelecek hafta grupları (Kitaplığım düzeni)
 function planHaftaGrup(x, baslik, rozet, sinif) {
   const fBul = k => VERI.find(f => (f.kod === kodKisa(k) || f.kod.replace(/[a-z]$/, "") === kodKisa(k)) && VB(f));
@@ -11336,7 +11366,7 @@ function odevOzetKarti() {
 // --- menü uyarı rozetleri ---
 const MENU_TAKMA = { ogr: { test: "kitap", acik: "odevler", yol: "kitap" }, ogt: { coklu: "odev", etkinlik: "tablo", rehber: "evrak" } };
 let ROZET_EK = { dersler: 0, gelisim: 0, yazili: 0 };
-function rozetAd(id) { return { duyuru: "okunmamış duyuru", iletisim: "okunmamış duyuru", odevler: "bekleyen ödev", ana: "bekleyen ödev", dersler: "bugünkü canlı ders ya da izlenmemiş video", gelisim: "geride kalınan konu", yazili: "yeni yazılı" }[id] || "yeni"; }
+function rozetAd(id) { return { duyuru: "okunmamış duyuru", iletisim: "okunmamış duyuru", odevler: "bekleyen ödev", ana: "bekleyen ödev", dersler: "bugünkü canlı ders ya da izlenmemiş video", gelisim: "geride kalınan konu", tanitim: "izlenmemiş tanıtım videosu", yazili: "yeni yazılı" }[id] || "yeni"; }
 function rozetYenile() {
   document.querySelectorAll(".duyuru.yeni[data-id]").forEach(k => { if (DUYURU_OKU.has(k.dataset.id)) { k.classList.remove("yeni"); const y = k.querySelector(".e-mavi"); if (y && y.textContent === "Yeni") y.remove(); } });
   document.querySelectorAll("nav button[data-m]").forEach(b => { const id = b.dataset.m, n = menuRozet(id), ik = b.querySelector(".nav-ikon"); if (!ik) return;
