@@ -920,6 +920,22 @@ button.an-satir:hover{background:var(--kagit);border-color:color-mix(in srgb,var
 .seri-gun i{width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--soluk) 14%,transparent)}.seri-gun i.var{background:#f0a35b}.seri-gun i.bugun{background:transparent;border:2px dashed #f0a35b}
 .ana-iki{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.ana-iki>.sol{flex:2 1 460px;min-width:0;display:flex;flex-direction:column;gap:16px}.ana-iki>.sag{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:16px}
 .ana-iki .kart{margin:0}
+.gv{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:stretch}.gv>*{min-width:0;display:flex}.gv>*>.gv-k{flex:1;margin:0}
+.gv-s12{grid-column:span 12}.gv-s7{grid-column:span 7}.gv-s5{grid-column:span 5}.gv-s4{grid-column:span 4}.gv-s3{grid-column:span 3}
+@media(max-width:900px){.gv-s7,.gv-s5,.gv-s4,.gv-s3{grid-column:span 12}}
+.gv-k{padding:0;overflow:hidden}.gv-k>h3{margin:0;padding:10px 16px;background:var(--zemin2,#f1f4f9);border-bottom:1px solid var(--cizgi);font-size:15px;display:flex;justify-content:space-between;align-items:center;gap:8px}.gv-k>h3 small{font-weight:500;color:var(--soluk,#667);font-size:12.5px}.gv-ic{padding:14px 16px}
+.gv-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media(max-width:700px){.gv-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gv-tile{border:1px solid var(--cizgi);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.gv-tile .et{font-size:13px;color:var(--soluk,#667)}.gv-tile .sayi{font-size:28px;line-height:1.15}
+.gv-dl{font-size:13px;color:var(--soluk,#667)}.gv-dl.iyi{color:#15803d}.gv-dl.kotu{color:#b91c1c}
+.gv-rap{margin:0;font-size:16px;line-height:1.55}
+.gv-sat{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(60px,1fr) auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--cizgi)}.gv-sat:last-child{border:0}.gv-sat>span:first-child{font-size:14px}
+.gv-cub{display:block;height:8px;border-radius:99px;background:var(--cizgi);overflow:hidden}.gv-cub i{display:block;height:100%;background:var(--lacivert);border-radius:99px}.gv-cub.on i{opacity:.4}
+.gv-radar,.gv-isi{width:100%;height:auto;display:block}
+.gv-ay{padding:8px 0;border-bottom:1px solid var(--cizgi);display:grid;gap:5px}.gv-ay:last-of-type{border:0}.gv-ay>span:first-child{font-size:13.5px}.gv-iki{display:grid;gap:4px}.gv-ay em{font-style:normal;font-size:18px}.gv-ay em small{font-size:12px;color:var(--soluk,#667);margin-left:8px}
+.gv-et{font-size:13px;font-weight:600;margin:10px 0 6px;color:var(--soluk,#667)}.gv-et:first-child{margin-top:0}
+.gv-chipler{display:flex;flex-wrap:wrap;gap:8px}.gv-chip,.gv-seg button{border:1px solid var(--cizgi);background:transparent;color:inherit;border-radius:99px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+.gv-chip.on,.gv-seg button.on{background:var(--lacivert);color:#fff;border-color:var(--lacivert)}.gv-seg{display:flex;flex-wrap:wrap;gap:8px}
+.koc-uyari{border-left:5px solid var(--lacivert)}.koc-bas{font-size:17px;font-weight:700}
 .devam-sekme{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .devam-sekme button{border:1px solid var(--cizgi);background:var(--yuzey);border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;cursor:pointer}
 .devam-sekme button[aria-selected="true"]{background:var(--murekkep);color:var(--yuzey);border-color:var(--murekkep)}
@@ -1752,7 +1768,7 @@ const kac = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 // İlk Adım %70+ → aynı konunun Standart testi; İlk Adım %70 altı → yanlışları incele, tekrar çöz;
 // Standart %50+ → sıradaki konunun İlk Adım testi; Standart %50 altı → aynı konunun İlk Adım testi.
 function sonrakiOneri(tid, yz) {
-  const x = TID[tid]; if (!x) return null; const t = x.t, f = x.f, T = f.testler, bul = (tip, no) => T.find(z => z.tip === tip && z.no === no);
+  const x = TID[tid]; if (!x) return null; const t = x.t, f = x.f, T = ogrTestler(f), bul = (tip, no) => T.find(z => z.tip === tip && z.no === no);
   const ad = z => tad(z), iki = T.some(z => z.tip === "SB" && z.no > 12), id = z => `${f.kod}-${z.tip}${z.no}`;
   let m = null, h = null;
   if (t.tip === "F") { const n = bul("F", t.no + 1) || bul("B", 1);
@@ -1771,7 +1787,7 @@ function sonrakiOneri(tid, yz) {
 // 17.11.2026 test yönergesi: test açılınca (ya da kalınan yerden sürdürülünce) öğrenci geçiş kuralını ve şu anki durumunu görür.
 // "Tamam" kapatır; "Bir daha gösterme" bu öğrenci için kalıcı olarak kapatır.
 function yonergeMetni(tid) {
-  const x = TID[tid]; if (!x) return null; const t = x.t, f = x.f, T = f.testler, bul = (tip, no) => T.find(z => z.tip === tip && z.no === no);
+  const x = TID[tid]; if (!x) return null; const t = x.t, f = x.f, T = ogrTestler(f), bul = (tip, no) => T.find(z => z.tip === tip && z.no === no);
   const son = z => { if (!z) return null; const DL = denemeler(BEN.id, `${f.kod}-${z.tip}${z.no}`); return DL.length ? DL[DL.length - 1].yuzde : null; };
   const yz = p => p == null ? "henüz çözülmedi" : `%${p}`, iki = T.some(z => z.tip === "SB" && z.no > 12), bu = son(t);
   const ust = bu != null ? `<p>Bu testteki son sonucun: <b>%${bu}</b>.</p>` : "";
@@ -1821,6 +1837,10 @@ const yukleniyor = (yazi = "Yükleniyor…") => { const k = $("#kok"); k.innerHT
 // ---------- katalog ----------
 const SURECA = { a: "1. süreç", b: "2. süreç", c: "3. süreç", "ç": "4. süreç", d: "5. süreç", e: "6. süreç" };
 const TEST = []; VERI.forEach((f, fi) => f.testler.forEach(t => TEST.push({ id: `${f.kod}-${t.tip}${t.no}`, f, t, fi })));
+// 29.11.2026: öğrenciye yalnız fasikül (ve bağlam) testleri gösterilir; soru bankası testleri ödev, kişisel ödev ve ileride "online deneme" için yedek havuzdur.
+// Fasikülü olmayan birimlerde (lise, TYT, KPSS, ALES) soru bankası asıl test olduğundan gizlenmez.
+const sbGizli = f => f.testler.some(t => t.tip === "F");
+const ogrTestler = f => sbGizli(f) ? f.testler.filter(t => t.tip !== "SB") : f.testler;
 const TID = Object.fromEntries(TEST.map(x => [x.id, x]));
 const renk = p => p >= 75 ? "iyi" : p >= 50 ? "orta" : "zayif";
 const tad = t => t.ad ? t.ad : t.tip === "E" ? (t.baslik || "Ek soru seti") : t.tip === "B" ? (t.no === 1 ? "Fasikül · Bağlam soruları" : "Soru Bankası · Bağlam soruları") : `${t.tip === "F" ? "Fasikül" : "Soru Bankası"} · Test ${t.no}`;
@@ -2663,8 +2683,8 @@ function ogretmenEtkinlestir() {
 // ---------- uygulama kabuğu ----------
 // menü: [kimlik, ad, ikon, alt sayfalar ([[sayfa, sekme adı], …] ya da null), renk]
 const MENU = {
-  ogr: [["ana", "Ana sayfa", "ev", null, "mavi"], ["duyuru", "Duyurular", "yorum", null, "pembe"], ["kitap", "Kitaplığım", "kitap", null, "mor"], ["havuz", "Soru havuzu", "kalem", null, "mor"], ["odevler", "Ödevlerim", "odev", null, "turuncu"], ["yazili", "Yazılılar", "yazili", null, "pembe"],
-        ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"], ["rehber", "Rehberlik"], ["ogretmen", "Öğretmenlerim"]], "turkuaz"], ["gelisim", "Gelişimim", "karne", [["karne", "Analizim"], ["basari", "Başarılarım"], ["hizli", "Hızlı İşlem"], ["program", "Programım"], ["yillik", "Yıllık plan"], ["terim", "Terim defterim"]], "yesil"],
+  ogr: [["ana", "Ana sayfa", "ev", null, "mavi"], ["duyuru", "Duyurular", "yorum", null, "pembe"], ["kitap", "Kitaplığım", "kitap", null, "mor"], ["havuz", "Soru havuzu", "kalem", null, "mor"], ["okuma", "Hızlı okuma", "kitap", null, "turkuaz"], ["odevler", "Ödevlerim", "odev", null, "turuncu"], ["yazili", "Yazılılar", "yazili", null, "pembe"],
+        ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"], ["rehber", "Rehberlik"], ["ogretmen", "Öğretmenlerim"]], "turkuaz"], ["gelisim", "Gelişimim", "karne", [["genel", "Genel bakış"], ["karne", "Analizim"], ["basari", "Başarılarım"], ["program", "Programım"], ["yillik", "Yıllık plan"], ["terim", "Terim defterim"]], "yesil"],
         ["hesap", "Hesabım", "profil", [["profil", "Profilim"], ["kredi", "Kredilerim"], ["bildirim", "Geri bildirimlerim"]], "gri"]],
   ogt: [["ana", "Ana sayfa", "ev", null, "mavi"], ["sinifim", "Sınıfım", "tablo", [["tablo", "Sınıf tablosu"], ["takip", "Öğrenci takibi"], ["hizli", "Hızlı İşlem"], ["analiz", "Soru analizi"], ["program", "Çalışma programları"], ["yillik", "Yıllık plan"], ["ogrenci", "Öğrenciler"]], "mavi"],
         ["odevler", "Ödevler", "odev", [["odev", "Ödev ver"], ["sinav", "Sınav ve yaprak"], ["acik", "Açık uçlu"]], "turuncu"],
@@ -2997,7 +3017,7 @@ kitap(ic) {
           if (!qq) { const L = new Set(depo.al("kitap_acik", null) || [...alan.querySelectorAll(".tema[aria-expanded=true]")].map(x => x.dataset.k)); a ? L.add(tk) : L.delete(tk); depo.yaz("kitap_acik", [...L]); } };
         tb.dataset.k = tk; tb.onclick = cevir; tb.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cevir(e); } };
         alan.append(h("div", { class: "tema-grup" }, tb, gg)); }
-      const S = benimSonuc(), tt = f.testler.length, cz = f.testler.filter(t => S[`${f.kod}-${t.tip}${t.no}`]).length, e = etkSay(BEN.id, f);
+      const S = benimSonuc(), tt = ogrTestler(f).length, cz = ogrTestler(f).filter(t => S[`${f.kod}-${t.tip}${t.no}`]).length, e = etkSay(BEN.id, f);
       TS.n++; TS.cz += cz; TS.tt += tt; TS.el.replaceChildren(h("span", {}, `${TS.n} konu`), h("span", {}, `${TS.cz}/${TS.tt} test çözüldü`));
       const kilit = !f.ek && KREDI && !krediAcik("paket", f.kod) ? h("button", { type: "button", class: "kilit-dug", title: `Konu paketi · ${krediFiyat("paket")} kredi`, "aria-label": "Konu paketi: fiyat ve ödeme bilgisi",
           on: { click: async () => { if (await krediAc("paket", f.kod, `${f.kod} ${f.ad} · konu paketi`)) uygulama(); } } }, ikon("kilit")) : null;
@@ -3021,7 +3041,7 @@ test(ic) {
   if (!sec.options.length) { ic.append(h("div", { class: "kart" }, bosEkran("📝", `${seviyeAdi()} testleri hazırlanıyor`, "Bu düzeyin testleri yüklendiği anda burada görünecek."))); return; }
   const L = h("div", { class: "kart" }); ic.append(sec, L);
   const ciz = () => { depo.yaz("test_konu", +sec.value); L.innerHTML = ""; const f = VERI[+sec.value]; const li = h("div", { class: "liste" });
-    f.testler.forEach(t => { const tid = `${f.kod}-${t.tip}${t.no}`; const s = benimSonuc()[tid]; const od = ODEV.some(o => o.test_id === tid); const tas = taslak(tid);
+    ogrTestler(f).forEach(t => { const tid = `${f.kod}-${t.tip}${t.no}`; const s = benimSonuc()[tid]; const od = ODEV.some(o => o.test_id === tid); const tas = taslak(tid);
       li.append(h("div", { class: "satir" }, h("div", { class: "ad" }, tad(t), h("small", {}, `${t.baslik || ""} · ${t.sorular.length} soru`)),
         f.ek ? h("button", { class: "btn", type: "button", on: { click: e => dosyaAc(ekPdfYol(tid), e.currentTarget) } }, "PDF") : null, od ? h("span", { class: "etiket e-mavi" }, "ödev") : null, (DL => DL.length ? h("span", { class: "etiket " + testDurum(DL)[1] }, testDurum(DL)[0]) : null)(denemeler(BEN.id, tid)), egilim(denemeler(BEN.id, tid)),
         s ? (y => h("span", { class: "etiket e-" + renk(y) }, `%${y}`))((DL => DL[DL.length - 1].yuzde)(denemeler(BEN.id, tid))) : tas ? h("span", { class: "etiket e-orta" }, `${tas.filter(Boolean).length} işaretli`) : null,
@@ -3792,6 +3812,7 @@ function ogrAnaSayfa(ic, o, bakis) {
   const oid = o.id, S = SONUC[oid] || {}, bitmis = Object.values(S), R = cikti(oid);
   const ort = bitmis.length ? Math.round(bitmis.reduce((a, s) => a + s.yuzde, 0) / bitmis.length) : null;
   if (!bakis) canliSerit(ic);
+  if (!bakis) { const ku = kocUyariKarti(); if (ku) ic.append(ku); }
   // program: bugünün görevleri
   let P = null, D = null; try { const L = (PLAN_HATA ? [] : ogrPlanlari(o)).filter(planAktifMi); if (L.length) { P = L.find(x => x.id === depo.al("plan_sec", "")) || planSec(L); D = planDurum(P, oid); } } catch (e) {}
   const bugunL = D ? D.bugun : [], kalan = bugunL.filter(x => !gorevBitti(P, x, oid));
@@ -3840,7 +3861,7 @@ function ogrAnaSayfa(ic, o, bakis) {
   const sol = h("div", { class: "sol" }), sag = h("div", { class: "sag" });
   ic.append(h("div", { class: "ana-iki" }, sol, sag));
   const gorevYer = h("div", { class: "gorev-yer" }); sag.append(gorevYer);   // 29.11.2026: "Bugünün görevleri" sağ sütunun en üstünde
-  sag.append(kutuAd(oyunKarti(o, bakis), "oyun")); if (!bakis) sag.append(kutuAd(hzAnaKart(), "hizli"));
+  sag.append(kutuAd(oyunKarti(o, bakis), "oyun"));   // Hızlı İşlem kutusu ana sayfadan kaldırıldı (29.11.2026)
   // kaldığın yerden devam (yalnız öğrencinin kendisi)
   if (!bakis) { sol.append(kutuAd(devamKarti(), "devam")); const gh = gelecekHaftaKarti(); if (gh) sol.append(kutuAd(gh, "gelecek")); }
   // geliştirmen gereken noktalar
@@ -3880,7 +3901,7 @@ function ogrAnaSayfa(ic, o, bakis) {
 }
 // ---------- öğrenci ana sayfası: kutuları gizle / göster ----------
 const ANA_KUTU = [["seri", "Giriş serisi"], ["ozet", "Özet kutuları"], ["devam", "Kaldığın yerden devam"], ["gelistir", "Geliştirmen gereken noktalar"], ["gundem", "Gündem"],
-  ["sayac", "Sınava kalan gün"], ["takvim", "Takvim"], ["oyun", "Seviyem ve haftalık hedeflerim"], ["hizli", "Hızlı İşlem"], ["gorev", "Bugünün görevleri"], ["gelecek", "Gelecek hafta işlenecek konular"], ["yplan", "Yıllık plan"], ["hafta", "Bu hafta"]];
+  ["sayac", "Sınava kalan gün"], ["takvim", "Takvim"], ["oyun", "Seviyem ve haftalık hedeflerim"], ["gorev", "Bugünün görevleri"], ["gelecek", "Gelecek hafta işlenecek konular"], ["yplan", "Yıllık plan"], ["hafta", "Bu hafta"]];
 const kutuAd = (el, k) => { if (el) el.setAttribute("data-kutu", k); return el; };
 const anaGizliAl = () => { const v = depo.al(`anasayfa_${BEN && BEN.id}`, null); return Array.isArray(v) ? v : []; };
 function anaGizleUygula(ic) { const G = new Set(anaGizliAl()); ic.querySelectorAll("[data-kutu]").forEach(e => { e.hidden = G.has(e.dataset.kutu); });
@@ -4141,8 +4162,8 @@ function konuYoluSayfa(ic) {
   // 17.11.2026 merdiven: iki soru bankalı birimlerde (lise, TYT, KPSS, ALES) İlk Adım Test k ile Standart Test k aynı konudur.
   // Soru bankası testleri ayrı bir "merdiven" grubunda konu konu durur; portal her satırda sıradaki testi önerir:
   // İlk Adım %70 ve üstü → Standart; İlk Adım %70 altı → İlk Adım'ı tekrar; Standart %50 altı → İlk Adım'a dön.
-  const SBT = f.testler.filter(t => t.tip === "SB"), MRD = SBT.some(t => t.no <= 12) && SBT.some(t => t.no > 12);
-  const MR = MRD ? (() => { const tt = (tip, no) => f.testler.find(t => t.tip === tip && t.no === no), R = [];
+  const SBT = ogrTestler(f).filter(t => t.tip === "SB"), MRD = SBT.some(t => t.no <= 12) && SBT.some(t => t.no > 12);
+  const MR = MRD ? (() => { const tt = (tip, no) => ogrTestler(f).find(t => t.tip === tip && t.no === no), R = [];
       for (let k = 1; k <= 12; k++) { const a = tt("SB", k), b = tt("SB", k + 12); if (a || b) R.push([k, (a || b).baslik, a, b]); }
       if (tt("B", 2) || tt("B", 3)) R.push([R.length + 1, "Bağlam temelli sorular", tt("B", 2), tt("B", 3)]);
       const yz = t => { if (!t) return null; const DL = denemeler(oid, `${f.kod}-${t.tip}${t.no}`); return DL.length ? DL[DL.length - 1].yuzde : null; };
@@ -4152,7 +4173,7 @@ function konuYoluSayfa(ic) {
         else if (pa != null && pa >= 70 && b) { hedef = b; oneri = "Standart'a geç"; }
         else if (pa != null) { hedef = a; oneri = "İlk Adım'ı tekrar çöz"; }
         return { k, bas, a, b, pa, pb, hedef, oneri, durum: pb != null && pb >= 50 ? "bitti" : pa != null || pb != null ? "yarim" : "yok" }; }); })() : [];
-  const A4 = f.testler.filter(t => !(MRD && (t.tip === "SB" || (t.tip === "B" && t.no > 1)))).map(t => { const tid = `${f.kod}-${t.tip}${t.no}`, s = S[tid], tas = taslak(tid), d = s ? "bitti" : tas && tas.some(Boolean) ? "yarim" : "yok"; say(d, t.sorular.length * 1.5);
+  const A4 = ogrTestler(f).filter(t => !(MRD && (t.tip === "SB" || (t.tip === "B" && t.no > 1)))).map(t => { const tid = `${f.kod}-${t.tip}${t.no}`, s = S[tid], tas = taslak(tid), d = s ? "bitti" : tas && tas.some(Boolean) ? "yarim" : "yok"; say(d, t.sorular.length * 1.5);
     const DL = denemeler(oid, tid), son = DL[DL.length - 1];
     return adim({ ad: tad(t), alt: s ? `${son.dogru} D · ${son.yanlis} Y · ${son.bos} B${DL.length > 1 ? ` · ${DL.length} deneme` : ""}` : `${t.sorular.length} soru`, durum: d, sonuc: s ? son.yuzde : null, egilim: egilim(DL), kilit: !s && !krediAcik("test", tid) ? krediFiyat("test") : 0, kilitAd: "kredi", odev: ODEV.some(o => o.test_id === tid), eylem: () => optikAc(tid) }); });
   if (f.cozum || f.sbcozum) A4.push(adim({ ad: "Çözüm sayfaları", alt: "Testlerden sonra · konu anlatımıyla birlikte açılır", durum: "yok", kilit: !krediAcik("konu", f.kod) ? krediFiyat("konu") : 0, kilitAd: "kredi", eylem: () => cozumSayfaAc(f) }));
@@ -5082,7 +5103,7 @@ async function etkinlikAc(kod, tur, no) {
     durumYaz();
     // 24.11.2026 Denetçi (Bulgu 80): kayıt başarısız olursa iki kez yeniden denenir; yine olmazsa etkinlik bu cihazda bekletilir,
     // öğrenciye kalıcı uyarı gösterilir ve bağlantı/oturum gelince kendiliğinden gönderilir (etkBekleyenGonder).
-    const kaydet = async () => { if (E[anahtar(buNo)]) return; const kayit = { ogrenci_id: BEN.id, kod, tur, no: buNo };
+    const kaydet = async () => { if (E[anahtar(buNo)]) return; const kayit = { ogrenci_id: BEN.id, kod, tur, no: buNo }; if (ONIZLEME) { E[anahtar(buNo)] = true; if (no === buNo) durumYaz(); listeCiz(); return; } /* 29.11.2026: önizlemede kayıt yazılmaz */
       let son = null;
       for (const bekle of [0, 1500, 4000]) { if (bekle) await new Promise(r => setTimeout(r, bekle));
         try { await q(sb.from("etkinlik_kayit").upsert(kayit)); E[anahtar(buNo)] = true; if (no === buNo) durumYaz(); listeCiz(); etkBekleyenGonder(); return; }
@@ -7699,7 +7720,7 @@ function konuGorevleri(f, p, S, E) {
   if (!guclu) etk("kesif", 5, 5, 1);
   etk("pek", 6, 4, guclu ? 3 : 2);
   let sb = 0;
-  (f.testler || []).filter(t => t.tip !== "E").forEach(t => { const tid = `${kod}-${t.tip}${t.no}`, d = Math.max(10, Math.ceil(t.sorular.length * 1.5 / 5) * 5);
+  (f.testler ? ogrTestler(f) : []).filter(t => t.tip !== "E").forEach(t => { const tid = `${kod}-${t.tip}${t.no}`, d = Math.max(10, Math.ceil(t.sorular.length * 1.5 / 5) * 5);
     if (t.tip === "SB") sb++;
     if (S[tid]) return;
     if (t.tip === "F") { if (!guclu) ekle(`t:${tid}`, "test", tid, d, 1); }
@@ -9013,6 +9034,147 @@ function takipHatirlat(S) {
         catch (x) { e.target.disabled = false; durum.textContent = hataMetni(x); } } } }, "Gönder"))));
   const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
 }
+// ---------- Gelişimim → Genel bakış (29.11.2026): haftalık özet, temalara göre başarı, koç: zorlanılan konular, kişisel ödev, hata kitapçığı, kamp ----------
+const gvKart = (baslik, sag, ...c) => h("section", { class: "kart gv-k" }, h("h3", {}, h("span", {}, baslik), sag ? h("small", {}, sag) : null), h("div", { class: "gv-ic" }, ...c));
+const gvHtml = s => { const d = h("div"); d.innerHTML = s; return d; };
+const gvOz = s => String(s || "").replace(/\s*\(\d+\)\s*$/, "");
+function gvToplam(L) { return { soru: L.reduce((a, x) => a + x.n, 0), dogru: L.reduce((a, x) => a + x.d, 0), gun: new Set(L.map(x => x.g)).size, test: L.length }; }
+function gvVeri() {
+  const R = Object.values(benimSonuc()).filter(s => TID[s.test_id] && s.tarih && s.isaret).map(s => ({ g: s.tarih.slice(0, 10), n: s.isaret.length, d: [...s.isaret].filter(c => c === "D").length }));
+  const bu = bugun(), hb = tarihEk(bu, -haftaGunu(bu)), gb = tarihEk(hb, -7), ay = bu.slice(0, 7);
+  const od = new Date(bu + "T12:00:00Z"); od.setUTCMonth(od.getUTCMonth() - 1, 1); const oay = od.toISOString().slice(0, 7);
+  const ara = (a, b) => R.filter(x => x.g >= a && x.g <= b);
+  const gun = {}; R.forEach(x => { gun[x.g] = (gun[x.g] || 0) + x.n; });
+  return { R, bu, hb, hafta: gvToplam(ara(hb, tarihEk(hb, 6))), gecen: gvToplam(ara(gb, tarihEk(gb, 6))), ay: gvToplam(R.filter(x => x.g.startsWith(ay))), oay: gvToplam(R.filter(x => x.g.startsWith(oay))), gun };
+}
+function gvKonular() {   // verisi olan konular: { f, p, n, d }
+  return VERI.filter(f => !f.ek).map(f => { const a = konuAnaliz(f, BEN.id); return a.n ? { f, p: a.p, n: a.n, d: a.d } : null; }).filter(Boolean);
+}
+const gvZayif = K => K.filter(x => x.n >= 5 && x.p < 60).sort((a, b) => a.p - b.p);
+function gvRadar(T) {   // T: [[ad, yüzde]]
+  const n = T.length, cx = 170, cy = 125, R = 78, pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  let o = `<svg viewBox="0 0 340 250" class="gv-radar" role="img" aria-label="Temalara göre başarı: ${T.map(t => `${kac(t[0])} %${t[1]}`).join(", ")}">`;
+  [.25, .5, .75, 1].forEach(f => { o += `<polygon points="${T.map((_, i) => pt(i, R * f).map(x => x.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--cizgi)"/>`; });
+  T.forEach((t, i) => { const [ex, ey] = pt(i, R), [x, y] = pt(i, R + 14), an = x > cx + 8 ? "start" : x < cx - 8 ? "end" : "middle", ad = t[0].length > 15 ? t[0].slice(0, 14) + "…" : t[0];
+    o += `<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="var(--cizgi)"/><text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${an}" class="d-kucuk" font-size="11">${kac(ad)}</text>`; });
+  o += `<polygon points="${T.map((t, i) => pt(i, R * t[1] / 100).map(x => x.toFixed(1)).join(",")).join(" ")}" fill="var(--lacivert)" fill-opacity=".16" stroke="var(--lacivert)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  T.forEach((t, i) => { const [x, y] = pt(i, R * t[1] / 100); o += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--lacivert)"/>`; });
+  return gvHtml(o + "</svg>");
+}
+function gvIsi(V) {   // son 12 hafta × 7 gün
+  const b = tarihEk(V.hb, -77), sv = n => n <= 0 ? 0 : n <= 10 ? 1 : n <= 25 ? 2 : n <= 50 ? 3 : 4, op = [.08, .28, .5, .75, 1], G = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+  let o = `<svg viewBox="0 0 330 135" class="gv-isi" role="img" aria-label="Son 12 haftada günlük çözülen soru yoğunluğu">`;
+  G.forEach((g, i) => { if (i % 2 === 0) o += `<text x="0" y="${15 + i * 17}" class="d-kucuk" font-size="9.5">${g}</text>`; });
+  for (let w = 0; w < 12; w++) for (let d = 0; d < 7; d++) { const g = tarihEk(b, w * 7 + d), n = V.gun[g] || 0, ileri = g > V.bu;
+    o += `<rect x="${28 + w * 25}" y="${4 + d * 17}" width="21" height="14" rx="4" fill="${ileri ? "none" : "var(--lacivert)"}" fill-opacity="${op[sv(n)]}"><title>${gun(g)}: ${n} soru</title></rect>`; }
+  return gvHtml(o + "</svg>");
+}
+function gvFark(a, b, birim, ters) { const f = a - b; if (!f) return h("span", { class: "gv-dl" }, "geçen haftayla aynı"); return h("span", { class: "gv-dl " + ((f > 0) !== !!ters ? "iyi" : "kotu") }, `${f > 0 ? "↑" : "↓"} ${Math.abs(f)}${birim} ${birim === " puan" ? "" : ""}`.trim()); }
+const gvOran = x => x.soru ? Math.round(100 * x.dogru / x.soru) : 0;
+const gvRastgele = s => { let h_ = 2166136261; for (let i = 0; i < s.length; i++) { h_ ^= s.charCodeAt(i); h_ = Math.imul(h_, 16777619); } return (h_ >>> 0) / 4294967295; };
+function gvOdevSec(kodlar, adet, zor, haric) {   // yalnız soru bankası (SB) testlerinden; hata kitapçığındakiler ve çözülmüş testler sona kalır
+  const S = benimSonuc(), tohum = bugun() + BEN.id;
+  const listeler = kodlar.map(kod => { const f = VERI.find(x => x.kod === kod), L = [];
+    TEST.filter(x => x.f === f && x.t.tip === "SB").forEach(x => x.t.sorular.forEach(sq => { const no = +sq[0]; if (zor && sq[2] !== zor) return; if (haric.has(`${x.id}-${no}`)) return;
+      L.push({ t: x.id, n: no, k: f.kod, o: S[x.id] ? 1 : 0, r: gvRastgele(`${tohum}${x.id}${no}`) }); }));
+    return L.sort((a, b) => a.o - b.o || a.r - b.r); });
+  const out = []; for (let i = 0; out.length < adet; i++) { let var_ = false; for (const L of listeler) if (L[i] && out.length < adet) { out.push(L[i]); var_ = true; } if (!var_) break; }
+  return out;
+}
+async function gvKisiselCoz(L, baslik) {   // online çözüm: soru soru, anında geri bildirim
+  const d = $("#dlg"), x = $("#dlgIc"); let i = 0, dogru = 0; const yanlis = [];
+  try { d.showModal(); } catch (er) { d.setAttribute("open", ""); }
+  const ciz = async () => {
+    x.innerHTML = "";
+    if (i >= L.length) { depo.yaz(`kodev_son_${BEN.id}`, { tarih: bugun(), dogru, n: L.length });
+      x.append(h("div", { class: "havuz-coz" }, h("h3", { style: "margin:0 0 6px" }, "Ödev bitti"), h("p", { style: "font-size:18px;margin:0 0 6px" }, `${L.length} sorudan `, h("b", {}, `${dogru} doğru`)),
+        h("p", { class: "not", style: "margin:0 0 10px" }, yanlis.length ? `Yanlışların: ${yanlis.map(e => `${e.k} · ${e.n}. soru`).join(", ")}. Bu konulara bir daha bak.` : "Hiç yanlışın yok, harika!"),
+        h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { d.close(); uygulama(); } } }, "Kapat")))); return; }
+    const e = L[i]; x.append(h("p", { class: "not" }, "Soru yükleniyor…"));
+    try { await soruPaketi(e.t); } catch (er) { x.innerHTML = ""; x.append(h("p", {}, "Bu sorunun görseli açılamadı."), h("button", { class: "btn", type: "button", on: { click: () => { i++; ciz(); } } }, "Atla")); return; }
+    const tx = TID[e.t], durum = h("p", { class: "not", role: "status", style: "margin:8px 0 0" }), alt = h("div", { class: "ok-alt", style: "margin-top:10px" }), siklar = h("div", { class: "siklar", role: "group", "aria-label": "Cevabın" }); let bitti = false;
+    "ABCDE".slice(0, (tx && tx.t.secenek) || 4).split("").forEach(Lk => siklar.append(h("button", { type: "button", class: "sik", on: { click: async ev => { if (bitti) return; const b = ev.currentTarget; bitti = true;
+      try { const r = await q(sb.rpc("havuz_cevap", { p_test: e.t, p_no: e.n, p_cevap: Lk }));
+        [...siklar.children].forEach(c => { c.disabled = true; if (c.textContent === r.cevap) c.classList.add(r.dogru ? "dogru" : "cevap"); }); if (!r.dogru) { b.classList.add("yanlis"); yanlis.push(e); } else dogru++;
+        durum.textContent = r.dogru ? "Doğru!" : `Olmadı. Doğru cevap ${r.cevap}.`;
+        alt.append(h("button", { class: "btn ana", type: "button", on: { click: () => { i++; ciz(); } } }, i + 1 < L.length ? "Sonraki soru →" : "Bitir")); }
+      catch (er2) { bitti = false; durum.textContent = hataMetni(er2); } } } }, Lk)));
+    x.innerHTML = ""; x.append(h("div", { class: "havuz-coz" }, h("p", { class: "not", style: "margin:0" }, `${baslik} · ${i + 1} / ${L.length}`), h("h3", { style: "margin:2px 0 6px" }, `${tx ? `${tx.f.kod} ${tx.f.ad}` : e.k} · ${e.n}. soru`),
+      h("img", { src: soruResmi(e.t, e.n), alt: `${e.n}. soru`, style: "max-width:100%;background:#fff;border-radius:8px;display:block" }), siklar, durum, alt));
+  };
+  ciz();
+}
+async function ogrGenel(ic) {
+  ic.append(bas("Genel bakış", "Bu haftanın özeti, güçlü ve zayıf yönlerin; koçun da sana ödev ve çalışma programı önerir."));
+  if (!SINIF && !BEN) return;
+  const V = gvVeri(), K = gvKonular(), Z = gvZayif(K), hb = V.hafta, gc = V.gecen, ho = gvOran(hb), go = gvOran(gc);
+  const T_ = benimHatalarim(), O_ = hataOgrendim(), HK = T_.filter(e => !O_.has(`${e.t}-${e.n}`)), kapsam = new Map(); HK.forEach(e => kapsam.set(e.k, (kapsam.get(e.k) || 0) + 1));
+  const g = h("div", { class: "gv" });
+  // ---- haftalık özet
+  const tile = (e, s, alt) => h("div", { class: "gv-tile" }, h("span", { class: "et" }, e), h("b", { class: "sayi" }, s), alt);
+  g.append(h("div", { class: "gv-s12" }, gvKart("Bu hafta", `${gun(V.hb)} – ${gun(tarihEk(V.hb, 6))}`, h("div", { class: "gv-tiles" },
+    tile("Çözülen soru", String(hb.soru), gvFark(hb.soru, gc.soru, "")), tile("Doğru oranı", hb.soru ? `%${ho}` : "–", hb.soru && gc.soru ? gvFark(ho, go, " puan") : h("span", { class: "gv-dl" }, "karşılaştırma yok")),
+    tile("Çalışılan gün", `${hb.gun} / 7`, h("span", { class: "gv-dl" }, `geçen hafta ${gc.gun} gün`)), tile("Çözülen test", String(hb.test), gvFark(hb.test, gc.test, ""))))));
+  // ---- koç haftalık rapor + ana sayfa uyarısı bilgisi
+  const guclu = K.filter(x => x.n >= 5).sort((a, b) => b.p - a.p)[0];
+  const rap = h("p", { class: "gv-rap" });
+  rap.innerHTML = hb.soru ? `Bu hafta <b>${hb.soru} soru</b> çözdün, doğru oranın <b>%${ho}</b>${gc.soru ? (ho >= go ? `, geçen haftadan yüksek.` : `, geçen haftanın altında.`) : "."} ${guclu ? `En güçlü konun <b>${kac(guclu.f.ad)}</b> (%${guclu.p}).` : ""} ${Z.length ? `En çok <b>${kac(Z[0].f.ad)}</b> konusunda zorlanıyorsun (%${Z[0].p}).` : "Zorlandığın bir konu görünmüyor."} ${HK.length ? `Hata kitapçığında <b>${HK.length} soru</b> bekliyor.` : ""}`
+    : `Bu hafta henüz test çözmedin. Küçük bir başlangıç yap: bugün tek bir test çözmek serini ve çalışma alışkanlığını başlatır.${HK.length ? ` Hata kitapçığında <b>${HK.length} soru</b> seni bekliyor.` : ""}`;
+  g.append(h("div", { class: "gv-s7" }, gvKart("Koçunun haftalık notu", "", rap)));
+  // ---- zorlanılan konular
+  const zl = h("div"); const gz = Z.slice(0, 4);
+  if (!gz.length) zl.append(h("p", { class: "not", style: "margin:0" }, K.length ? "Doğru oranı %60'ın altında konu yok. Böyle devam!" : "Test çözdükçe zorlandığın konular burada görünür."));
+  gz.forEach(x => zl.append(h("div", { class: "gv-sat" }, h("span", {}, `${x.f.kod} ${x.f.ad}`), h("span", { class: "gv-cub" }, h("i", { style: `width:${x.p}%` })), h("em", { class: "sayi" }, `%${x.p}`))));
+  g.append(h("div", { class: "gv-s5" }, gvKart("Zorlandığın konular", "%60 altı", zl)));
+  // ---- radar + yoğunluk + ay
+  const TM = new Map(); K.forEach(x => { const t = gvOz(x.f.tema), a = TM.get(t) || { d: 0, n: 0 }; a.d += x.d; a.n += x.n; TM.set(t, a); });
+  const TR = [...TM].filter(([, a]) => a.n >= 5).slice(0, 8).map(([t, a]) => [t, Math.round(100 * a.d / a.n)]);
+  g.append(h("div", { class: "gv-s5" }, gvKart("Temalara göre başarı", "", TR.length >= 3 ? gvRadar(TR) : h("p", { class: "not", style: "margin:0" }, "En az üç temada test çözünce başarı grafiğin çıkar."),
+    TR.length >= 3 ? h("p", { class: "not", style: "margin:8px 0 0" }, `En güçlü: ${TR.slice().sort((a, b) => b[1] - a[1])[0][0]} · En çok çalışılacak: ${TR.slice().sort((a, b) => a[1] - b[1])[0][0]}`) : null)));
+  g.append(h("div", { class: "gv-s4" }, gvKart("Çalışma yoğunluğu", "12 hafta", gvIsi(V), h("p", { class: "not", style: "margin:6px 0 0" }, "Koyu kutu: o gün çok soru çözdün."))));
+  const A = V.ay, B = V.oay, satir = (ad, a, b, bir) => { const m = Math.max(a, b, 1); return h("div", { class: "gv-ay" }, h("span", {}, ad), h("span", { class: "gv-iki" }, h("span", { class: "gv-cub" }, h("i", { style: `width:${100 * a / m}%` })), h("span", { class: "gv-cub on" }, h("i", { style: `width:${100 * b / m}%` }))), h("em", { class: "sayi" }, `${a}${bir}`, h("small", {}, `önceki ${b}${bir}`))); };
+  g.append(h("div", { class: "gv-s3" }, gvKart("Önceki aya göre", "", satir("Çözülen soru", A.soru, B.soru, ""), satir("Doğru oranı", gvOran(A), gvOran(B), "%"), satir("Çalışılan gün", A.gun, B.gun, ""), h("p", { class: "not", style: "margin:6px 0 0" }, "Üst çubuk bu ay, alt çubuk geçen ay."))));
+  // ---- kişisel ödev
+  const adaylar = (Z.length ? Z : K.slice().sort((a, b) => a.p - b.p)).slice(0, 6);
+  const durumO = { sec: new Set(adaylar.slice(0, 2).map(x => x.f.kod)), per: depo.al("kodev_per", 6) === 8 ? 8 : 6, say: 2, zor: "" };
+  const haric = new Set(HK.map(e => `${e.t}-${e.n}`)), kodEl = h("div");
+  const odevCiz = () => { kodEl.innerHTML = "";
+    if (!adaylar.length) { kodEl.append(h("p", { class: "not", style: "margin:0" }, "Birkaç test çözdükten sonra koç, zorlandığın konulara göre ödev hazırlar.")); return; }
+    const segs = (ad, L, al, yaz) => h("div", {}, h("div", { class: "gv-et" }, ad), h("div", { class: "gv-seg" }, ...L.map(([v, a]) => h("button", { type: "button", class: al() === v ? "on" : "", on: { click: () => { yaz(v); odevCiz(); } } }, a))));
+    const istek = durumO.per * durumO.say, L = gvOdevSec([...durumO.sec], istek, durumO.zor, haric), bankasiz = [...durumO.sec].filter(k => !gvOdevSec([k], 1, "", new Set()).length);
+    kodEl.append(h("div", { class: "gv-et" }, "Konular"), h("div", { class: "gv-chipler" }, ...adaylar.map(x => h("button", { type: "button", class: "gv-chip" + (durumO.sec.has(x.f.kod) ? " on" : ""), "aria-pressed": String(durumO.sec.has(x.f.kod)), on: { click: () => { durumO.sec.has(x.f.kod) ? durumO.sec.delete(x.f.kod) : durumO.sec.add(x.f.kod); odevCiz(); } } }, `${x.f.kod} ${x.f.ad}`))),
+      segs("Sayfa başına soru", [[6, "6 soru"], [8, "8 soru"]], () => durumO.per, v => { durumO.per = v; depo.yaz("kodev_per", v); }),
+      segs("Sayfa sayısı", [[1, "1"], [2, "2"], [3, "3"], [4, "4"]], () => durumO.say, v => { durumO.say = v; }),
+      segs("Zorluk", [["", "Karışık"], ["K", "Kolay"], ["O", "Orta"], ["Z", "Zor"]], () => durumO.zor, v => { durumO.zor = v; }),
+      h("p", { class: "not", style: "margin:10px 0" }, !durumO.sec.size ? "Önce en az bir konu seç." : !L.length ? "Seçtiğin konular için soru bankasında uygun soru yok." : `${L.length} soru hazır${L.length < istek ? ` (istediğin ${istek} sorudan az; soru bankasında bu kadar var)` : ""}. Hata kitapçığındaki sorular tekrar verilmez.${bankasiz.length ? ` ${bankasiz.join(", ")} için soru bankası henüz yok.` : ""}`),
+      h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", disabled: !L.length, on: { click: () => gvKisiselCoz(L, "Kişisel ödev") } }, "Online çöz"),
+        h("button", { class: "btn", type: "button", disabled: !L.length, on: { click: () => { depo.yaz("baski_adet", durumO.per); yaprakYazdir({ baslik: `Kişisel ödev · ${gun(bugun())}`, sorular: L.map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }); } } }, "PDF / yazdır (A4)")));
+  };
+  odevCiz();
+  g.append(h("div", { class: "gv-s7" }, gvKart("Kişisel ödev", "koç hazırlar", kodEl)));
+  // ---- hata kitapçığı + kamp
+  const hk = h("div"); hk.append(h("p", { style: "margin:0 0 10px" }, HK.length ? `Yapamadığın ${HK.length} soru konu konu bekliyor: ${[...kapsam].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} (${n})`).join(", ")}.` : "Hata kitapçığın boş. Yanlış ya da boş bıraktığın sorular burada birikir."),
+    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", disabled: !HK.length, on: { click: () => yaprakYazdir({ baslik: "Hata kitapçığım", sorular: HK.slice(0, 80).map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }) } }, "Kitapçığı hazırla"),
+      h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz("havuz_sekme", "hata"); git_("havuz")(); } } }, "Hatalarımı çöz")));
+  g.append(h("div", { class: "gv-s5" }, gvKart("Hata kitapçığı", HK.length ? `${HK.length} soru` : "", hk)));
+  const kz = Z.slice(0, 3), kp = h("div");
+  kp.append(h("p", { style: "margin:0 0 10px" }, kz.length ? `Koçun önerisi: ${kz.map(x => `${x.f.kod} ${x.f.ad}`).join(", ")} konularına ${kz.length > 2 ? "5" : "3"} günlük yoğun bir kamp. Konu videosu, kişisel ödev ve hata kitapçığı soruları günlere dağıtılır.` : "Zorlandığın konu görünmediği için şimdilik kamp önermiyoruz. İstersen yine de kendi kampını kurabilirsin."),
+    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { depo.yaz("plan_yeni", "kamp"); git_("program")(); } } }, "Kamp programı oluştur")));
+  g.append(h("div", { class: "gv-s7" }, gvKart("Kamp programı", kz.length ? "önerilen" : "", kp)));
+  ic.append(g);
+}
+// ana sayfa: koçun önerisi (öğrenci kapatırsa 3 gün sonra yeniden çıkar)
+function kocUyariKarti() {
+  const gk = `koc_uyari_${BEN.id}`, son = depo.al(gk, ""); if (son && son >= bugun(-3)) return null;
+  const Z = gvZayif(gvKonular()); if (!Z.length) return null;
+  const k = h("section", { class: "kart koc-uyari" }, h("h3", {}, "Koçunun önerisi"),
+    h("p", { style: "margin:0 0 4px", class: "koc-bas" }, `${Z.slice(0, 2).map(x => x.f.ad).join(" ve ")} için çalışma zamanı`),
+    h("p", { class: "not", style: "margin:0 0 12px" }, `Bu konularda doğru oranın %${Z[0].p}${Z[1] ? ` ve %${Z[1].p}` : ""}. Sana özel ödev ve kamp programı hazır.`),
+    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: git_("genel") } }, "Ödevime ve kampıma bak"), h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz(gk, bugun()); k.remove(); } } }, "Şimdilik kapat")));
+  return k;
+}
+
+OGRS.genel = ic => ogrGenel(ic);
 OGRS.basari = ic => basariSayfa(ic); OGTS.takip = ic => ogtTakipSayfa(ic);
 
 // ================= AŞAMA 6 · HIZLI İŞLEM (46_hizli_islem.sql) =================
@@ -9253,7 +9415,8 @@ async function ogtHizliSayfa(ic) {
         h("td", {}, o.son ? gun(o.son.tarih) : "–"), h("td", { class: "sayi" }, `${o.gun_ay} gün`)); })))),
     h("p", { class: "not", style: "margin:8px 0 0" }, "Verimli işlem hızı = dakikadaki doğru sayısı × doğruluk². Seviye ölçümü herkes için aynı zorluktadır; öğrenciler ayda bir yeniden ölçer."));
 }
-OGRS.hizli = ic => hizliSayfa(ic); OGTS.hizli = ic => ogtHizliSayfa(ic);
+OGTS.hizli = ic => ogtHizliSayfa(ic);   // öğrenci tarafındaki Hızlı İşlem 29.11.2026'da kaldırıldı; öğretmen tablosu duruyor
+OGRS.okuma = ic => { ic.append(bas("Hızlı okuma", "Okuma hızını ve anlamayı geliştiren çalışmalar burada olacak.")); ic.append(h("div", { class: "kart" }, bosEkran("▤", "Çok yakında", "Hızlı okuma çalışmaları hazırlanıyor."))); };
 // ana sayfada günlük Hızlı İşlem hatırlatıcısı
 function hzAnaKart() {
   const k = h("section", { class: "kart hz-ana" }); k.hidden = true;
