@@ -1441,6 +1441,10 @@ tr.soluk-satir td{color:var(--soluk)}
 .sayi,.o-sayi,.ozet b,.yon-kutu b,.seri-ust b,.hucre,.isi-tablo td,.tema-no{font-variant-numeric:tabular-nums}
 .ara-ac kbd,.tdug .tk,.tayar-tus{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace}
 .fas .kod{letter-spacing:.02em}
+/* tema başlığı ve konu kartları tek çerçevede (29.11.2026) */
+.tema-grup{border:1.5px solid var(--lacivert);border-radius:14px;background:var(--lacivert2);padding:12px;display:flex;flex-direction:column;gap:12px}
+.tema-grup>.tema.tema-satir{background:transparent;box-shadow:none;border-color:transparent;padding:2px 4px}
+.tema-grup>.izgara{margin:0}
 /* seri ve sınav daireleri (29.11.2026) */
 .seri-kart.daireler{flex-direction:row;flex-wrap:wrap;justify-content:space-around;align-items:flex-start;gap:14px 10px;padding:16px}
 .daire-blok{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;flex:1 1 160px;max-width:230px}
@@ -2978,7 +2982,7 @@ kitap(ic) {
         const cevir = e => { if (e.target.closest("a")) return; const a = gg.classList.toggle("gizli") === false; tb.classList.toggle("kapali", !a); tb.setAttribute("aria-expanded", String(a));
           if (!qq) { const L = new Set(depo.al("kitap_acik", null) || [...alan.querySelectorAll(".tema[aria-expanded=true]")].map(x => x.dataset.k)); a ? L.add(tk) : L.delete(tk); depo.yaz("kitap_acik", [...L]); } };
         tb.dataset.k = tk; tb.onclick = cevir; tb.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cevir(e); } };
-        alan.append(tb, gg); }
+        alan.append(h("div", { class: "tema-grup" }, tb, gg)); }
       const S = benimSonuc(), tt = f.testler.length, cz = f.testler.filter(t => S[`${f.kod}-${t.tip}${t.no}`]).length, e = etkSay(BEN.id, f);
       TS.n++; TS.cz += cz; TS.tt += tt; TS.el.textContent = `${TS.n} konu · ${TS.cz}/${TS.tt} test çözüldü`;
       const kilit = !f.ek && KREDI && !krediAcik("paket", f.kod) ? h("button", { type: "button", class: "kilit-dug", title: `Konu paketi · ${krediFiyat("paket")} kredi`, "aria-label": "Konu paketi: fiyat ve ödeme bilgisi",
@@ -3468,7 +3472,7 @@ function programKitap(ic, pr, PL, alt) {
       const cevir = () => { const a = gg.classList.toggle("gizli") === false; tb.classList.toggle("kapali", !a); tb.setAttribute("aria-expanded", String(a));
         if (!qq) { const S = new Set(depo.al("pkitap_acik", null) || [...alan.querySelectorAll(".tema[aria-expanded=true]")].map(x => x.dataset.k)); a ? S.add(tk) : S.delete(tk); depo.yaz("pkitap_acik", [...S]); } };
       tb.dataset.k = tk; tb.onclick = cevir; tb.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cevir(); } };
-      alan.append(tb, gg);
+      alan.append(h("div", { class: "tema-grup" }, tb, gg));
       pKonular(g.L).forEach(k => { const TS = k.L.filter(i => i.tur === "test"), SN = TS.map(i => (PROG.sonuc[i.id] || []).slice(-1)[0]).filter(Boolean), kil = k.L.some(i => !pAcik(i));
         const tur = [["foy", "konu anlatımı"], ["video", "video"], ["test", "test"], ["belge", "belge"]].map(([t, ad]) => { const n = k.L.filter(i => i.tur === t).length; return n ? `${n} ${ad}` : null; }).filter(Boolean).join(" · ");
         const alt = TS.length ? (SN.length ? `${SN.length}/${TS.length} test çözüldü · %${Math.round(SN.reduce((x, y) => x + (+y.yuzde || 0), 0) / SN.length)}` : "Henüz test çözülmedi") : (k.L[0].aciklama || "");
