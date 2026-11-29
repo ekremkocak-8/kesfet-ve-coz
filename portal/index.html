@@ -941,6 +941,10 @@ button.an-satir:hover{background:var(--kagit);border-color:color-mix(in srgb,var
 .daire-sec{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border-radius:50%;border:2px solid #9aa7b5;background:transparent;cursor:pointer;display:grid;place-content:center;transition:background .15s,border-color .15s}
 .daire-sec::after{content:"";width:11px;height:6px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:rotate(-45deg) scale(0);margin-top:-2px;transition:transform .15s}
 .daire-sec:checked{background:var(--lacivert);border-color:var(--lacivert)}.daire-sec:checked::after{transform:rotate(-45deg) scale(1)}.daire-sec:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.yp-gecti{opacity:.5;filter:saturate(.35);transition:opacity .2s,filter .2s}.yp-gecti:hover,.yp-gecti:focus-within{opacity:1;filter:none}
+.yp-bu-grup{border-color:#f59e0b;border-width:2.5px;animation:ypNabiz 1.8s ease-in-out infinite}
+@keyframes ypNabiz{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0);border-color:#f59e0b}50%{box-shadow:0 0 0 7px rgba(245,158,11,.28);border-color:#fbbf24}}
+@media (prefers-reduced-motion:reduce){.yp-bu-grup{animation:none;box-shadow:0 0 0 5px rgba(245,158,11,.3)}}
 .koc-uyari{border-left:5px solid var(--lacivert)}.koc-bas{font-size:17px;font-weight:700}
 .devam-sekme{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .devam-sekme button{border:1px solid var(--cizgi);background:var(--yuzey);border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;cursor:pointer}
@@ -2950,6 +2954,28 @@ function yeniSinif() {
 const benimSonuc = () => SONUC[BEN.id] || {};
 const etkSay = (oid, f) => { const E = ETKK[oid] || {}; const k = f.etk.kesif.filter((_, i) => E[`${f.kod}|kesif|${i + 1}`]).length, p = f.etk.pek.filter((_, i) => E[`${f.kod}|pek|${i + 1}`]).length; return { k, p, n: f.etk.kesif.length + f.etk.pek.length }; };
 // 29.11.2026: konu kartı — halka, kutucuklu ilerleme (her test/etkinlik bir kutu) ve iki büyük düğme. Düğme metni ilerlemeye göre Başla / Devam Et.
+// ---------- 30.11.2026: Kitaplığım düzeni (tema çerçevesi + konu kartı) Gelişimim sayfalarında da kullanılır ----------
+function ogrKonuKartiAl(f) {
+  const S = benimSonuc(), TL = ogrTestler(f), tt = TL.length, cz = TL.filter(t => S[`${f.kod}-${t.tip}${t.no}`]).length, e = etkSay(BEN.id, f);
+  const kilit = !f.ek && KREDI && !krediAcik("paket", f.kod) ? h("button", { type: "button", class: "kilit-dug", title: `Konu paketi · ${krediFiyat("paket")} kredi`, "aria-label": "Konu paketi: fiyat ve ödeme bilgisi",
+    on: { click: async () => { if (await krediAc("paket", f.kod, `${f.kod} ${f.ad} · konu paketi`)) uygulama(); } } }, ikon("kilit")) : null;
+  return konuKarti(f, { kilit, cz, tt, e });
+}
+const kitapYokKarti = (kod, ad) => h("div", { class: "kart fas fas2 r-gri" }, h("div", { class: "fas2-ust" }, h("div", { class: "fas2-b" }, h("span", { class: "kod" }, kodKisa(kod)), h("h4", {}, ad || ""))), h("span", { class: "not" }, "İçeriği hazırlanıyor"));
+function kitapGrup(o, kartlar) {   // o: { no, kucuk, baslik, orta:[metin], sag, rk, acik, degisti(a), alt(element) }
+  const acik = o.acik !== false;
+  const tb = h("div", { class: "tema tema-satir r-" + (o.rk || "mavi") + (acik ? "" : " kapali"), role: "button", tabIndex: 0, "aria-expanded": String(acik) },
+    h("span", { class: "tema-no sayi", "aria-hidden": "true" }, String(o.no == null ? "•" : o.no)),
+    h("span", { class: "tema-baslik" }, o.kucuk ? h("small", {}, o.kucuk) : null, h("b", {}, o.baslik)),
+    h("span", { class: "tema-orta" }, ...(o.orta || []).map(x => h("span", {}, x))),
+    h("span", { class: "tema-bosluk" }, o.sag ? h("span", { class: "tema-buhafta" }, o.sag) : null),
+    h("span", { class: "tema-ok", "aria-hidden": "true" }, "⌄"));
+  const gg = h("div", { class: "izgara i3" + (acik ? "" : " gizli") }, ...kartlar.filter(Boolean), o.alt ? h("div", { style: "grid-column:1/-1" }, o.alt) : null);
+  const ac = a => { gg.classList.toggle("gizli", !a); tb.classList.toggle("kapali", !a); tb.setAttribute("aria-expanded", String(a)); };
+  const cevir = () => { const a = gg.classList.contains("gizli"); ac(a); if (o.degisti) o.degisti(a); };
+  tb.onclick = cevir; tb.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cevir(); } };
+  const grup = h("div", { class: "tema-grup" }, tb, gg); grup.ac = ac; return grup;
+}
 function konuKarti(f, { kilit, cz, tt, e }) {
   const ed = e.k + e.p, top = tt + e.n, yuz = (d, n) => n ? Math.round(100 * d / n) : 0, P = yuz(cz + ed, top);
   const taslakVar = f.testler.some(t => taslak(`${f.kod}-${t.tip}${t.no}`));
@@ -8227,17 +8253,12 @@ function anPlanKartlari(oid) {
   if (D.bitti) out.push(anKart("Yıllık plan", "tamamlandı", h("p", { class: "not an-not" }, "Bu eğitim yılının bütün konuları işlendi. Eksik kaldığın konuları tekrar edebilirsin.")));
   else if (w && w.tur === "tatil") out.push(anKart(`${D.sonra ? "Gelecek hafta" : "Bu hafta"} tatil`, haftaAralik(w), h("p", { class: "not an-not" }, (w.not ? w.not + ". " : "") + "Geride kaldığın konu varsa tatil iyi bir fırsat.")));
   else if (w) {
-    const L = (w.konular || []).map(k => { const f = fBul(k.kod); if (!f) return h("div", { class: "an-satir yok" }, h("span", { class: "an-kod sayi" }, kodKisa(k.kod)), h("span", { class: "an-ad" }, h("b", {}, k.ad || ""), h("small", {}, "İçeriği hazırlanıyor")));
-      const A = konuAnaliz(f, oid); return anKonuSatir(f, A.n ? anPuan(A.p) : h("span", { class: "an-puan e-yok" }, "Başlanmadı")); });
-    out.push(anKart(`${D.sonra ? "Gelecek hafta" : "Sınıfında bu hafta"}`, `${w.no}. hafta · ${haftaAralik(w)}${w.tema ? " · " + w.tema : ""}`, h("div", { class: "an-liste" }, ...L), w.not ? h("p", { class: "not an-not" }, w.not) : null));
+    const KK = (w.konular || []).map(k => { const f = fBul(k.kod); return f ? ogrKonuKartiAl(f) : kitapYokKarti(k.kod, k.ad); }), f0 = (w.konular || []).map(k => fBul(k.kod)).find(Boolean);
+    out.push(kitapGrup({ no: w.no, kucuk: "Hafta", baslik: D.sonra ? "Gelecek hafta" : "Sınıfında bu hafta", orta: [`${w.no}. hafta`, haftaAralik(w) + (w.tema ? " · " + w.tema : "")], rk: f0 ? temaRenk(f0) : "mavi", alt: w.not ? h("p", { class: "not", style: "margin:0" }, w.not) : null }, KK));
   }
-  if (U.geride.length) {
-    const sat = f => anKonuSatir(f, h("span", { class: "an-puan e-zayif" }, "Test çöz"));
-    const ilk = U.geride.slice(0, 4), kalan = U.geride.slice(4);
-    out.push(anKart("Geride kalan konular", `${U.geride.length} konu`, h("p", { class: "not an-not" }, "Sınıfında işlendi, henüz test çözmedin."), h("div", { class: "an-liste" }, ...ilk.map(sat)),
-      kalan.length ? h("details", { class: "an-daha" }, h("summary", {}, `${kalan.length} konu daha`), h("div", { class: "an-liste" }, ...kalan.map(sat))) : null));
-  } else if (!D.bitti) out.push(h("p", { class: "an-iyi" }, "✓ Plana göre geride kaldığın konu yok."));
-  if (U.zayif.length) out.push(anKart("Tekrar iyi olur", `${U.zayif.length} konu`, h("div", { class: "an-liste" }, ...U.zayif.slice(0, 6).map(({ f, p }) => anKonuSatir(f, anPuan(p))))));
+  if (U.geride.length) out.push(kitapGrup({ no: "!", kucuk: "Plana göre", baslik: "Geride kalan konular", orta: [`${U.geride.length} konu`, "sınıfında işlendi, test çözmedin"], rk: temaRenk(U.geride[0]), acik: U.geride.length <= 3 }, U.geride.slice(0, 9).map(ogrKonuKartiAl)));
+  else if (!D.bitti) out.push(h("p", { class: "an-iyi" }, "✓ Plana göre geride kaldığın konu yok."));
+  if (U.zayif.length) out.push(kitapGrup({ no: "↻", kucuk: "Öneri", baslik: "Tekrar iyi olur", orta: [`${U.zayif.length} konu`], rk: temaRenk(U.zayif[0].f), acik: false }, U.zayif.slice(0, 6).map(({ f }) => ogrKonuKartiAl(f))));
   return out;
 }
 async function ogrAnaliz(ic) {
@@ -8255,10 +8276,15 @@ async function ogrAnaliz(ic) {
     al.append(anKonuSatir(f, anPuan(A.p), `En çok ${(sa => /^\d+$/.test(sa) ? sa + ". süreç" : sa)(surecAd(enz[0], f))} sorularında zorlanıyorsun${zz != null && zz < 50 ? `; zor sorularda %${zz}` : ""}. Önce konu anlatımını tekrar et, sonra etkinlikleri yap.`)); });
   if (!zayif.length && baslanmamis.length) al.append(anKonuSatir(baslanmamis[0].f, h("span", { class: "an-puan e-mavi" }, "Yeni"), coz.length ? "Çalıştığın bütün konularda iyisin. Sıradaki konuya geç." : "İlk testini çözerek başla."));
   if (!al.children.length) al.append(h("p", { class: "ekran-yok" }, coz.length ? "Bütün konularda %75'in üstündesin. Harika!" : "Henüz test çözmedin. İlk testini çözdüğünde sıradaki adımların burada görünecek."));
-  sol.push(anKart("Sıradaki adımların", zayif.length ? `${zayif.length} konuda %75'in altındasın` : null, al,
-    zayif.length ? h("div", { class: "an-alt-eylem" }, h("button", { type: "button", class: "btn ana", on: { click: () => { depo.yaz("plan_yeni", "kamp"); SAYFA = "program"; uygulama(); scrollTo(0, 0); } } }, "Bu konular için kamp programı hazırla")) : null));
+  const adimKonu = zayif.length ? zayif.slice(0, 3).map(r => r.f) : baslanmamis.length ? [baslanmamis[0].f] : [];
+  const adimNot = h("div", {}, ...(zayif.length ? zayif.slice(0, 3).map(({ f, A }) => { const enz = Object.entries(A.su).sort((a, b) => a[1].d / a[1].n - b[1].d / b[1].n)[0], zz = A.zr.Z && A.zr.Z.n ? Math.round(100 * A.zr.Z.d / A.zr.Z.n) : null;
+      return h("p", { class: "not", style: "margin:0 0 4px" }, h("b", {}, `${f.kod} · %${A.p}: `), `en çok ${(sa => /^\d+$/.test(sa) ? sa + ". süreç" : sa)(surecAd(enz[0], f))} sorularında zorlanıyorsun${zz != null && zz < 50 ? `; zor sorularda %${zz}` : ""}. Önce konu anlatımını tekrar et, sonra etkinlikleri yap.`); })
+    : [h("p", { class: "not", style: "margin:0" }, coz.length ? "Çalıştığın bütün konularda iyisin. Sıradaki konuya geç." : "İlk testini çözerek başla.")]),
+    zayif.length ? h("div", { class: "an-alt-eylem" }, h("button", { type: "button", class: "btn ana", on: { click: () => { depo.yaz("plan_yeni", "kamp"); SAYFA = "program"; uygulama(); scrollTo(0, 0); } } }, "Bu konular için kamp programı hazırla")) : null);
+  if (!adimKonu.length) sol.push(h("section", { class: "kart an-kart" }, h("header", { class: "an-bas" }, h("h3", {}, "Sıradaki adımların")), h("p", { class: "ekran-yok" }, coz.length ? "Bütün konularda %75'in üstündesin. Harika!" : "Henüz test çözmedin. İlk testini çözdüğünde sıradaki adımların burada görünecek.")));
+  else sol.push(kitapGrup({ no: "→", kucuk: "Önerilen", baslik: "Sıradaki adımların", orta: [`${adimKonu.length} konu`, zayif.length ? `${zayif.length} konuda %75'in altındasın` : "yeni konu"], rk: temaRenk(adimKonu[0]), alt: adimNot }, adimKonu.map(ogrKonuKartiAl)));
   const sag = anPlanKartlari(BEN.id);
-  kok.append(sag.length ? h("div", { class: "an-iki" }, h("div", { class: "an-sutun" }, ...sol), h("div", { class: "an-sutun" }, ...sag)) : sol[0]);
+  kok.append(...sol, ...sag);
   // 2) gelişim (geniş)  ·  zorluğa göre (dar)
   const Z = { K: { d: 0, n: 0 }, O: { d: 0, n: 0 }, Z: { d: 0, n: 0 } }; coz.forEach(r => Object.entries(r.A.zr).forEach(([k, v]) => { if (Z[k]) { Z[k].d += v.d; Z[k].n += v.n; } }));
   const gel = anKart("Gelişimin", "haftalık ortalama başarı", gelisimGrafik(BEN.id, VB));
@@ -10935,28 +10961,23 @@ function ogrYillikPlan(ic) {
 }
 // bir planın haftalarını aya göre gruplayıp yazar
 function ypHaftalar(yer, p) {
-  const D = yplanDurum(p), kart = h("div", { class: "kart" }); yer.append(kart);
+  const D = yplanDurum(p), kart = h("div"); yer.append(kart);
   kart.append(h("p", { class: "not", style: "margin:0 0 6px" }, D.bitti ? "Bu eğitim yılının planı tamamlandı. Eksik kaldığın konulara dönebilirsin."
     : D.su ? `${D.sonra ? "Gelecek hafta" : "Bu hafta"} · ${D.su.no}. hafta · ${haftaAralik(D.su)}` : "Plan henüz başlamadı."));
-  const liste = h("div", { class: "liste" }); kart.append(liste);
+  const liste = h("div", { style: "display:flex;flex-direction:column;gap:14px" }); kart.append(liste);
   let buEl = null, sonAy = "";
   (p.haftalar || []).forEach(w => {
     const t = new Date(w.bas + "T12:00:00"), ay = `${YP_AY[t.getMonth()]} ${t.getFullYear()}`;
-    if (ay !== sonAy) { sonAy = ay; liste.append(h("div", { class: "yp-ay" }, ay)); }
+    if (ay !== sonAy) { sonAy = ay; liste.append(h("h3", { class: "yp-ay", style: "margin:6px 0 -4px" }, ay)); }
     const bu = !!(D.su && w.no === D.su.no), gecti = w.bit < bugun();
-    const konu = (w.konular || []).map(k => { const f = ypKonuBul(k.kod);
-      if (!f) return h("span", { class: "plan-konu yok", title: "İçeriği hazırlanıyor" }, h("span", { class: "sayi" }, kodKisa(k.kod)), " ", k.ad || "");
-      const A = konuAnaliz(f, BEN.id);
-      return h("button", { type: "button", class: "plan-konu" + (!A.n && gecti && !bu ? " geri" : ""), on: { click: () => konuDetay(f) } },
-        h("span", { class: "sayi" }, f.kod), " ", f.ad, A.n ? h("span", { class: "etiket e-" + renk(A.p), style: "margin-left:6px" }, `%${A.p}`) : null); });
-    const satir = h("div", { class: "satir" + (bu ? " yp-bu" : "") },
-      h("div", { class: "ad" }, h("b", {}, `${w.no}. hafta`), h("small", {}, haftaAralik(w) + (w.tema ? ` · ${w.tema}` : "")),
-        konu.length ? h("div", { class: "plan-konular" }, ...konu) : null, w.not ? h("small", { class: "not" }, w.not) : null),
-      h("div", { style: "display:flex;flex-direction:column;gap:4px;align-items:flex-end" },
-        bu ? h("span", { class: "etiket e-iyi" }, D.sonra ? "Gelecek hafta" : "Bu hafta") : null,
-        w.tur && w.tur !== "ders" ? h("span", { class: "etiket " + (HAFTA_TUR[w.tur] || ["", ""])[1] }, (HAFTA_TUR[w.tur] || [w.tur])[0]) : null));
-    if (bu) buEl = satir;
-    liste.append(satir); });
+    const FL = (w.konular || []).map(k => ypKonuBul(k.kod)), f0 = FL.find(Boolean);
+    const KK = (w.konular || []).map((k, i) => FL[i] ? ogrKonuKartiAl(FL[i]) : kitapYokKarti(k.kod, k.ad));
+    const tur = w.tur && w.tur !== "ders" ? (HAFTA_TUR[w.tur] || [w.tur])[0] : null;
+    const yakin = D.su && w.no === D.su.no + 1;
+    const g = kitapGrup({ no: w.no, kucuk: "Hafta", baslik: w.tema || tur || `${w.no}. hafta`, orta: [haftaAralik(w), tur && w.tema ? tur : `${KK.length} konu`], sag: bu ? (D.sonra ? "Gelecek hafta" : "Bu hafta") : null, rk: f0 ? temaRenk(f0) : "gri", acik: bu || yakin || (!gecti && KK.length > 0 && w.no <= (D.su ? D.su.no + 1 : 1)),
+      alt: w.not ? h("p", { class: "not", style: "margin:0" }, w.not) : null }, KK);
+    if (gecti && !bu) g.classList.add("yp-gecti"); if (bu) { g.classList.add("yp-bu-grup"); buEl = g; }
+    liste.append(g); });
   if (buEl) setTimeout(() => { try { buEl.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 150);
 }
 
@@ -10985,33 +11006,18 @@ function ogrPlanKarti(oid, tam) {
 
 // ---------- konu haritası: tema tema ilerleme çubuğu, açılınca konular ----------
 function konuHaritasi(R, oid) {
-  const p = SINIF ? yplanBul(+SINIF.seviye || 0) : null, D = p ? yplanDurum(p) : null;   // 14.11.2026: 5-8 sıkıştırması kalktı
-  const kart = h("section", { class: "kart an-kart" }, h("header", { class: "an-bas" }, h("h3", {}, "Konu haritası"), h("span", { class: "an-alt" }, "temaya dokun, konuları aç; konuya dokun, ayrıntıyı gör")),
-    h("div", { class: "lejant an-lejant" }, h("span", {}, h("i", { class: "l-iyi" }), "%75 ve üstü"), h("span", {}, h("i", { class: "l-orta" }), "%50–74"), h("span", {}, h("i", { class: "l-zayif" }), "%50'nin altı"), h("span", {}, h("i", { class: "l-yok" }), "henüz çözülmedi"),
-      D ? h("span", {}, "📍 bu hafta") : null, D ? h("span", {}, "⚠ geride") : null));
+  const p = SINIF ? yplanBul(+SINIF.seviye || 0) : null, D = p ? yplanDurum(p) : null;
+  const kart = h("div", { class: "an-harita" }, h("header", { class: "an-bas", style: "margin:4px 0 8px" }, h("h3", { style: "margin:0" }, "Konu haritası"), h("span", { class: "an-alt" }, "temaya dokun, konuları aç; kartlar Kitaplığım'dakiyle aynı")));
   const T = []; R.forEach(r => { const ad = r.f.tema || "Konular"; let t = T.find(x => x.ad === ad && x.dizi === r.f.dizi); if (!t) T.push(t = { ad, no: r.f.tema_no, dizi: r.f.dizi, L: [] }); t.L.push(r); });
-  const acikAd = `harita_acik_${SINIF ? SINIF.seviye : ""}`; let acik = depo.al(acikAd, null);
+  const acikAd = `harita_acik_${SINIF ? SINIF.seviye : ""}`; let acik = depo.al(acikAd, null); const G = [];
   if (!Array.isArray(acik)) { const buTema = D ? T.find(t => t.L.some(r => planVar(D.bu, r.f.kod))) : null; acik = [(buTema || T.find(t => t.L.some(r => r.A.n)) || T[0] || {}).ad]; }
   T.forEach(t => {
-    const say = { iyi: 0, orta: 0, zayif: 0, yok: 0 }; let d = 0, n = 0;
-    t.L.forEach(({ A }) => { if (A.p == null) say.yok++; else say[renk(A.p)]++; if (A.n) { d += A.d; n += A.n; } });
-    const cal = t.L.length - say.yok, ort = n ? Math.round(100 * d / n) : null;
-    const bu = D && t.L.some(r => planVar(D.bu, r.f.kod)), geri = D ? t.L.filter(r => planVar(D.gecmis, r.f.kod) && !r.A.n).length : 0;
-    const cubuk = h("div", { class: "tema-cubuk", "aria-hidden": "true" }, ...["iyi", "orta", "zayif", "yok"].filter(x => say[x]).map(x => h("i", { class: "tc-" + x, style: `flex:${say[x]}` })));
-    const govde = h("div", { class: "harita" });
-    t.L.forEach(({ f, A }) => { const b = D && planVar(D.bu, f.kod), g = D && planVar(D.gecmis, f.kod) && !A.n;
-      govde.append(h("button", { type: "button", class: "harita-kutu " + (A.p == null ? "h-yok" : "h-" + renk(A.p)) + (b ? " h-bu" : "") + (g ? " h-geri" : ""), on: { click: () => konuDetay(f) }, title: `${f.kod} ${f.ad}` },
-        h("span", { class: "h-kod sayi" }, f.kod, b ? h("em", {}, " 📍 bu hafta") : g ? h("em", {}, " ⚠ geride") : null), h("span", { class: "h-ad" }, f.ad), h("b", { class: "sayi" }, A.p == null ? "–" : `%${A.p}`), A.sinif != null ? h("small", {}, `sınıf %${A.sinif}`) : null)); });
-    const ac = acik.includes(t.ad);
-    const bas_ = h("button", { type: "button", class: "tema-bas", "aria-expanded": String(ac) },
-      h("span", { class: "tema-ad" }, h("b", {}, t.ad), h("small", {}, `${cal}/${t.L.length} konu çalışıldı${bu ? " · 📍 bu hafta burada" : ""}${geri ? ` · ⚠ ${geri} konu geride` : ""}`)),
-      cubuk, h("span", { class: "tema-ort sayi " + (ort == null ? "" : "e-" + renk(ort)) }, ort == null ? "–" : `%${ort}`), katlaOk());
-    const kutu = h("div", { class: "tema-kutu" + (ac ? " acik" : "") + (bu ? " tema-bu" : "") }, bas_, govde);
-    bas_.onclick = () => { const a = !kutu.classList.contains("acik"); kutu.classList.toggle("acik", a); bas_.setAttribute("aria-expanded", String(a));
-      acik = a ? [...new Set([...acik, t.ad])] : acik.filter(x => x !== t.ad); depo.yaz(acikAd, acik); };
-    kart.append(kutu); });
-  if (T.length > 1) kart.append(h("div", { class: "ok-alt" }, h("button", { type: "button", class: "btn", on: { click: () => { const hepsi = kart.querySelectorAll(".tema-kutu:not(.acik)").length > 0;
-    kart.querySelectorAll(".tema-kutu").forEach(k => { k.classList.toggle("acik", hepsi); k.querySelector(".tema-bas").setAttribute("aria-expanded", String(hepsi)); }); acik = hepsi ? T.map(t => t.ad) : []; depo.yaz(acikAd, acik); } } }, "Hepsini aç / kapat")));
+    let d = 0, n = 0; t.L.forEach(({ A }) => { if (A.n) { d += A.d; n += A.n; } });
+    const cal = t.L.filter(r => r.A.n).length, ort = n ? Math.round(100 * d / n) : null, bu = D && t.L.some(r => planVar(D.bu, r.f.kod)), geri = D ? t.L.filter(r => planVar(D.gecmis, r.f.kod) && !r.A.n).length : 0;
+    const g = kitapGrup({ no: t.no || "•", kucuk: t.dizi === "LGS" ? `LGS · Ünite ${t.no}` : `Tema ${t.no}`, baslik: t.ad, orta: [`${cal}/${t.L.length} konu çalışıldı`, ort == null ? "henüz çözülmedi" : `doğru oranı %${ort}`], sag: bu ? "Bu hafta" : geri ? `${geri} konu geride` : null, rk: temaRenk(t.L[0].f), acik: acik.includes(t.ad),
+      degisti: a => { acik = a ? [...new Set([...acik, t.ad])] : acik.filter(x => x !== t.ad); depo.yaz(acikAd, acik); } }, t.L.map(({ f }) => ogrKonuKartiAl(f)));
+    G.push(g); kart.append(g); });
+  if (T.length > 1) kart.append(h("div", { class: "ok-alt" }, h("button", { type: "button", class: "btn", on: { click: () => { const hepsi = acik.length < T.length; G.forEach(g => g.ac(hepsi)); acik = hepsi ? T.map(t => t.ad) : []; depo.yaz(acikAd, acik); } } }, "Hepsini aç / kapat")));
   return kart;
 }
 
