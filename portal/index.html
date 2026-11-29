@@ -2563,8 +2563,7 @@ async function havuzSayfa(ic) {
       const fo = h("select", { "aria-label": "Durum" }, h("option", { value: "" }, "Öğrenmediklerim"), h("option", { value: "hepsi" }, "Hepsi (öğrendiklerim dahil)"));
       const liste = h("div", { class: "havuz-liste" }), say = h("span", { class: "not" });
       const G = () => T.filter(e => (!fk.value || e.k === fk.value) && (!ft.value || e.tur === ft.value) && (fo.value === "hepsi" || !O.has(`${e.t}-${e.n}`)));
-      const kitap = h("button", { class: "btn ana", type: "button", on: { click: () => { const L = G(); if (!L.length) return;
-        yaprakYazdir({ serbest: true, baslik: fk.value ? `Hata kitapçığım · ${fk.value}` : "Hata kitapçığım", sorular: L.slice(0, 80).map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }); } } }, "Hata kitapçığı oluştur");
+      const kitap = h("button", { class: "btn ana", type: "button", on: { click: () => { const L = G(); if (L.length) hataKonuSecimi(L, "Hata kitapçığım"); } } }, "Konu seç ve çalış");
       const listele = () => { liste.innerHTML = ""; const L = G(); say.textContent = `${L.length} soru`; kitap.disabled = !L.length;
         if (!T.length) { liste.append(bosEkran("✓", "Henüz hatan yok", "Test çözdükçe yanlış ya da boş bıraktığın sorular burada birikir.")); return; }
         if (!L.length) { liste.append(bosEkran("✓", "Bu süzgeçte soru yok", "Hepsini öğrenmişsin ya da süzgeç çok dar.")); return; }
@@ -9090,7 +9089,7 @@ function gvVeri() {
   return { R, bu, hb, hafta: gvToplam(ara(hb, tarihEk(hb, 6))), gecen: gvToplam(ara(gb, tarihEk(gb, 6))), ay: gvToplam(R.filter(x => x.g.startsWith(ay))), oay: gvToplam(R.filter(x => x.g.startsWith(oay))), gun };
 }
 function gvKonular() {   // verisi olan konular: { f, p, n, d }
-  return VERI.filter(f => !f.ek).map(f => { const a = konuAnaliz(f, BEN.id); return a.n ? { f, p: a.p, n: a.n, d: a.d } : null; }).filter(Boolean);
+  return VERI.filter(f => !f.ek && !f.dizi && +f.seviye === aktifSeviye()).map(f => { const a = konuAnaliz(f, BEN.id); return a.n ? { f, p: a.p, n: a.n, d: a.d } : null; }).filter(Boolean);
 }
 const gvZayif = K => K.filter(x => x.n >= 5 && x.p < 60).sort((a, b) => a.p - b.p);
 function gvRadar(T) {   // T: [[ad, yüzde]]
@@ -9146,6 +9145,24 @@ async function gvKisiselCoz(L, baslik) {   // online çözüm: soru soru, anınd
   };
   ciz();
 }
+// hata kitapçığı: konu konu seçim penceresi (hepsi seçili gelir, her konunun yanında soru sayısı)
+function hataKonuSecimi(L0, baslik) {
+  const G = new Map(); L0.forEach(e => { const a = G.get(e.k) || { f: e.f || (TID[e.t] && TID[e.t].f), L: [] }; a.L.push(e); G.set(e.k, a); });
+  const konular = [...G].sort((a, b) => a[0].localeCompare(b[0], "tr", { numeric: true })), sec = new Set(konular.map(([k]) => k));
+  const d = $("#dlg"), x = $("#dlgIc"); x.innerHTML = "";
+  const secili = () => konular.filter(([k]) => sec.has(k)).flatMap(([, a]) => a.L), say = h("p", { class: "not", style: "margin:8px 0" });
+  const bir = h("button", { class: "btn ana", type: "button" }, "Çalışma kitapçığı (PDF)"), iki = h("button", { class: "btn", type: "button" }, "Online çöz");
+  const hepsi = h("input", { type: "checkbox", checked: true, "aria-label": "Bütün konuları seç" });
+  const kutular = new Map(), guncelle = () => { const n = secili().length; say.textContent = n ? `${sec.size} konu, ${n} soru seçili${n > 80 ? " (kitapçığa en fazla 80 soru girer)" : ""}.` : "En az bir konu seç."; bir.disabled = iki.disabled = !n; hepsi.checked = sec.size === konular.length; };
+  const liste = h("div", { style: "display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto;margin:8px 0" }, ...konular.map(([k, a]) => { const c = h("input", { type: "checkbox", checked: true, on: { change: () => { c.checked ? sec.add(k) : sec.delete(k); guncelle(); } } }); kutular.set(k, c);
+    return h("label", { style: "display:flex;gap:10px;align-items:center;border:1px solid var(--cizgi);border-radius:12px;padding:9px 12px;cursor:pointer" }, c, h("span", { style: "flex:1;min-width:0" }, `${k} ${a.f ? a.f.ad : ""}`), h("b", { class: "sayi", style: "white-space:nowrap" }, `${a.L.length} soru`)); }));
+  hepsi.addEventListener("change", () => { konular.forEach(([k]) => { hepsi.checked ? sec.add(k) : sec.delete(k); kutular.get(k).checked = hepsi.checked; }); guncelle(); });
+  bir.addEventListener("click", () => { const L = secili().slice(0, 80); if (!L.length) return; d.close(); yaprakYazdir({ serbest: true, baslik: `${baslik || "Hata kitapçığım"}${sec.size === 1 ? ` · ${[...sec][0]}` : ""}`, sorular: L.map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }); });
+  iki.addEventListener("click", () => { const L = secili(); if (!L.length) return; d.close(); gvKisiselCoz(L.map(e => ({ t: e.t, n: e.n, k: e.k })), baslik || "Hata kitapçığı"); });
+  x.append(h("div", { style: "width:min(520px,86vw)" }, h("h3", { style: "margin:0 0 4px" }, baslik || "Hata kitapçığım"), h("p", { class: "not", style: "margin:0" }, "Çalışmak istediğin konuları seç."),
+    h("label", { style: "display:flex;gap:10px;align-items:center;margin:10px 0 0;font-weight:700;cursor:pointer" }, hepsi, "Hepsini seç"), liste, say, h("div", { class: "ok-alt" }, bir, iki)));
+  guncelle(); try { d.showModal(); } catch (er) { d.setAttribute("open", ""); }
+}
 async function ogrGenel(ic) {
   ic.append(bas("Genel bakış", "Bu haftanın özeti, güçlü ve zayıf yönlerin; koçun da sana ödev ve çalışma programı önerir."));
   if (!SINIF && !BEN) return;
@@ -9196,8 +9213,8 @@ async function ogrGenel(ic) {
   g.append(h("div", { class: "gv-s7" }, gvKart("Kişisel ödev", "koç hazırlar", kodEl)));
   // ---- hata kitapçığı + kamp
   const hk = h("div"); hk.append(h("p", { style: "margin:0 0 10px" }, HK.length ? `Yapamadığın ${HK.length} soru konu konu bekliyor: ${[...kapsam].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} (${n})`).join(", ")}.` : "Hata kitapçığın boş. Yanlış ya da boş bıraktığın sorular burada birikir."),
-    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", disabled: !HK.length, on: { click: () => yaprakYazdir({ serbest: true, baslik: "Hata kitapçığım", sorular: HK.slice(0, 80).map(e => ({ t: e.t, n: e.n, k: e.k })), cevapAnahtari: true }) } }, "Kitapçığı hazırla"),
-      h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz("havuz_sekme", "hata"); git_("havuz")(); } } }, "Hatalarımı çöz")));
+    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", disabled: !HK.length, on: { click: () => hataKonuSecimi(HK, "Hata kitapçığım") } }, "Konu seç ve çalış"),
+      h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz("havuz_sekme", "hata"); git_("havuz")(); } } }, "Hatalarımın listesi")));
   g.append(h("div", { class: "gv-s5" }, gvKart("Hata kitapçığı", HK.length ? `${HK.length} soru` : "", hk)));
   const kz = Z.slice(0, 3), kp = h("div");
   kp.append(h("p", { style: "margin:0 0 10px" }, kz.length ? `Koçun önerisi: ${kz.map(x => `${x.f.kod} ${x.f.ad}`).join(", ")} konularına ${kz.length > 2 ? "5" : "3"} günlük yoğun bir kamp. Konu videosu, kişisel ödev ve hata kitapçığı soruları günlere dağıtılır.` : "Zorlandığın konu görünmediği için şimdilik kamp önermiyoruz. İstersen yine de kendi kampını kurabilirsin."),
