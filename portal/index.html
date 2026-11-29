@@ -946,6 +946,7 @@ button.an-satir:hover{background:var(--kagit);border-color:color-mix(in srgb,var
 @keyframes ypNabiz{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0);border-color:#f59e0b}50%{box-shadow:0 0 0 7px rgba(245,158,11,.28);border-color:#fbbf24}}
 @media (prefers-reduced-motion:reduce){.yp-bu-grup{animation:none;box-shadow:0 0 0 5px rgba(245,158,11,.3)}}
 .fas2-bkart{opacity:.8}.fas2-bkart .fas2-d{background:#aab6c2;cursor:default}.fas2-bkart .fas2-halka b{color:#8794a3}
+.plan-ana{margin:0 0 16px}.plan-ana .plan-uyari{margin-top:12px}
 .an-yan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}@media(max-width:1000px){.an-yan{grid-template-columns:1fr}}
 .an-yan .izgara.i3{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .hafta-bu{border-color:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.16)}.hafta-bu .tema-buhafta{background:#f59e0b;color:#fff;border-color:#f59e0b}
@@ -3905,7 +3906,7 @@ function ogrAnaSayfa(ic, o, bakis) {
   const gorevYer = h("div", { class: "gorev-yer" }); sag.append(gorevYer);   // 29.11.2026: "Bugünün görevleri" sağ sütunun en üstünde
   sag.append(kutuAd(oyunKarti(o, bakis), "oyun"));   // Hızlı İşlem kutusu ana sayfadan kaldırıldı (29.11.2026)
   // kaldığın yerden devam (yalnız öğrencinin kendisi)
-  if (!bakis) { sol.append(kutuAd(devamKarti(), "devam")); const gh = gelecekHaftaKarti(); if (gh) sol.append(kutuAd(gh, "gelecek")); }
+  if (!bakis) { sol.append(kutuAd(devamKarti(), "devam")); }
   // geliştirmen gereken noktalar
   const zk = h("section", { class: "kart", "data-kutu": "gelistir" }, h("div", { class: "baslik-satir", style: "margin-bottom:6px" }, h("h3", { style: "margin:0" }, "Geliştirmen gereken noktalar"),
     bakis ? null : h("button", { class: "btn", type: "button", on: { click: git_("karne") } }, "Bütün konularım")));
@@ -3928,7 +3929,7 @@ function ogrAnaSayfa(ic, o, bakis) {
     if (!bakis) k.append(h("button", { class: "btn", type: "button", style: "margin-top:10px", on: { click: git_("program") } }, "Programım →"));
     gorevYer.append(k); }
   else if (!bakis) { const bp = bugunPlanKarti(); gorevYer.append(kutuAd(bp, "gorev") || h("section", { class: "kart", "data-kutu": "gorev" }, h("h3", {}, "Bugünün görevleri"), bosEkran("☷", "Programın yok", "Kendine bir program kur; görevlerin her gün burada çıksın.", h("button", { class: "btn ana", type: "button", on: { click: git_("program") } }, "Program kur")))); }
-  { const yer = h("div", { "data-kutu": "yplan" }); sag.append(yer); yplanYukle().then(() => { const k = yer.isConnected ? ogrPlanKarti(oid, false) : null; if (k) yer.replaceWith(kutuAd(k, "yplan")); }).catch(() => {}); }
+  { const yer = h("div", { class: "plan-ana" }); ic.insertBefore(yer, ic.querySelector(".ana-iki")); yplanYukle().then(() => { const L = yer.isConnected ? anaPlanBlok(oid) : null; if (L && L.length) yer.append(...L); else yer.remove(); }).catch(() => {}); }
   // bu hafta
   const A = aktivite(oid), deg = hg.map(g => (A[g] ? A[g].test + A[g].etk : 0)), en = Math.max(1, ...deg);
   const top = hg.reduce((a, g) => ({ test: a.test + (A[g] ? A[g].test : 0), etk: a.etk + (A[g] ? A[g].etk : 0) }), { test: 0, etk: 0 });
@@ -3943,7 +3944,7 @@ function ogrAnaSayfa(ic, o, bakis) {
 }
 // ---------- öğrenci ana sayfası: kutuları gizle / göster ----------
 const ANA_KUTU = [["seri", "Giriş serisi"], ["ozet", "Özet kutuları"], ["devam", "Kaldığın yerden devam"], ["gelistir", "Geliştirmen gereken noktalar"], ["gundem", "Gündem"],
-  ["sayac", "Sınava kalan gün"], ["takvim", "Takvim"], ["oyun", "Seviyem ve haftalık hedeflerim"], ["gorev", "Bugünün görevleri"], ["gelecek", "Gelecek hafta işlenecek konular"], ["yplan", "Yıllık plan"], ["hafta", "Bu hafta"]];
+  ["sayac", "Sınava kalan gün"], ["takvim", "Takvim"], ["oyun", "Seviyem ve haftalık hedeflerim"], ["gorev", "Bugünün görevleri"], ["yplan", "Bu hafta sınıfında işlenen konular"], ["gelecek", "Gelecek hafta işlenecek konular"], ["hafta", "Bu hafta"]];
 const kutuAd = (el, k) => { if (el) el.setAttribute("data-kutu", k); return el; };
 const anaGizliAl = () => { const v = depo.al(`anasayfa_${BEN && BEN.id}`, null); return Array.isArray(v) ? v : []; };
 function anaGizleUygula(ic) { const G = new Set(anaGizliAl()); ic.querySelectorAll("[data-kutu]").forEach(e => { e.hidden = G.has(e.dataset.kutu); });
@@ -8260,12 +8261,7 @@ function anOzet(R, coz, d, n, ay, K) {
 function anPlanKartlari(oid) {
   const U = ogrPlanUyari(oid); if (!U) return [];
   const { D } = U, w = D.su, out = [];
-  const fBul = k => VERI.find(f => (f.kod === kodKisa(k) || f.kod.replace(/[a-z]$/, "") === kodKisa(k)) && VB(f));
-  const pl = SINIF ? yplanBul(+SINIF.seviye || 0) : null, hf = (pl && pl.haftalar) || [];
-  const haftaGrup = (x, baslik, rozet, sinif) => { const FL = (x.konular || []).map(k => fBul(k.kod)), tatil = x.tur === "tatil", f0 = FL.find(Boolean);
-    const KK = (x.konular || []).map((k, i) => FL[i] ? ogrKonuKartiAl(FL[i]) : kitapYokKarti(k.kod, k.ad));
-    const g = kitapGrup({ no: x.no, kucuk: "Hafta", baslik, orta: [`${x.no}. hafta`, haftaAralik(x) + (tatil ? " · tatil" : x.tema ? " · " + x.tema : "")], sag: rozet, rk: f0 ? temaRenk(f0) : "gri",
-      alt: x.not || tatil ? h("p", { class: "not", style: "margin:0" }, (x.not ? x.not + ". " : "") + (tatil ? "Geride kaldığın konu varsa tatil iyi bir fırsat." : "")) : null }, KK); g.classList.add(sinif); return g; };
+  const pl = SINIF ? yplanBul(+SINIF.seviye || 0) : null, hf = (pl && pl.haftalar) || [], haftaGrup = planHaftaGrup;
   if (D.bitti) out.push(anKart("Yıllık plan", "tamamlandı", h("p", { class: "not an-not" }, "Bu eğitim yılının bütün konuları işlendi. Eksik kaldığın konuları tekrar edebilirsin.")));
   else if (w) {
     const sn = !D.sonra ? hf.find(x => x.no === w.no + 1) : null;
@@ -11004,6 +11000,25 @@ function ogrPlanUyari(oid) {
   K.forEach(f => { if (!planVar(D.gecmis, f.kod)) return; const A = konuAnaliz(f, oid); if (!A.n) geride.push(f); else if (A.p < 50) zayif.push({ f, p: A.p }); });
   return { p, D, geride, zayif };
 }
+// 30.11.2026: ana sayfa + Analizim için ortak: bu hafta / gelecek hafta grupları (Kitaplığım düzeni)
+function planHaftaGrup(x, baslik, rozet, sinif) {
+  const fBul = k => VERI.find(f => (f.kod === kodKisa(k) || f.kod.replace(/[a-z]$/, "") === kodKisa(k)) && VB(f));
+  const FL = (x.konular || []).map(k => fBul(k.kod)), tatil = x.tur === "tatil", f0 = FL.find(Boolean);
+  const KK = (x.konular || []).map((k, i) => FL[i] ? ogrKonuKartiAl(FL[i]) : kitapYokKarti(k.kod, k.ad));
+  const g = kitapGrup({ no: x.no, kucuk: "Hafta", baslik, orta: [`${x.no}. hafta`, haftaAralik(x) + (tatil ? " · tatil" : x.tema ? " · " + x.tema : "")], sag: rozet, rk: f0 ? temaRenk(f0) : "gri",
+    alt: x.not || tatil ? h("p", { class: "not", style: "margin:0" }, (x.not ? x.not + ". " : "") + (tatil ? "Geride kaldığın konu varsa tatil iyi bir fırsat." : "")) : null }, KK);
+  g.classList.add(sinif); return g; }
+function anaPlanBlok(oid) {
+  const U = ogrPlanUyari(oid); if (!U) return null; const { D } = U, w = D.su, out = [];
+  const hf = (U.p && U.p.haftalar) || [];
+  if (D.bitti) return [ogrPlanKarti(oid, false)].filter(Boolean);
+  if (w) { const sn = !D.sonra ? hf.find(x => x.no === w.no + 1) : null;
+    const A = kutuAd(planHaftaGrup(w, D.sonra ? "Gelecek hafta işlenecek konular" : "Bu hafta sınıfında işlenen konular", D.sonra ? "Sıradaki" : "Şimdi", D.sonra ? "hafta-gelecek" : "hafta-bu"), D.sonra ? "gelecek" : "yplan");
+    out.push(sn ? h("div", { class: "an-yan" }, A, kutuAd(planHaftaGrup(sn, "Gelecek hafta işlenecek konular", "Sıradaki", "hafta-gelecek"), "gelecek")) : A); }
+  if (U.geride.length) out.push(kutuAd(h("div", { class: "plan-uyari", style: "margin-top:12px" }, h("b", {}, `⚠ ${U.geride.length} konuda geride kaldın`), h("small", {}, "Bu konular sınıfında işlendi ama sen henüz test çözmedin."),
+    h("div", { class: "plan-konular" }, ...U.geride.slice(0, 4).map(f => h("button", { type: "button", class: "plan-konu geri", on: { click: () => konuDetay(f) } }, h("span", { class: "sayi" }, f.kod), " ", f.ad)))), "yplan"));
+  else out.push(kutuAd(h("p", { class: "plan-iyi" }, "✓ Plana göre geride kaldığın konu yok."), "yplan"));
+  return out; }
 function ogrPlanKarti(oid, tam) {
   const U = ogrPlanUyari(oid); if (!U) return null; const { D } = U, w = D.su;
   const fBul = k => VERI.find(f => (f.kod === kodKisa(k) || f.kod.replace(/[a-z]$/, "") === kodKisa(k)) && VB(f));
