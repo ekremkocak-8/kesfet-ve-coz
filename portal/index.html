@@ -9822,7 +9822,7 @@ const rpIso = t => t.toISOString().slice(0, 10), rpTar = s => { const t = new Da
 async function rpYukle(zorla) {
   if (RP && !zorla) return RP;
   RP_HATA = null; RP_AYAR = { baslangic: null, atlanan: [] };
-  try { RP = await q(sb.from("rehberlik_plan").select("*").order("hafta").range(0, 1999)); } catch (e) { RP = []; RP_HATA = e; return RP; }
+  try { RP = await q(sb.from("rehberlik_plan").select(ROL === "yon" ? "*" : "id,hedef,sinif,kademe,hafta,alan,baslik,video_url,sure_sn,durum").order("hafta").range(0, 1999)); } catch (e) { RP = []; RP_HATA = e; return RP; }
   try { const a = await q(sb.from("rehberlik_ayar").select("*").eq("id", 1).maybeSingle()); if (a) RP_AYAR = { baslangic: a.baslangic, atlanan: a.atlanan || [] }; } catch (e) {}
   if (BEN) Object.entries(depo.al(`pviz_${BEN.id}`, null) || {}).forEach(([a, x]) => { if (!KVIZD[a] || (KVIZD[a].yuzde || 0) < (x.yuzde || 0)) KVIZD[a] = x; if ((x.yuzde || 0) >= 90) KVIZ.add(a); });
   return RP;
@@ -9893,16 +9893,18 @@ async function yonRehProg(ic) {
   const duzenle = (r, alan, hafta) => {
     const yeni = !r, bs = h("input", { value: r ? r.baslik : "", maxlength: "160" }), vu = h("input", { value: r && r.video_url || "", placeholder: "https://youtu.be/…" }), su = h("input", { value: r && r.sure_sn ? snYaz(r.sure_sn) : "", placeholder: "3:30", style: "width:90px" }),
       du = h("select", {}, ...Object.entries(RP_DURUM).map(([k, a]) => h("option", { value: k }, a))), ms = h("p", { class: "not", style: "color:var(--zayif);margin:6px 0 0" });
-    du.value = r ? r.durum : "planlandi"; const d = $("#dlg"), ek = $("#dlgIc"); ek.innerHTML = "";
+    du.value = r ? r.durum : "planlandi"; const K0 = (r && r.kart) || {}, ta = (v, n) => h("textarea", { rows: String(n), style: "width:100%" }, v || ""), kz = ta(K0.kazanim, 2), np = ta((K0.noktalar || []).join("\n"), 5), sh = ta(K0.sahne, 4), gv = ta(K0.gorev, 2), sy = ta(K0.soylenmeyecek, 2), mt = ta(K0.metin, 14); const d = $("#dlg"), ek = $("#dlgIc"); ek.innerHTML = "";
     const kimlik = hedef === "ogrenci" ? { hedef, sinif } : { hedef, kademe };
     const kayit = async e => { const baslik = bs.value.trim(), url = vu.value.trim(); ms.textContent = "";
       if (!baslik) { ms.textContent = "Başlık boş olamaz."; return; } if (url && !ytKimlik(url)) { ms.textContent = "Video bağlantısı geçerli bir YouTube bağlantısı olmalı."; return; }
       if (du.value === "yayinda" && !url) { ms.textContent = "Yayında olması için video bağlantısı gerekir."; return; }
-      e.target.disabled = true; const v = { baslik, video_url: url || null, sure_sn: rpSure(su.value), durum: du.value, guncelleme: new Date().toISOString() };
+      e.target.disabled = true; const kt = { kazanim: kz.value.trim(), noktalar: np.value.split("\n").map(x => x.trim()).filter(Boolean), sahne: sh.value.trim(), gorev: gv.value.trim(), soylenmeyecek: sy.value.trim(), metin: mt.value.trim() }, bos = !kt.kazanim && !kt.noktalar.length && !kt.sahne && !kt.gorev && !kt.soylenmeyecek && !kt.metin;
+      const v = { baslik, video_url: url || null, sure_sn: rpSure(su.value), durum: du.value, kart: bos ? null : kt, guncelleme: new Date().toISOString() };
       try { if (r) await q(sb.from("rehberlik_plan").update(v).eq("id", r.id)); else await q(sb.from("rehberlik_plan").insert({ ...kimlik, hafta, alan, ...v })); await rpYukle(true); d.close(); ciz(); }
       catch (x) { e.target.disabled = false; ms.textContent = hataMetni(x); } };
     ek.append(h("article", { class: "rh-oku" }, h("h2", {}, `${hafta}. hafta · ${RP_ALAN[alan]}`), h("p", { class: "not" }, hedef === "ogrenci" ? duzeyAd(sinif) : RP_KAD[kademe] + " · veli videosu"),
-      h("label", {}, "Başlık", bs), h("label", {}, "Video bağlantısı (YouTube)", vu), h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("label", {}, "Süre (dk:sn)", su), h("label", {}, "Durum", du)), ms,
+      h("label", {}, "Başlık", bs), h("label", {}, "Video bağlantısı (YouTube)", vu), h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("label", {}, "Süre (dk:sn)", su), h("label", {}, "Durum", du)),
+      h("fieldset", { class: "kume" }, h("legend", {}, "Senaryo (yalnız yönetici görür)"), h("label", {}, "Kazanım", kz), h("label", {}, "Konuşma noktaları (her satır bir madde)", np), h("label", {}, "Örnek sahne", sh), h("label", {}, "Mini görev", gv), h("label", {}, "Söylenmeyecekler", sy), h("label", {}, "Okunacak metin", mt), h("button", { class: "btn", type: "button", on: { click: async e => { try { await navigator.clipboard.writeText(mt.value); e.target.textContent = "Kopyalandı ✓"; } catch (x) { mt.select(); } } } }, "Metni kopyala")), ms,
       h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: kayit } }, "Kaydet"),
         r ? h("button", { class: "btn", type: "button", on: { click: async e => { if (!confirm(`"${r.baslik}" silinsin mi?`)) return; e.target.disabled = true; try { await q(sb.from("rehberlik_plan").delete().eq("id", r.id)); await rpYukle(true); d.close(); ciz(); } catch (x) { e.target.disabled = false; ms.textContent = hataMetni(x); } } } }, "Sil") : null,
         h("button", { class: "btn", type: "button", on: { click: () => d.close() } }, "Vazgeç")))); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } };
@@ -9920,7 +9922,7 @@ async function yonRehProg(ic) {
       gv.append(h("tr", { style: simdi ? "background:rgba(30,58,138,.07)" : "" }, h("td", { style: "white-space:nowrap" }, h("b", {}, String(w)), pz ? h("small", { class: "not", style: "display:block" }, rpTar(pz)) : null, simdi ? h("small", { style: "display:block;color:var(--lacivert);font-weight:700" }, "bu hafta") : null),
         ...["E", "M", "K"].map(a => { const r = L.find(x => x.hafta === w && x.alan === a);
           return h("td", { style: "min-width:190px;vertical-align:top" }, h("button", { type: "button", class: "btn", style: "width:100%;text-align:left;white-space:normal;" + (r ? "" : "opacity:.45"), on: { click: () => duzenle(r, a, w) } },
-            r ? [h("span", { "aria-hidden": "true", style: `display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${r.durum === "yayinda" ? "var(--iyi)" : r.durum === "hazirlaniyor" ? "#e0a100" : "var(--cizgi)"}` }), r.baslik, r.sure_sn ? h("small", { class: "not", style: "display:block" }, snYaz(r.sure_sn)) : null] : "+ ekle")); }))); }
+            r ? [h("span", { "aria-hidden": "true", style: `display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${r.durum === "yayinda" ? "var(--iyi)" : r.durum === "hazirlaniyor" ? "#e0a100" : "var(--cizgi)"}` }), r.baslik, r.sure_sn ? h("small", { class: "not", style: "display:block" }, snYaz(r.sure_sn)) : null, r.kart ? h("small", { class: "not", style: "display:block" }, "✎ senaryo var") : null] : "+ ekle")); }))); }
     govde.append(h("section", { class: "kart" }, tb, h("p", { class: "not", style: "margin:8px 0 0" }, "● yeşil: yayında · sarı: hazırlanıyor · gri: planlandı")));
   };
   const ciz = () => { ayarCiz(); tabloCiz(); }; ciz();
