@@ -2714,7 +2714,7 @@ const MENU = {
         ["kaynaklar", "Özel İçerikler", "kaynak", [["kaynak", "Dosyalarım"], ["yazili", "Yazılı ve sorular"], ["evrak", "Evrak şablonları"]], "mor"], ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimler"]], "pembe"], ["profil", "Profilim", "profil", null, "gri"]],
   veli: [["cocuk", "Çocuklarım", "ogr", null, "mavi"]],
   yon: [["genel", "Genel bakış", "analiz", null, "mavi"], ["kullanici", "Kullanıcılar", "ogr", [["ogretmen", "Öğretmenler"], ["ogrenciler", "Tüm öğrenciler"], ["bilgitalebi", "Bilgi talepleri"], ["kvkk", "KVKK talepleri"], ["sinif", "Sınıflar ve öğrenciler"], ["bireysel", "Okul dışı öğrenciler"], ["okullar", "Okullar"]], "mor"],
-        ["duyuru", "Duyurular", "yorum", null, "pembe"], ["icerikler", "İçerik", "kitap", [["icerik", "İçerik inceleme"], ["simulasyon", "Simülasyonlar"], ["sinavtakvim", "Sınav takvimi"], ["kvideo", "Konu videoları"], ["picerik", "Program içerikleri"], ["rehber", "Rehberlik köşesi"], ["yazili", "Yazılı ve PDF'ler"], ["yillik", "Yıllık planlar"], ["bildirim", "Geri bildirimler"]], "yesil"],
+        ["duyuru", "Duyurular", "yorum", null, "pembe"], ["icerikler", "İçerik", "kitap", [["icerik", "İçerik inceleme"], ["simulasyon", "Simülasyonlar"], ["sinavtakvim", "Sınav takvimi"], ["kvideo", "Konu videoları"], ["picerik", "Program içerikleri"], ["rehber", "Rehberlik köşesi"], ["rehprog", "Rehberlik programı"], ["yazili", "Yazılı ve PDF'ler"], ["yillik", "Yıllık planlar"], ["bildirim", "Geri bildirimler"]], "yesil"],
         ["odemeler", "Kredi ve ödeme", "tablo", [["odul", "Hediye ve ödüller"], ["kredi", "Kredi hareketleri"], ["odeme", "Kartla ödemeler"]], "turuncu"],
         ["gelisim", "Güncellemeler", "odev", [["guncellemeler", "Son güncellemeler"], ["yapilacak", "Yapılacaklar"]], "gri"],
         ["ayar", "Ayarlar", "ayar", null, "turkuaz"], ["profil", "Profilim", "profil", null, "gri"]] };
@@ -3938,6 +3938,7 @@ function ogrAnaSayfa(ic, o, bakis) {
     gorevYer.append(k); }
   else if (!bakis) { const bp = bugunPlanKarti(); gorevYer.append(kutuAd(bp, "gorev") || h("section", { class: "kart", "data-kutu": "gorev" }, h("h3", {}, "Bugünün görevleri"), bosEkran("☷", "Programın yok", "Kendine bir program kur; görevlerin her gün burada çıksın.", h("button", { class: "btn ana", type: "button", on: { click: git_("program") } }, "Program kur")))); }
   { const yer = h("div", { class: "plan-ana" }); ic.insertBefore(yer, ic.querySelector(".ana-iki")); yplanYukle().then(() => { const L = yer.isConnected ? anaPlanBlok(oid) : null; if (L && L.length) yer.append(...L); else yer.remove(); }).catch(() => {}); }
+  if (ROL === "ogr" && !bakis) { const yer2 = h("div", { class: "plan-ana" }); ic.insertBefore(yer2, ic.querySelector(".ana-iki")); const yz = () => { yer2.innerHTML = ""; const k = rpAnaKart(yz); if (k) yer2.append(k); }; rpYukle().then(() => { if (yer2.isConnected) yz(); }).catch(() => {}); }
   // bu hafta
   const A = aktivite(oid), deg = hg.map(g => (A[g] ? A[g].test + A[g].etk : 0)), en = Math.max(1, ...deg);
   const top = hg.reduce((a, g) => ({ test: a.test + (A[g] ? A[g].test : 0), etk: a.etk + (A[g] ? A[g].etk : 0) }), { test: 0, etk: 0 });
@@ -9580,6 +9581,7 @@ function rhAc(r, sonra) {
 }
 async function rehberSayfa(ic) {
   ic.append(bas("Rehberlik", "Çalışma yöntemleri, sınav hazırlığı ve doğru düşünmenin yolları: kısa okumalar ve videolar."));
+  if (ROL === "ogr" && BEN) { const rpYer = h("div"); ic.append(rpYer); const rpCiz = () => { rpYer.innerHTML = ""; rpYer.append(...rpOgrBolumleri(rpCiz)); }; try { await rpYukle(); rpCiz(); } catch (e) {} }
   await rhYukle();
   if (RH_HATA) { ic.append(h("section", { class: "kart" }, rhKurulmamis(RH_HATA) ? bosEkran("⚙", "Rehberlik köşesi henüz kurulmadı", "Supabase'de 47_icerik.sql çalıştırılmalı.") : h("p", { class: "ekran-yok" }, hataMetni(RH_HATA)))); return; }
   // öğrenci yalnız kendi sınıf düzeyinin rehberlerini görür; öğretmen seçili sınıfının düzeyini
@@ -9810,6 +9812,120 @@ async function ogtEvrakSayfa(ic) {
   ciz();
 }
 OGRS.rehber = ic => rehberSayfa(ic); OGTS.rehber = ic => rehberSayfa(ic); YONS.rehber = ic => yonRehber(ic); OGTS.evrak = ic => ogtEvrakSayfa(ic);
+// ---------- Rehberlik programı: 1-12. sınıf haftalık video planı (yönetici planlar, öğrenci yayındakini izler) ----------
+let RP = null, RP_AYAR = null, RP_HATA = null;
+const RP_ALAN = { E: "Eğitsel", M: "Mesleki", K: "Kişisel-sosyal" }, RP_DURUM = { planlandi: "Planlandı", hazirlaniyor: "Hazırlanıyor", yayinda: "Yayında" };
+const RP_AY = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+const rpKademe = s => +s <= 4 ? "ilkokul" : +s <= 8 ? "ortaokul" : "lise", RP_KAD = { ilkokul: "İlkokul (1-4)", ortaokul: "Ortaokul (5-8)", lise: "Lise (9-12)" };
+const rpPzt = s => { const [y, m, d] = String(s).split("-").map(Number), t = new Date(Date.UTC(y, m - 1, d)); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); return t; };
+const rpIso = t => t.toISOString().slice(0, 10), rpTar = s => { const t = new Date(s + "T00:00:00Z"); return `${t.getUTCDate()} ${RP_AY[t.getUTCMonth()]}`; };
+async function rpYukle(zorla) {
+  if (RP && !zorla) return RP;
+  RP_HATA = null; RP_AYAR = { baslangic: null, atlanan: [] };
+  try { RP = await q(sb.from("rehberlik_plan").select("*").order("hafta").range(0, 1999)); } catch (e) { RP = []; RP_HATA = e; return RP; }
+  try { const a = await q(sb.from("rehberlik_ayar").select("*").eq("id", 1).maybeSingle()); if (a) RP_AYAR = { baslangic: a.baslangic, atlanan: a.atlanan || [] }; } catch (e) {}
+  if (BEN) Object.entries(depo.al(`pviz_${BEN.id}`, null) || {}).forEach(([a, x]) => { if (!KVIZD[a] || (KVIZD[a].yuzde || 0) < (x.yuzde || 0)) KVIZD[a] = x; if ((x.yuzde || 0) >= 90) KVIZ.add(a); });
+  return RP;
+}
+// bugünün rehberlik haftası: n = tatil haftaları sayılmadan geçen hafta sayısı (tatilde bir önceki hafta kalır); baslangic yoksa n = null
+function rpHafta(bugunIso) {
+  const A = RP_AYAR; if (!A || !A.baslangic) return { n: null, tatil: false };
+  const bas0 = rpPzt(A.baslangic), pzt = rpPzt(bugunIso || bugun()), at = new Set((A.atlanan || []).map(s => rpIso(rpPzt(s))));
+  const fark = Math.round((pzt - bas0) / 604800000); if (fark < 0) return { n: 0, tatil: false, once: true };
+  let n = 0; for (let i = 0; i <= fark; i++) { const t = new Date(bas0); t.setUTCDate(t.getUTCDate() + 7 * i); if (!at.has(rpIso(t))) n++; }
+  return { n: Math.min(36, n), tatil: at.has(rpIso(pzt)), bitti: n > 36 };
+}
+// hafta numarasının başladığı pazartesi (tatil haftaları atlanarak)
+function rpHaftaPzt(no) {
+  const A = RP_AYAR; if (!A || !A.baslangic) return null; const at = new Set((A.atlanan || []).map(s => rpIso(rpPzt(s)))), t = rpPzt(A.baslangic); let n = 0;
+  for (let i = 0; i < 120; i++) { if (!at.has(rpIso(t))) { n++; if (n === no) return rpIso(t); } t.setUTCDate(t.getUTCDate() + 7); } return null;
+}
+const rpSure = t => { const m = String(t || "").trim().match(/^(\d+):(\d{1,2})$/); return m ? +m[1] * 60 + +m[2] : /^\d+$/.test(String(t).trim()) ? +t : null; };
+const rpVideo = r => ({ id: "rp-" + r.id, baslik: r.baslik, url: r.video_url, prog: true, sure_sn: r.sure_sn });
+function rpOynat(r, sonra) {
+  const d = $("#dlg"), ic = $("#dlgIc"); ic.innerHTML = "";
+  const kap = h("div"); ic.append(h("article", { class: "rh-oku" }, h("span", { class: "etiket e-mavi" }, RP_ALAN[r.alan]), h("h2", {}, r.baslik), kap, h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => d.close() } }, "Kapat"))));
+  videoOynatici(rpVideo(r), kap);
+  d.addEventListener("close", () => { ic.innerHTML = ""; if (sonra) sonra(); }, { once: true }); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+}
+// öğrencinin görebileceği, yayındaki videolar (hedef: "ogrenci" ya da "veli"); tarih gelmemiş haftalar çıkmaz
+function rpGorunen(hedef) {
+  if (!RP || !BEN) return []; const sv = +ogrDuzey(BEN) || 0, hf = rpHafta(), kad = rpKademe(sv);
+  return RP.filter(r => r.durum === "yayinda" && r.video_url && (hedef === "veli" ? r.hedef === "veli" && r.kademe === kad : r.hedef === "ogrenci" && r.sinif === sv) && (hf.n == null || r.hafta <= hf.n))
+    .sort((a, b) => b.hafta - a.hafta || "EMK".indexOf(a.alan) - "EMK".indexOf(b.alan));
+}
+function rpKart(r, sonra) {
+  const iz = KVIZ.has("rp-" + r.id), y = (KVIZD["rp-" + r.id] || {}).yuzde || 0;
+  return h("button", { type: "button", class: "tn-kart" + (iz ? " izlendi" : ""), on: { click: () => rpOynat(r, sonra) } },
+    h("span", { class: "tn-no" }, iz ? "✓" : String(r.hafta)), h("b", {}, r.baslik),
+    h("small", {}, [RP_ALAN[r.alan], r.sure_sn ? snYaz(r.sure_sn) : "", iz ? "izlendi" : y >= 3 ? `%${Math.round(y)} izlendi` : ""].filter(Boolean).join(" · ")), y >= 3 && !iz ? h("div", { class: "cub" }, h("i", { style: `width:${y}%` })) : null);
+}
+// ana sayfa: bu haftanın videoları (yoksa hiçbir şey çizmez)
+function rpAnaKart(yenile) {
+  const hf = rpHafta(); if (!hf.n || hf.tatil) return null;
+  const L = rpGorunen("ogrenci").filter(r => r.hafta === hf.n); if (!L.length) return null;
+  return h("section", { class: "kart", "data-kutu": "rehberlik" }, h("h3", {}, L.length > 1 ? "Bu haftanın rehberlik videoları" : "Bu haftanın rehberlik videosu"),
+    h("div", { class: "tn-liste" }, ...L.map(r => rpKart(r, yenile))), h("p", { class: "not", style: "margin:8px 0 0" }, `${hf.n}. hafta · Tüm videolar Derslerim → Rehberlik sayfasında.`));
+}
+// Rehberlik sayfasının üstü: haftalık videolar + aileler için
+function rpOgrBolumleri(yenile) {
+  const B = [], O = rpGorunen("ogrenci"), V = rpGorunen("veli"), hf = rpHafta();
+  const bol = (bs, alt, L) => h("section", { class: "kart" }, h("h3", {}, bs), h("p", { class: "not", style: "margin:0 0 10px" }, alt), h("div", { class: "tn-liste" }, ...L.map(r => rpKart(r, yenile))));
+  if (O.length) B.push(bol("Haftalık rehberlik videoları", `${O.filter(r => KVIZ.has("rp-" + r.id)).length} / ${O.length} video izlendi${hf.n ? " · şu an " + hf.n + ". hafta" : ""}. Yeni videolar her hafta eklenir.`, O));
+  if (V.length) B.push(bol("Aileler için", "Velilere yönelik kısa videolar: çocuğunuzun bu dönemini birlikte nasıl geçirebileceğinizi anlatır.", V));
+  return B;
+}
+// yönetici ekranı
+async function yonRehProg(ic) {
+  ic.append(bas("Rehberlik programı", "1-12. sınıf için 36 haftalık video planı. Bir kutuya tıklayıp video bağlantısını girin; durumu “Yayında” yapınca öğrenci, haftası geldiğinde görür. Bu ekranı yalnız yönetici görür."));
+  await rpYukle(true);
+  if (RP_HATA) { ic.append(h("section", { class: "kart" }, /rehberlik_plan|42P01|PGRST205|does not exist/i.test(String(RP_HATA.message || RP_HATA)) ? bosEkran("⚙", "Rehberlik programı henüz kurulmadı", "Supabase'de önce 104_rehberlik_programi.sql, sonra 105_rehberlik_plan_veri.sql çalıştırılmalı.") : h("p", { class: "ekran-yok" }, hataMetni(RP_HATA)))); return; }
+  const ayarYer = h("section", { class: "kart" }), govde = h("div"); ic.append(ayarYer, govde);
+  let hedef = "ogrenci", sinif = 1, kademe = "ilkokul";
+  const ayarKaydet = async (yeni, e) => { if (e) e.disabled = true; try { await q(sb.from("rehberlik_ayar").upsert({ id: 1, baslangic: yeni.baslangic || null, atlanan: yeni.atlanan || [] })); RP_AYAR = { baslangic: yeni.baslangic || null, atlanan: yeni.atlanan || [] }; } catch (x) { bilgi(`<p>${kac(/rehberlik_ayar/.test(String(x.message || x)) ? "Önce 104_rehberlik_programi.sql çalıştırılmalı." : hataMetni(x))}</p>`); } ciz(); };
+  const ayarCiz = () => { ayarYer.innerHTML = ""; const hf = rpHafta(), A = RP_AYAR;
+    const bt = h("input", { type: "date", value: A.baslangic || "" }), tt = h("input", { type: "date" });
+    ayarYer.append(h("h3", {}, "Takvim"), h("p", { class: "not", style: "margin:0 0 10px" }, !A.baslangic ? "Başlangıç tarihi girilmedi: yayındaki videolar, öğrencinin Rehberlik sayfasında haftaya bakılmadan hepsi görünür; ana sayfada “bu hafta” kartı çıkmaz." : hf.once ? `Program ${rpTar(rpIso(rpPzt(A.baslangic)))} haftasında başlıyor.` : hf.bitti ? "36 hafta tamamlandı." : hf.tatil ? `Bu hafta tatil: program ${hf.n}. haftada bekliyor.` : `Şu an ${hf.n}. hafta.`),
+      h("div", { style: "display:flex;flex-wrap:wrap;gap:10px;align-items:end" }, h("label", {}, "Programın başladığı hafta (o haftanın herhangi bir günü)", bt), h("button", { class: "btn ana", type: "button", on: { click: e => ayarKaydet({ ...A, baslangic: bt.value }, e.target) } }, "Kaydet")),
+      h("div", { style: "margin-top:12px" }, h("b", {}, "Tatil haftaları"), h("span", { class: "not" }, " (bu haftalar sayılmaz; hafta numarası bir sonraki haftaya kayar)")),
+      h("div", { style: "display:flex;flex-wrap:wrap;gap:8px;margin:8px 0" }, ...(A.atlanan || []).slice().sort().map(s => h("span", { class: "etiket e-zayif", style: "display:inline-flex;gap:6px;align-items:center" }, `${rpTar(rpIso(rpPzt(s)))} haftası`, h("button", { type: "button", "aria-label": "Kaldır", style: "background:none;border:0;cursor:pointer;font:inherit", on: { click: e => ayarKaydet({ ...A, atlanan: A.atlanan.filter(x => x !== s) }, e.target) } }, "×"))), !(A.atlanan || []).length ? h("span", { class: "not" }, "Henüz eklenmedi.") : null),
+      h("div", { style: "display:flex;flex-wrap:wrap;gap:10px;align-items:end" }, h("label", {}, "Tatil haftası ekle", tt), h("button", { class: "btn", type: "button", on: { click: e => { if (!tt.value) return; const p = rpIso(rpPzt(tt.value)); if (!(A.atlanan || []).includes(p)) ayarKaydet({ ...A, atlanan: [...(A.atlanan || []), p] }, e.target); } } }, "Ekle"))); };
+  const duzenle = (r, alan, hafta) => {
+    const yeni = !r, bs = h("input", { value: r ? r.baslik : "", maxlength: "160" }), vu = h("input", { value: r && r.video_url || "", placeholder: "https://youtu.be/…" }), su = h("input", { value: r && r.sure_sn ? snYaz(r.sure_sn) : "", placeholder: "3:30", style: "width:90px" }),
+      du = h("select", {}, ...Object.entries(RP_DURUM).map(([k, a]) => h("option", { value: k }, a))), ms = h("p", { class: "not", style: "color:var(--zayif);margin:6px 0 0" });
+    du.value = r ? r.durum : "planlandi"; const d = $("#dlg"), ek = $("#dlgIc"); ek.innerHTML = "";
+    const kimlik = hedef === "ogrenci" ? { hedef, sinif } : { hedef, kademe };
+    const kayit = async e => { const baslik = bs.value.trim(), url = vu.value.trim(); ms.textContent = "";
+      if (!baslik) { ms.textContent = "Başlık boş olamaz."; return; } if (url && !ytKimlik(url)) { ms.textContent = "Video bağlantısı geçerli bir YouTube bağlantısı olmalı."; return; }
+      if (du.value === "yayinda" && !url) { ms.textContent = "Yayında olması için video bağlantısı gerekir."; return; }
+      e.target.disabled = true; const v = { baslik, video_url: url || null, sure_sn: rpSure(su.value), durum: du.value, guncelleme: new Date().toISOString() };
+      try { if (r) await q(sb.from("rehberlik_plan").update(v).eq("id", r.id)); else await q(sb.from("rehberlik_plan").insert({ ...kimlik, hafta, alan, ...v })); await rpYukle(true); d.close(); ciz(); }
+      catch (x) { e.target.disabled = false; ms.textContent = hataMetni(x); } };
+    ek.append(h("article", { class: "rh-oku" }, h("h2", {}, `${hafta}. hafta · ${RP_ALAN[alan]}`), h("p", { class: "not" }, hedef === "ogrenci" ? duzeyAd(sinif) : RP_KAD[kademe] + " · veli videosu"),
+      h("label", {}, "Başlık", bs), h("label", {}, "Video bağlantısı (YouTube)", vu), h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("label", {}, "Süre (dk:sn)", su), h("label", {}, "Durum", du)), ms,
+      h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: kayit } }, "Kaydet"),
+        r ? h("button", { class: "btn", type: "button", on: { click: async e => { if (!confirm(`"${r.baslik}" silinsin mi?`)) return; e.target.disabled = true; try { await q(sb.from("rehberlik_plan").delete().eq("id", r.id)); await rpYukle(true); d.close(); ciz(); } catch (x) { e.target.disabled = false; ms.textContent = hataMetni(x); } } } }, "Sil") : null,
+        h("button", { class: "btn", type: "button", on: { click: () => d.close() } }, "Vazgeç")))); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } };
+  const tabloCiz = () => { govde.innerHTML = "";
+    const sec = h("div", { style: "display:flex;flex-wrap:wrap;gap:10px;align-items:end" },
+      h("div", { class: "ok-alt", style: "margin:0" }, ...[["ogrenci", "Öğrenci videoları"], ["veli", "Veli videoları"]].map(([k, a]) => h("button", { type: "button", class: "btn" + (hedef === k ? " ana" : ""), on: { click: () => { hedef = k; tabloCiz(); } } }, a))));
+    if (hedef === "ogrenci") { const s = h("select", {}, ...DUZEY.filter(v => v <= 12).map(v => h("option", { value: v }, duzeyAd(v)))); s.value = sinif; s.addEventListener("change", () => { sinif = +s.value; tabloCiz(); }); sec.append(h("label", {}, "Sınıf", s)); }
+    else { const s = h("select", {}, ...Object.entries(RP_KAD).map(([k, a]) => h("option", { value: k }, a))); s.value = kademe; s.addEventListener("change", () => { kademe = s.value; tabloCiz(); }); sec.append(h("label", {}, "Kademe", s)); }
+    const L = RP.filter(r => r.hedef === hedef && (hedef === "ogrenci" ? r.sinif === sinif : r.kademe === kademe)), say = d => L.filter(r => r.durum === d).length, hf = rpHafta();
+    govde.append(h("section", { class: "kart" }, sec, h("p", { class: "not", style: "margin:10px 0 0" }, `${L.length} başlık · ${say("yayinda")} yayında · ${say("hazirlaniyor")} hazırlanıyor · ${say("planlandi")} planlandı`)));
+    const tb = h("div", { style: "overflow-x:auto" }), t = h("table", { class: "isi yon-tablo" }); tb.append(t);
+    t.append(h("thead", {}, h("tr", {}, h("th", {}, "Hafta"), ...["E", "M", "K"].map(a => h("th", {}, RP_ALAN[a])))));
+    const gv = h("tbody"); t.append(gv);
+    for (let w = 1; w <= 36; w++) { const pz = rpHaftaPzt(w), simdi = hf.n === w && !hf.tatil;
+      gv.append(h("tr", { style: simdi ? "background:rgba(30,58,138,.07)" : "" }, h("td", { style: "white-space:nowrap" }, h("b", {}, String(w)), pz ? h("small", { class: "not", style: "display:block" }, rpTar(pz)) : null, simdi ? h("small", { style: "display:block;color:var(--lacivert);font-weight:700" }, "bu hafta") : null),
+        ...["E", "M", "K"].map(a => { const r = L.find(x => x.hafta === w && x.alan === a);
+          return h("td", { style: "min-width:190px;vertical-align:top" }, h("button", { type: "button", class: "btn", style: "width:100%;text-align:left;white-space:normal;" + (r ? "" : "opacity:.45"), on: { click: () => duzenle(r, a, w) } },
+            r ? [h("span", { "aria-hidden": "true", style: `display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:${r.durum === "yayinda" ? "var(--iyi)" : r.durum === "hazirlaniyor" ? "#e0a100" : "var(--cizgi)"}` }), r.baslik, r.sure_sn ? h("small", { class: "not", style: "display:block" }, snYaz(r.sure_sn)) : null] : "+ ekle")); }))); }
+    govde.append(h("section", { class: "kart" }, tb, h("p", { class: "not", style: "margin:8px 0 0" }, "● yeşil: yayında · sarı: hazırlanıyor · gri: planlandı")));
+  };
+  const ciz = () => { ayarCiz(); tabloCiz(); }; ciz();
+}
+YONS.rehprog = ic => yonRehProg(ic);
 
 OGRS.yol = ic => konuYoluSayfa(ic); OGRS.pyol = ic => programYoluSayfa(ic); OGRS.terim = ic => terimSayfa(ic); OGTS.ana = ic => ogtAnaSayfa(ic); OGTS.sinav = ic => ogtSinavSayfa(ic); OGTS.coklu = ic => { depo.yaz("odev_sekme", "coklu"); return OGTS.odev(ic); }; OGTS.bakis = ic => ogtBakis(ic);
 OGRS.havuz = ic => havuzSayfa(ic); OGRS.karne = ogrAnaliz; OGRS.program = ogrProgram; OGTS.program = ogtProgram; OGTS.ogrenci = ogtOgrenciler; OGRS.ogretmen = ogrOgretmenlerim;
@@ -10576,6 +10692,7 @@ YONS.ogrenciler = ic => yonOgrenciler(ic);
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 85, tarih: "2026-12-01", baslik: "Rehberlik programı: haftalık videolar", maddeler: ["Yönetici için yeni Rehberlik programı ekranı: 1-12. sınıfın 36 haftalık planı (Eğitsel, Mesleki, Kişisel-sosyal) tek tabloda; her kutuya video bağlantısı girilip durumu Planlandı, Hazırlanıyor ya da Yayında seçiliyor. Veli videoları için ayrı bölüm var.", "Programın başladığı hafta ve tatil haftaları girilince portal hafta numarasını kendisi hesaplıyor; tatil haftasında numara ilerlemiyor.", "Öğrenci yalnız kendi sınıfının, yayındaki ve haftası gelmiş videolarını görür: ana sayfada “Bu haftanın rehberlik videosu”, Derslerim → Rehberlik sayfasında tüm geçmiş videolar ve “Aileler için” bölümü. Planın kendisini yalnız yönetici görür."], kurulum: "Supabase SQL düzenleyicisinde sırayla 104_rehberlik_programi.sql ve 105_rehberlik_plan_veri.sql çalıştırılır; sonra Rehberlik programı ekranında başlangıç tarihi girilir." },
   { no: 84, tarih: "2026-11-24", baslik: "Kaydedilemeyen etkinlik kaybolmuyor", maddeler: ["Etkinlik bitince kayıt sunucuya gönderilemezse (internet ya da oturum sorunu) portal iki kez daha deniyor. Yine olmazsa etkinlik öğrencinin cihazında saklanıyor, ekranın altında \"Etkinliğin kaydedilemedi\" uyarısı ve \"Şimdi yeniden dene\" düğmesi çıkıyor.", "Saklanan etkinlikler öğrenci yeniden giriş yapınca, internet gelince ya da bir sonraki başarılı kayıtta kendiliğinden gönderiliyor. Oturum kapanmışsa öğrenci giriş ekranına yönlendiriliyor."] },
   { no: 77, tarih: "2026-11-12", baslik: "Program testlerinde soru soru gösterim altyapısı", maddeler: ["Bir program testinin sorularının her biri ortaokuldaki gibi tek tek kesilip paketlendiyse (soru/<kimlik>.js), test artık ortaokuldaki testlerle birebir aynı şekilde açılıyor: soru soru, sağda tam optik form, numaralarla gezinme.", "Böyle bir paket henüz yoksa (bugün çoğu program testinde durum bu) otomatik olarak kitapçığın sayfa sayfa gösterildiği görünüme düşülüyor; öğrenci için fark görünmez, içerik hazır oldukça kendiliğinden soru soru gösterime geçer."] },
   { no: 79, tarih: "2026-11-22", baslik: "Pekiştirme etkinlikleri geniş ekranda büyüdü", maddeler: ["Geniş ekranda pekiştirme etkinliğinin yönergesi ve görseli solda, etkinliğin kendisi sağda duruyor. Böylece etkinlik ekrana sığarken yazılar ve kartlar belirgin biçimde büyük görünüyor; telefonda düzen değişmedi."] },
