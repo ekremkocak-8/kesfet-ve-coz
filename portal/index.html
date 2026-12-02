@@ -947,6 +947,7 @@ button.an-satir:hover{background:var(--kagit);border-color:color-mix(in srgb,var
 @media (prefers-reduced-motion:reduce){.yp-bu-grup{animation:none;box-shadow:0 0 0 5px rgba(245,158,11,.3)}}
 .fas2-bkart{opacity:.8}.fas2-bkart .fas2-d{background:#aab6c2;cursor:default}.fas2-bkart .fas2-halka b{color:#8794a3}
 .tn-liste{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.rp-yeni{position:absolute;top:-8px;right:-6px;background:#d62839;color:#fff;font:800 10px/1 "Nunito Sans","Segoe UI",sans-serif;letter-spacing:.06em;padding:5px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.25);transform:rotate(4deg);pointer-events:none}
 .tn-kart{border:1.5px solid var(--cizgi);border-radius:14px;background:var(--kagit);padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:inherit;cursor:pointer;position:relative}
 .tn-kart:hover{border-color:var(--lacivert)}.tn-kart[aria-current=true]{border-color:var(--lacivert);box-shadow:0 0 0 3px rgba(30,58,138,.12)}
 .tn-no{width:34px;height:34px;border-radius:50%;background:var(--lacivert2);color:var(--lacivert);font:800 15px var(--f-govde);display:grid;place-items:center}
@@ -9854,10 +9855,12 @@ function rpGorunen(hedef) {
   return RP.filter(r => r.durum === "yayinda" && r.video_url && (hedef === "veli" ? r.hedef === "veli" && r.kademe === kad : r.hedef === "ogrenci" && r.sinif === sv) && (hf.n == null || r.hafta <= hf.n))
     .sort((a, b) => b.hafta - a.hafta || "EMK".indexOf(a.alan) - "EMK".indexOf(b.alan));
 }
+// haftası yeni başlamış video: hafta başından (pazartesi) itibaren 2 gün "YENİ" rozeti
+function rpYeni(r) { const pz = rpHaftaPzt(r.hafta); if (!pz) return false; const [y, m, d] = bugun().split("-").map(Number), fark = Math.round((Date.UTC(y, m - 1, d) - new Date(pz + "T00:00:00Z")) / 864e5); return fark >= 0 && fark < 2; }
 function rpKart(r, sonra) {
-  const iz = KVIZ.has("rp-" + r.id), y = (KVIZD["rp-" + r.id] || {}).yuzde || 0;
+  const iz = KVIZ.has("rp-" + r.id), y = (KVIZD["rp-" + r.id] || {}).yuzde || 0, yeni = rpYeni(r) && !iz;
   return h("button", { type: "button", class: "tn-kart" + (iz ? " izlendi" : ""), on: { click: () => rpOynat(r, sonra) } },
-    h("span", { class: "tn-no" }, iz ? "✓" : String(r.hafta)), h("b", {}, r.baslik),
+    yeni ? h("span", { class: "rp-yeni", "aria-label": "Yeni video" }, "YENİ") : null, h("span", { class: "tn-no" }, iz ? "✓" : String(r.hafta)), h("b", {}, r.baslik),
     h("small", {}, [RP_ALAN[r.alan], r.sure_sn ? snYaz(r.sure_sn) : "", iz ? "izlendi" : y >= 3 ? `%${Math.round(y)} izlendi` : ""].filter(Boolean).join(" · ")), y >= 3 && !iz ? h("div", { class: "cub" }, h("i", { style: `width:${y}%` })) : null);
 }
 // ana sayfa: bu haftanın videoları (yoksa hiçbir şey çizmez)
@@ -10722,6 +10725,7 @@ YONS.ogrenciler = ic => yonOgrenciler(ic);
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 87, tarih: "2026-12-02", baslik: "Rehberlik: YENİ rozeti", maddeler: ["Haftası yeni başlayan rehberlik videosunun kartının sağ üst köşesinde, haftanın ilk 2 günü (pazartesi-salı) kırmızı “YENİ” rozeti görünür. Öğrenci videoyu izleyince rozet kalkar."] },
   { no: 86, tarih: "2026-12-02", baslik: "Rehberlik: PDF çıktısı", maddeler: ["Yönetici için Rehberlik programı ekranına “PDF çıktısı” kutusu eklendi: tüm sınıflar ya da tek bir sınıf / veli kademesi seçilip video başlıklarının listesi veya senaryoların tamamı (kazanım, konuşma noktaları, sahne, görev, okunacak metin) PDF olarak alınabilir.", "Tek bir başlığın senaryosu, o kutu açılınca “Bu senaryoyu PDF yap” düğmesiyle alınır. Çıktıda her metnin kelime sayısı ve yaklaşık süresi görünür."] },
   { no: 85, tarih: "2026-12-01", baslik: "Rehberlik programı: haftalık videolar", maddeler: ["Yönetici için yeni Rehberlik programı ekranı: 1-12. sınıfın 36 haftalık planı (Eğitsel, Mesleki, Kişisel-sosyal) tek tabloda; her kutuya video bağlantısı girilip durumu Planlandı, Hazırlanıyor ya da Yayında seçiliyor. Veli videoları için ayrı bölüm var.", "Programın başladığı hafta ve tatil haftaları girilince portal hafta numarasını kendisi hesaplıyor; tatil haftasında numara ilerlemiyor.", "Öğrenci yalnız kendi sınıfının, yayındaki ve haftası gelmiş videolarını görür: ana sayfada “Bu haftanın rehberlik videosu”, Derslerim → Rehberlik sayfasında tüm geçmiş videolar ve “Aileler için” bölümü. Planın kendisini yalnız yönetici görür."], kurulum: "Supabase SQL düzenleyicisinde sırayla 104_rehberlik_programi.sql ve 105_rehberlik_plan_veri.sql çalıştırılır; sonra Rehberlik programı ekranında başlangıç tarihi girilir." },
   { no: 84, tarih: "2026-11-24", baslik: "Kaydedilemeyen etkinlik kaybolmuyor", maddeler: ["Etkinlik bitince kayıt sunucuya gönderilemezse (internet ya da oturum sorunu) portal iki kez daha deniyor. Yine olmazsa etkinlik öğrencinin cihazında saklanıyor, ekranın altında \"Etkinliğin kaydedilemedi\" uyarısı ve \"Şimdi yeniden dene\" düğmesi çıkıyor.", "Saklanan etkinlikler öğrenci yeniden giriş yapınca, internet gelince ya da bir sonraki başarılı kayıtta kendiliğinden gönderiliyor. Oturum kapanmışsa öğrenci giriş ekranına yönlendiriliyor."] },
