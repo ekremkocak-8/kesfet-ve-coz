@@ -11576,7 +11576,7 @@ async function yonVideoStudyo(ic) {
         try { await bunnyIste(`/videos/${bid}`, { method: "POST", json: { title: baslik, metaTags: meta, ...(ch ? { chapters: ch } : {}) } }); } catch (e) { await bunnyIste(`/videos/${bid}`, { method: "POST", json: { title: baslik } }); }
         r.adim.bilgi = true; }
       let kapakSonuc = "";
-      if (r.kapak && !r.adim.kapak) { r.yaz("Kapak hazırlanıyor…"); try { const blob = await kapakKucult(r.kapak), yol = `video_kapak/${bid}.jpg`;
+      if (r.kapak && !r.adim.kapak) { r.yaz("Kapak hazırlanıyor…"); try { const blob = await kapakKucult(r.kapak), yol = `ek/video_kapak_${bid}.jpg`;   // kaynak kovasında yönetici/öğretmen yalnız ogretmen/, ogrenci/, ek/ altına yazabilir (14_canli_dosyalar.sql)
           const yk = await sb.storage.from(DEPO).upload(yol, blob, { upsert: true, contentType: "image/jpeg" }); if (yk.error) throw yk.error;
           const im = await sb.storage.from(DEPO).createSignedUrl(yol, 900); if (im.error) throw im.error;
           await bunnyIste(`/videos/${bid}/thumbnail?thumbnailUrl=${encodeURIComponent(im.data.signedUrl)}`, { method: "POST" }); r.adim.kapak = true; }
