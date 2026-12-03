@@ -7594,6 +7594,7 @@ async sinif(ic) {
         h("span", { class: "og-say" }, h("b", { class: "sayi" }, String(ogr)), " öğrenci"), h("span", { class: "og-ok", "aria-hidden": "true" }, "›")));
       liste.append(det); det.append(h("div", { class: "og-ic" }, h("small", { class: "not" }, kodlar),
         yonTablo(["Sınıf", "Öğretmen", "Katılan öğretmenler", "Öğrenci", "Test", "Ortalama", "Son test", ""], L.map(s => { const son = h("td", {});
+          if (!eski) son.append(h("button", { class: "btn ana", type: "button", style: "margin-right:6px", on: { click: e => { e.stopPropagation(); ac(s); } } }, "Öğrenciler · ekle / sil"));
           if (!s.okul_id && !eski) son.append(h("button", { class: "btn", type: "button", on: { click: e => { e.stopPropagation(); bagla(s, son); } } }, "Okula bağla"));
           return h("tr", { class: "tikla", tabindex: 0, on: { click: () => ac(s), keydown: e => e.key === "Enter" && e.target === e.currentTarget && ac(s) } },
             h("td", {}, h("b", {}, s.ad), h("small", { class: "not" }, ` · ${duzeyAd(s.seviye)}`)), h("td", {}, eski ? (s.ogretmen || "–") : ogtSec(s)), h("td", {}, s.katilanlar || "–"),
@@ -7601,7 +7602,7 @@ async sinif(ic) {
             h("td", {}, s.ortalama != null ? h("span", { class: "etiket e-" + renk(s.ortalama) + " sayi" }, `%${s.ortalama}`) : "–"), h("td", {}, s.son_sonuc ? gun(s.son_sonuc) : "–"), son); })))); }); };
   fil.onchange = fdur.onchange = ara.oninput = ciz;
   ic.append(h("div", { class: "kredi-kutular" }, kutu("Okul", new Set(S.map(s => s.okul_id || s.okul).filter(Boolean)).size), kutu("Sınıf", S.length), kutu("Öğretmeni atanmamış", S.filter(s => !s.ogretmen_id).length), kutu("Öğrenci", S.reduce((a, s) => a + +(s.ogrenci || 0), 0))),
-    h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0" }, fil, fdur, ara)), liste, ayr); ciz();
+    h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0" }, fil, fdur, ara), h("p", { class: "not", style: "margin:10px 0 0" }, "Öğrenci eklemek, silmek ya da şifre yenilemek için: okulun satırını açın, sınıfın yanındaki “Öğrenciler · ekle / sil” düğmesine basın. Öğrenci listesi ve “Öğrenci ekle” kutusu bu sayfanın en altında açılır.")), liste, ayr); ciz();
 },
 async ayar(ic) {
   ic.append(bas("Ayarlar", "Öğretmen davet kodu, branş listesi ve özel içerik deposu."));
@@ -8808,6 +8809,45 @@ function satirMenu(baslik, L) {
 }
 // bilgiler penceresi (öğretmen, yönetici, veli)
 let OGT_LISTE = null;
+// yönetici: tek kartta sınıf, numara, şifre ve olimpiyat (21.11 olimpiyat + 02.12 giriş/sınıf bölümü)
+async function yonSinifSecenekleri() {
+  let S; try { S = (await q(sb.rpc("yon_siniflar"))) || []; } catch (e) { try { if (!OZET) await yonOzetAl(); S = OZET.siniflar || []; } catch (x) { S = []; } }
+  return S.slice().sort((a, b) => String(a.okul || "").localeCompare(String(b.okul || ""), "tr") || (+a.seviye || 0) - (+b.seviye || 0) || String(a.ad).localeCompare(String(b.ad), "tr", { numeric: true }));
+}
+const yonSinifAd = s => [s.okul, s.ad, s.seviye ? duzeyAd(s.seviye) : null].filter(Boolean).join(" · ");
+async function yonGirisBolumu(o) {
+  const kap = h("div", { class: "kart" }, h("h3", {}, "Sınıf ve giriş bilgileri"), h("p", { class: "not" }, "Yükleniyor…"));
+  try { const S = await yonSinifSecenekleri(); kap.innerHTML = ""; kap.append(h("h3", {}, "Sınıf ve giriş bilgileri"));
+    const sinS = h("select", { "aria-label": "Sınıf" }, h("option", { value: "" }, o.sinif_id ? "— sınıfı koru —" : "— sınıfsız (okul dışı) —"), ...S.map(x => h("option", { value: x.id }, yonSinifAd(x))));
+    sinS.value = o.sinif_id && S.some(x => x.id === o.sinif_id) ? o.sinif_id : "";
+    const pin = h("input", { value: o.pin || "", inputmode: "numeric", maxlength: "6", placeholder: "6 rakam", style: "width:110px", "aria-label": "Şifre" }); pin.oninput = () => { pin.value = pin.value.replace(/\D/g, ""); };
+    const d1 = h("p", { class: "not", role: "status", style: "margin:6px 0 0" }), d2 = h("p", { class: "not", role: "status", style: "margin:6px 0 0" });
+    const sinKay = h("button", { class: "btn", type: "button", on: { click: async () => { if (!sinS.value || sinS.value === o.sinif_id) { d1.textContent = "Sınıf değişmedi."; return; } sinKay.disabled = true; d1.textContent = "Kaydediliyor…";
+      try { await q(sb.from("ogrenciler").update({ sinif_id: sinS.value }).eq("id", o.id)); o.sinif_id = sinS.value; d1.textContent = "✓ Sınıf değiştirildi."; OZET = null; } catch (e) { d1.textContent = /duplicate|unique|numara/i.test(String(e && e.message)) ? "Bu numara o sınıfta başka bir öğrencide var; önce numarayı değiştirin." : hataMetni(e); } sinKay.disabled = false; } } }, "Sınıfı değiştir");
+    const pinKay = h("button", { class: "btn", type: "button", on: { click: async () => { if (!/^\d{6}$/.test(pin.value)) { d2.textContent = "Şifre 6 rakam olmalı."; return; } pinKay.disabled = true; d2.textContent = "Kaydediliyor…";
+      try { const r = await q(sb.from("ogrenciler").update({ pin: pin.value }).eq("id", o.id).select("pin").single()); o.pin = r.pin; pin.value = r.pin; d2.textContent = r.pin === pin.value && r.pin ? "✓ Şifre kaydedildi." : "Kaydedildi."; if (o.hesap_kuruldu) d2.textContent += " Öğrenci kendi şifresini belirlemişse bu kod yalnız ilk giriş / sıfırlama içindir."; } catch (e) { d2.textContent = /duplicate|unique/i.test(String(e && e.message)) ? "Bu şifre aynı düzeyde başka bir öğrencide var; başka bir şifre deneyin." : hataMetni(e); } pinKay.disabled = false; } } }, "Şifreyi kaydet");
+    const yenile = h("button", { class: "btn", type: "button", on: { click: async () => { yenile.disabled = true; try { const x = await q(sb.rpc("sifre_yenile", { p_ogrenci: o.id })); o.pin = x; pin.value = x; d2.textContent = "✓ Yeni şifre üretildi: " + x; } catch (e) { d2.textContent = hataMetni(e); } yenile.disabled = false; } } }, "Rastgele yeni şifre");
+    kap.append(h("label", {}, "Sınıf (okul · şube · düzey)", sinS), h("div", { class: "ok-alt", style: "margin:6px 0 0" }, sinKay), d1,
+      h("label", { style: "margin-top:10px;display:block" }, "Giriş şifresi", pin), h("div", { class: "ok-alt", style: "margin:6px 0 0" }, pinKay, yenile), d2,
+      h("p", { class: "not", style: "margin:8px 0 0" }, "Okul numarası, okul, sınıf düzeyi, olimpiyat (açma / kapatma ve düzey) ve öğretmenler bu kartın yukarısındaki bölümlerde."));
+  } catch (e) { kap.innerHTML = ""; kap.append(h("p", { class: "ekran-yok" }, hataMetni(e))); }
+  return kap;
+}
+// yönetici: yeni öğrenci kartı (sınıf + numara + takma ad + şifre; kaydedince tam kart açılır)
+async function yonYeniOgrenci(kaydedildi) {
+  const d = $("#dlg"), ic = $("#dlgIc"); ic.innerHTML = ""; ic.append(h("p", { class: "not" }, "Yükleniyor…")); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+  const S = await yonSinifSecenekleri();
+  const sinS = h("select", { "aria-label": "Sınıf" }, h("option", { value: "" }, "Sınıf seçin"), ...S.map(x => h("option", { value: x.id }, yonSinifAd(x)))),
+    no = h("input", { inputmode: "numeric", maxlength: "5", placeholder: "okul no", style: "width:110px" }), ta = h("input", { maxlength: "30", placeholder: "takma ad (gerçek ad yazmayın)" }), pin = h("input", { inputmode: "numeric", maxlength: "6", placeholder: "boşsa otomatik", style: "width:130px" }), du = h("p", { class: "not", role: "status" });
+  no.oninput = () => { no.value = no.value.replace(/\D/g, ""); }; pin.oninput = () => { pin.value = pin.value.replace(/\D/g, ""); };
+  const kay = h("button", { class: "btn ana", type: "button", on: { click: async () => { if (!sinS.value) { du.textContent = "Sınıf seçin."; return; } if (!no.value || +no.value < 1) { du.textContent = "Okul numarasını yazın."; return; } if (!ta.value.trim()) { du.textContent = "Takma ad boş olamaz."; return; } if (pin.value && !/^\d{6}$/.test(pin.value)) { du.textContent = "Şifre boş ya da 6 rakam olmalı."; return; }
+    kay.disabled = true; du.textContent = "Kaydediliyor…";
+    try { const r = await q(sb.from("ogrenciler").insert({ sinif_id: sinS.value, numara: +no.value, takma_ad: ta.value.trim().slice(0, 30), ...(pin.value ? { pin: pin.value } : {}) }).select().single()); OZET = null; d.close(); kaydedildi && kaydedildi(r); }
+    catch (e) { kay.disabled = false; du.textContent = /row-level|policy/i.test(String(e && e.message)) ? "Kaydedilemedi: öğrenci kaydı yalnız yöneticide (15_ogrenci_kaydi_yonetici.sql)." : /duplicate|unique/i.test(String(e && e.message)) ? "Bu numara ya da şifre o sınıfta/düzeyde zaten var." : hataMetni(e); } } } }, "Kaydet ve kartı aç");
+  ic.innerHTML = ""; ic.append(h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0" }, "Yeni öğrenci"), h("p", { class: "not", style: "margin:0" }, "Önce sınıfı, okul numarasını ve takma adı girin. Kaydedince öğrencinin tam kartı açılır: ad, okul, olimpiyat, veli bilgileri, öğretmenler ve şifre."),
+    h("label", {}, "Sınıf", sinS), h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("label", {}, "Okul no", no), h("label", { style: "flex:1;min-width:180px" }, "Takma ad", ta), h("label", {}, "Şifre", pin)),
+    h("div", { class: "ok-alt" }, kay, h("button", { class: "btn", type: "button", on: { click: () => d.close() } }, "Vazgeç"), du)));
+}
 async function ogrBilgiPencere(o, kaydedildi) {
   const numaraVar = ROL === "yon" || ROL === "ogt", form = ogrBilgiFormu(o, { numara: numaraVar }), durum = h("p", { class: "not", role: "status" });
   const kay = h("button", { class: "btn ana", type: "button", on: { click: async () => { const m = form.denetle(); if (m) { durum.textContent = m; return; } kay.disabled = true; durum.textContent = "Kaydediliyor…";
@@ -8821,6 +8861,7 @@ async function ogrBilgiPencere(o, kaydedildi) {
   ic.append(h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0" }, ogrAd(o)),
     h("p", { class: "not", style: "margin:0" }, [o.kullanici_adi ? `kullanıcı adı: ${o.kullanici_adi}` : null, o.kayit_turu === "bireysel" ? "kendisi kaydoldu" : o.kayit_turu === "veli" || o.eski_veli ? "eski veli kaydı" : "okul kaydı", o.kesin_kayit ? "kesin kayıt" : null].filter(Boolean).join(" · ")),
     form.el, h("div", { class: "ok-alt" }, kay, durum)));
+  if (ROL === "yon" && o.id) ic.firstChild.append(await yonGirisBolumu(o));
   if (ROL === "yon") { const ok = h("div", { class: "kart ogt-ata" }, h("h3", {}, "Öğretmenleri"), h("p", { class: "not" }, "Yükleniyor…")); ic.firstChild.append(ok);
     try { if (!OGT_LISTE) OGT_LISTE = await q(sb.from("ogretmenler").select("id,ad,brans,aktif").order("ad"));
       const A = await q(sb.from("ogrenci_ogretmen").select("brans,ogretmen_id").eq("ogrenci_id", o.id)); ok.lastChild.remove();
@@ -10663,6 +10704,7 @@ YONS.okullar = ic => yonOkullar(ic);
 // ---------- yönetici: bütün öğrenciler (49_ogrenci_yonetim.sql) ----------
 async function yonOgrenciler(ic) {
   ic.append(bas("Tüm öğrenciler", "Bütün kayıtlı öğrenciler. Bir öğrenciyi askıya alabilir, bilgilerini düzenleyebilir ya da silebilirsiniz. Silinen öğrenci arşive gider; arşivden geri alınabilir ya da kalıcı silinebilir."));
+  ic.append(h("div", { class: "ok-alt", style: "margin:0 0 12px" }, h("button", { class: "btn ana", type: "button", on: { click: () => yonYeniOgrenci(r => { SAYFA = "ogrenciler"; uygulama(); ogrBilgiPencere(r, () => { SAYFA = "ogrenciler"; uygulama(); }); }) } }, "＋ Yeni öğrenci kartı")));
   const yer = h("div", {}, h("p", { class: "not" }, "Yükleniyor…")); ic.append(yer);
   let SAY; try { SAY = (await q(sb.rpc("yon_ogrenci_sayim"))) || { aktif: 0, askida: 0, arsiv: 0, demo: 0 }; }
   catch (e) { yer.innerHTML = ""; return yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, /yon_ogrenci|PGRST20[25]|could not find/i.test(String(e && e.message)) ? "Öğrenci yönetimi kurulmamış: Supabase'te 49_ogrenci_yonetim.sql çalıştırılmalı." : hataMetni(e)))); }
@@ -10725,6 +10767,7 @@ YONS.ogrenciler = ic => yonOgrenciler(ic);
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 88, tarih: "2026-12-02", baslik: "Yönetici: tek öğrenci kartı", maddeler: ["Tüm öğrenciler sayfasına “＋ Yeni öğrenci kartı” eklendi: sınıf, okul numarası, takma ad ve şifre girilince öğrencinin tam kartı açılır.", "Öğrencinin “Bilgileri düzenle” kartına Sınıf ve giriş bilgileri bölümü eklendi: sınıfı değiştirme, 6 haneli şifreyi elle yazma ya da rastgele yenileme. Okul numarası, okul, sınıf düzeyi, olimpiyat (açma/kapatma ve düzey), veli bilgileri ve öğretmen atamaları aynı kartta."] },
   { no: 87, tarih: "2026-12-02", baslik: "Rehberlik: YENİ rozeti", maddeler: ["Haftası yeni başlayan rehberlik videosunun kartının sağ üst köşesinde, haftanın ilk 2 günü (pazartesi-salı) kırmızı “YENİ” rozeti görünür. Öğrenci videoyu izleyince rozet kalkar."] },
   { no: 86, tarih: "2026-12-02", baslik: "Rehberlik: PDF çıktısı", maddeler: ["Yönetici için Rehberlik programı ekranına “PDF çıktısı” kutusu eklendi: tüm sınıflar ya da tek bir sınıf / veli kademesi seçilip video başlıklarının listesi veya senaryoların tamamı (kazanım, konuşma noktaları, sahne, görev, okunacak metin) PDF olarak alınabilir.", "Tek bir başlığın senaryosu, o kutu açılınca “Bu senaryoyu PDF yap” düğmesiyle alınır. Çıktıda her metnin kelime sayısı ve yaklaşık süresi görünür."] },
   { no: 85, tarih: "2026-12-01", baslik: "Rehberlik programı: haftalık videolar", maddeler: ["Yönetici için yeni Rehberlik programı ekranı: 1-12. sınıfın 36 haftalık planı (Eğitsel, Mesleki, Kişisel-sosyal) tek tabloda; her kutuya video bağlantısı girilip durumu Planlandı, Hazırlanıyor ya da Yayında seçiliyor. Veli videoları için ayrı bölüm var.", "Programın başladığı hafta ve tatil haftaları girilince portal hafta numarasını kendisi hesaplıyor; tatil haftasında numara ilerlemiyor.", "Öğrenci yalnız kendi sınıfının, yayındaki ve haftası gelmiş videolarını görür: ana sayfada “Bu haftanın rehberlik videosu”, Derslerim → Rehberlik sayfasında tüm geçmiş videolar ve “Aileler için” bölümü. Planın kendisini yalnız yönetici görür."], kurulum: "Supabase SQL düzenleyicisinde sırayla 104_rehberlik_programi.sql ve 105_rehberlik_plan_veri.sql çalıştırılır; sonra Rehberlik programı ekranında başlangıç tarihi girilir." },
