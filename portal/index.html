@@ -11424,6 +11424,9 @@ function bunnyYukle(id, f, ilerle) {
     x.onload = () => x.status >= 200 && x.status < 300 ? ok() : no(new Error(`Yükleme reddedildi (${x.status}): ${String(x.responseText).slice(0, 120)}`));
     x.onerror = () => no(new Error("Yükleme kesildi (bağlantıyı kontrol edin)")); x.send(f); });
 }
+// videonun parmak izi: boyut + ilk ve son 4 MB'ın SHA-256 özeti (adı aynı, içeriği farklı videoyu ayırt etmek için)
+async function parmakIzi(f) { const M = 4 * 1048576, P = [f.slice(0, M)]; if (f.size > M) P.push(f.slice(Math.max(M, f.size - M)));
+  const d = await crypto.subtle.digest("SHA-256", await new Blob(P).arrayBuffer()); return f.size + "-" + [...new Uint8Array(d)].slice(0, 10).map(b => b.toString(16).padStart(2, "0")).join(""); }
 const srtVtt = s => "WEBVTT\n\n" + s.replace(/^﻿/, "").replace(/\r/g, "").replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, "$1.$2");
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
 function kapakKucult(f) { return new Promise((ok, no) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const c = document.createElement("canvas"), s = Math.min(1, 1280 / im.width); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
@@ -11451,7 +11454,7 @@ async function yonVideoStudyo(ic) {
   // --- bağlantı kartı ---
   const a0 = bunnyAyar(), lib = h("input", { value: a0.lib, inputmode: "numeric", placeholder: "Kitaplık numarası (ör. 123456)", style: "width:210px", "aria-label": "Bunny kitaplık numarası" }),
     key = h("input", { type: "password", value: a0.key, placeholder: "Library API Key", style: "flex:1;min-width:240px", autocomplete: "off", "aria-label": "Bunny API anahtarı" }), bd = h("p", { class: "not", role: "status" });
-  const bagli = h("div", { class: "kart" }, h("h3", { style: "margin-top:0" }, "1 · Bunny bağlantısı"),
+  const bagli = h("div", { class: "kart" }, h("h3", { style: "margin-top:0" }, "Bunny bağlantısı"),
     h("p", { class: "not", style: "margin-top:-4px" }, "Bunny panelinde videoların durduğu kitaplığı açın → sol menüde “API” → “Library ID” ve “API Key” değerlerini aşağıya yapıştırın. Anahtar yalnızca bu bilgisayarın tarayıcısında saklanır; portal sunucusuna gönderilmez."),
     h("div", { class: "ok-alt", style: "gap:8px;flex-wrap:wrap" }, lib, key,
       h("button", { class: "btn ana", type: "button", on: { click: async () => { depo.yaz("bunny", { lib: lib.value.trim(), key: key.value.trim() }); bd.textContent = "Sınanıyor…";
@@ -11465,11 +11468,11 @@ async function yonVideoStudyo(ic) {
         bl.append(h("label", { class: "satir", style: "gap:8px;align-items:center" }, cb, h("div", { class: "ad" }, v.title, h("small", {}, [snYaz(Math.round(v.length || 0)), BUNNY_DURUM[v.status] || "", kayitli.has(v.guid) ? "portalda var" : ""].filter(Boolean).join(" · "))))); });
       bl.append(h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { let n = 0; sec.forEach(([cb, v]) => { if (cb.checked && !cb.disabled) { n++; satirEkle({ bunnyId: v.guid, ad: v.title, sure: Math.round(v.length || 0) }); } }); bdurum.textContent = n ? `${n} video aşağıya eklendi; bilgi ve dosyaları tamamlayın.` : "Önce video işaretleyin."; } } }, "İşaretlileri aşağıya ekle")));
     } catch (e) { bdurum.textContent = e.message === "Failed to fetch" ? "Bunny'ye ulaşılamadı." : e.message; } } } }, "Bunny'deki videoları getir");
-  const kart2 = h("div", { class: "kart" }, h("h3", { style: "margin-top:0" }, "2 · Daha önce Bunny'ye yüklediğiniz videolar"), h("p", { class: "not", style: "margin-top:-4px" }, "Videoyu Bunny paneline zaten yüklediyseniz buradan seçin; yeniden yüklemeye gerek yok."), blGetir, bdurum, bl);
+  const kart2 = h("div", { class: "kart" }, h("h3", { style: "margin-top:0" }, "Daha önce Bunny'ye yüklediğiniz videolar"), h("p", { class: "not", style: "margin-top:-4px" }, "Videoyu Bunny paneline zaten yüklediyseniz buradan seçin; yeniden yüklemeye gerek yok."), blGetir, bdurum, bl);
   // --- bırakma alanı ---
   const dosyaG = h("input", { type: "file", multiple: true, style: "display:none", accept: ".mp4,.mov,.webm,.srt,.vtt,.png,.jpg,.jpeg,.html,.txt,.json" }), klasorG = h("input", { type: "file", multiple: true, webkitdirectory: true, style: "display:none" });
-  const alan = h("div", { class: "kart", style: "border:2px dashed var(--cizgi);text-align:center;padding:22px" }, h("h3", { style: "margin-top:0" }, "3 · Dosyaları buraya bırakın"),
-    h("p", { class: "not" }, "Video (.mp4), altyazı (.srt), kapak (.png/.jpg), YOUTUBE_METIN.txt, portal_duraklar.json ve etkinlik .html dosyaları. Paket klasörünü (ör. 743_P2) olduğu gibi de bırakabilirsiniz."),
+  const alan = h("div", { class: "kart", style: "border:2px dashed var(--cizgi);text-align:center;padding:22px" }, h("h3", { style: "margin-top:0" }, "Klasörü buraya bırakın"),
+    h("p", { class: "not" }, "Paket klasörlerini (ör. 742_P2, 743_P2) ya da hepsini içeren üst klasörü olduğu gibi bırakın. Video, altyazı, kapak, başlık, açıklama, etiketler, anlatıcı, Toparlayalım ve etkinlik durakları kendiliğinden ayrıştırılır; siz yalnızca “Hepsini yükle ve kaydet”e basarsınız."),
     h("div", { class: "ok-alt", style: "justify-content:center" }, h("button", { class: "btn ana", type: "button", on: { click: () => dosyaG.click() } }, "Dosya seç"), h("button", { class: "btn", type: "button", on: { click: () => klasorG.click() } }, "Klasör seç")), dosyaG, klasorG);
   ["dragenter", "dragover"].forEach(o => alan.addEventListener(o, e => { e.preventDefault(); alan.style.background = "var(--vurgu-acik,#eef6f1)"; }));
   ["dragleave", "drop"].forEach(o => alan.addEventListener(o, e => { e.preventDefault(); alan.style.background = ""; }));
@@ -11478,7 +11481,7 @@ async function yonVideoStudyo(ic) {
   klasorG.onchange = async () => { const F = [...klasorG.files]; F.forEach(f => f._yol = f.webkitRelativePath || f.name); klasorG.value = ""; await dosyalariIsle(F); };
   // --- satırlar ---
   const kap = h("div", {}), ozet = h("p", { class: "not", role: "status" }), uyari = h("p", { class: "not", style: "color:#b3541e" });
-  const hepsiYay = h("input", { type: "checkbox", checked: true }), hepsiDug = h("button", { class: "btn ana", type: "button", on: { click: () => hepsiniKaydet() } }, "Hepsini yükle ve kaydet");
+  const tasi = h("input", { type: "checkbox", checked: true, on: { change: () => SATIR.forEach(r => { r.ust = tasi.checked; if (r.ustCb) r.ustCb.checked = tasi.checked; }) } }), hepsiYay = h("input", { type: "checkbox", checked: true }), hepsiDug = h("button", { class: "btn ana", type: "button", on: { click: () => hepsiniKaydet() } }, "Hepsini yükle ve kaydet");
   const konuListe = h("datalist", { id: "vs-konu" }, ...K.map(f => h("option", { value: f.kod }, `${f.kod} ${f.ad}`)));
   const anlaticiListe = h("datalist", { id: "vs-anlatici" }, ...[...new Set(Object.values(KVIDEO).flat().map(v => v.anlatici).filter(Boolean))].map(x => h("option", { value: x })));
   function sayim() { const n = SATIR.length; ozet.textContent = n ? `${n} video satırı · ${SATIR.filter(r => r.bitti).length} tamamlandı` : "Henüz satır yok."; hepsiDug.disabled = !n || calisiyor; }
@@ -11487,18 +11490,20 @@ async function yonVideoStudyo(ic) {
     if (p.mp4) { r.mp4 = p.mp4; dosyaSure(p.mp4).then(s => { if (s) { r.sure = s; r.yenile && r.yenile(); } }); }
     r.ad = p.ad || ""; SATIR.push(r); r.el = satirCiz(r); kap.append(r.el); sayim(); return r; }
   function satirCiz(r) {
-    const gir = (alan_, o = {}) => h("input", { value: r[alan_] || "", oninput: null, ...o, on: { input: e => { r[alan_] = e.target.value; } } });
+    const gir = (alan_, o = {}) => h("input", { value: r[alan_] || "", ...o, on: { input: e => { r[alan_] = e.target.value; }, change: () => r.yenile() } });
     const kod = gir("kod", { list: "vs-konu", placeholder: "7.4.3", style: "width:90px" }), sira = gir("sira", { type: "number", min: "1", max: "50", style: "width:70px" }), bs = gir("baslik", { maxlength: "160", style: "width:100%" }),
       an = gir("anlatici", { list: "vs-anlatici", placeholder: "Ekrem Öğretmen", maxlength: "40" }), oz = gir("ozet", { placeholder: "5:18", style: "width:80px" }), et = gir("etiket", { placeholder: "virgülle ayrılmış etiketler", style: "width:100%" }),
       ks = gir("kisa", { maxlength: "600", placeholder: "Öğrencinin başlığın altında göreceği kısa açıklama (boş bırakılabilir)", style: "width:100%" }),
       ack = h("textarea", { rows: "3", style: "width:100%", placeholder: "YouTube açıklaması (bölümler “0:00 Giriş” satırlarından Bunny bölüm işaretlerine çevrilir)", on: { input: e => { r.aciklama = e.target.value; } } }); ack.value = r.aciklama || "";
     const tur = h("select", { on: { change: e => { r.tur = e.target.value; } } }, ...Object.entries(VTUR).map(([k, a]) => h("option", { value: k }, a))); tur.value = r.tur;
     const yay = h("input", { type: "checkbox", checked: hepsiYay.checked, on: { change: e => { r.yayinda = e.target.checked; } } }); r.yayinda = yay.checked; r.yayCb = yay;
-    const ust = h("input", { type: "checkbox", on: { change: e => { r.ust = e.target.checked; } } });
+    r.ust = tasi.checked; const ust = h("input", { type: "checkbox", checked: r.ust, on: { change: e => { r.ust = e.target.checked; } } }); r.ustCb = ust;
     const dur = h("div", { class: "not", role: "status", style: "margin:4px 0" }), cub = h("div", { class: "cub", style: "height:8px" }, h("i", { style: "width:0%" }));
-    const dosyalar = h("div", { class: "not", style: "margin:4px 0" });
+    const dosyalar = h("div", { class: "not", style: "margin:4px 0;white-space:pre-line" });
     const sec = (ad, kabul, f) => { const i = h("input", { type: "file", accept: kabul, multiple: ad === "Etkinlik", style: "display:none" }); i.onchange = async () => { await f([...i.files]); i.value = ""; }; return h("span", {}, i, h("button", { class: "btn", type: "button", on: { click: () => i.click() } }, ad + " seç")); };
-    r.yenile = () => { dosyalar.textContent = [r.mp4 ? `🎬 ${r.mp4.name}` : r.bunnyId ? "🎬 Bunny'de var" : "🎬 video yok", r.sure ? snYaz(r.sure) : "", r.srt ? `💬 ${r.srt.name}` : "", r.kapak ? `🖼 ${r.kapak.name}` : "", r.etk.length ? `🧩 ${r.etk.length} etkinlik` : ""].filter(Boolean).join("  ·  "); };
+    const det = h("details", { style: "margin:4px 0" }), ozetS = h("div", { style: "font-weight:600;margin:2px 0" });
+    r.yenile = () => { const eksik = !r.kod || !r.sira || !(r.baslik || "").trim(); ozetS.textContent = eksik ? "⚠ Konu kodu, sıra ya da başlık eksik — aşağıdan tamamlayın" : `${r.kod} · ${r.sira}. video${r.anlatici ? " · " + r.anlatici : ""}${r.ozet ? " · Toparlayalım " + r.ozet : ""} — ${r.baslik}`; ozetS.style.color = eksik ? "#b3541e" : ""; if (eksik) det.open = true;
+      dosyalar.textContent = (r.bunnyNot ? "ℹ " + r.bunnyNot + "\n" : "") + [r.mp4 ? `🎬 ${r.mp4.name}` : r.bunnyId ? "🎬 Bunny'de var" : "🎬 video yok", r.sure ? snYaz(r.sure) : "", r.srt ? `💬 ${r.srt.name}` : "", r.kapak ? `🖼 ${r.kapak.name}` : "", r.etk.length ? `🧩 ${r.etk.length} etkinlik` : ""].filter(Boolean).join("  ·  "); };
     r.yaz = (m, ok) => { dur.textContent = m; dur.style.color = ok === false ? "#b3541e" : ""; }; r.ilerle = y => { cub.firstChild.style.width = Math.round(100 * y) + "%"; };
     r.alanlar = { kod, sira, bs, an, oz, et, ks, ack, tur };
     r.doldur = () => { kod.value = r.kod || ""; sira.value = r.sira || ""; bs.value = r.baslik || ""; an.value = r.anlatici || ""; oz.value = r.ozet || ""; et.value = r.etiket || ""; ack.value = r.aciklama || ""; ks.value = r.kisa || ""; tur.value = r.tur; r.yenile(); };
@@ -11507,13 +11512,14 @@ async function yonVideoStudyo(ic) {
       h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between" }, h("b", {}, r.ad || "Yeni video"),
         h("span", {}, h("button", { class: "btn ana", type: "button", on: { click: () => satirKaydet(r) } }, "Bu videoyu yükle ve kaydet"), " ",
           h("button", { class: "btn", type: "button", on: { click: () => { if (r.calisiyor) return; SATIR.splice(SATIR.indexOf(r), 1); r.el.remove(); sayim(); } } }, "Satırı kaldır"))),
-      dosyalar,
+      ozetS, dosyalar, (det.append(h("summary", { style: "cursor:pointer;color:var(--ana,#2e6b55);font-weight:600" }, "Bilgileri ve dosyaları düzenle"),
       h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:6px 0" }, h("label", {}, "Konu kodu", kod), h("label", {}, "Sıra", sira), h("label", {}, "Tür", tur), h("label", { style: "flex:1;min-width:180px" }, "Anlatıcı", an), h("label", {}, "Toparlayalım (dk:sn)", oz)),
       h("label", { style: "display:block;margin:6px 0" }, "Başlık", bs), h("label", { style: "display:block;margin:6px 0" }, "Kısa açıklama (portalda görünür)", ks),
       h("label", { style: "display:block;margin:6px 0" }, "Etiketler", et), h("label", { style: "display:block;margin:6px 0" }, "Açıklama (Bunny'de saklanır)", ack),
       h("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0" }, sec("Video", "video/*", async F => { if (F[0]) { r.mp4 = F[0]; r.sure = await dosyaSure(F[0]); r.yenile(); } }), sec("Altyazı", ".srt,.vtt", async F => { if (F[0]) { r.srt = F[0]; r.adim.altyazi = false; r.yenile(); } }),
         sec("Kapak", "image/*", async F => { if (F[0]) { r.kapak = F[0]; r.adim.kapak = false; r.yenile(); } }), sec("Etkinlik", ".html,.json", async F => { await etkinlikEkle(r, F); r.yenile(); }),
-        h("label", { class: "secim" }, yay, " Portalda yayında"), h("label", { class: "secim", title: "Aynı konu, sıra ve anlatıcıda kayıt varsa onun bağlantısını bu videoyla değiştirir (YouTube → Bunny geçişi)" }, ust, " Mevcut kaydın üstüne yaz")), dur, cub);
+        h("label", { class: "secim", title: "Bunny'deki aynı adlı videoyu bu dosyayla değiştirir" }, h("input", { type: "checkbox", on: { change: e => { if (e.target.checked) { if (r.bunnyId) { r.eskiBunny = r.bunnyId; r.bunnyId = null; } r.bunnyNot = "Video yeniden yüklenecek, Bunny'deki eskisi silinecek"; } else if (r.eskiBunny && r._bunnyAday === r.eskiBunny) { r.bunnyId = r.eskiBunny; r.eskiBunny = null; r.bunnyNot = "Bunny'deki video kullanılacak"; } r.yenile(); } } }), " Videoyu yeniden yükle"),
+        h("label", { class: "secim" }, yay, " Portalda yayında"), h("label", { class: "secim", title: "Aynı konu, sıra ve anlatıcıda kayıt varsa onun bağlantısını bu videoyla değiştirir (YouTube → Bunny geçişi)" }, ust, " Aynı sıradaki eski kaydı bu videoyla değiştir"))), det), dur, cub);
   }
   async function etkinlikEkle(r, F) { let dur = null;
     for (const f of F) if (/\.json$/i.test(f.name)) { try { dur = JSON.parse(await f.text()); } catch (e) {} }
@@ -11523,9 +11529,20 @@ async function yonVideoStudyo(ic) {
       const i = r.etk.findIndex(x => x.ad === f.name); const kay = { ad: f.name, html, baslik: t, sn }; if (i >= 0) r.etk[i] = kay; else r.etk.push(kay); }
     if (r._duraklar && r._duraklar.length) r.etk.forEach(x => { if (x.sn == null) { const dk = r._duraklar.find(z => String(z.etkinlik || "").split("/").pop() === x.ad); if (dk) x.sn = +dk.zaman; } });
     r.etk.sort((p, q_) => (p.sn || 0) - (q_.sn || 0)); }
+  let BL = null;
   async function dosyalariIsle(F) { uyari.textContent = ""; const bos = [];
+    if (!BL && bunnyAyar().key) { try { BL = await bunnyListe(); } catch (e) { BL = null; } }
     const vid = F.filter(f => /\.(mp4|mov|webm)$/i.test(f.name)), diger = F.filter(f => !vid.includes(f));
     for (const f of vid) { const k = dosyaAnahtar(f._yol || f.name); let r = k && SATIR.find(x => x.anahtar === k); if (r) { r.mp4 = f; r.sure = await dosyaSure(f); r.ad = f.name; r.yenile(); continue; } satirEkle({ mp4: f, ad: f.name }); }
+    if (BL) for (const r of SATIR) { if (r.bunnyId || !r.mp4 || r.eslesti) continue; r.eslesti = true;
+      const A = BL.filter(v => v.title === r.mp4.name || (r.anahtar && dosyaAnahtar(v.title || "") === r.anahtar)); if (!A.length) continue;
+      r.parmak = r.parmak || await parmakIzi(r.mp4); const iz = v => ((v.metaTags || []).find(m => m.property === "parmakizi") || {}).value;
+      const ayni = A.find(v => iz(v) === r.parmak), b = ayni || A[0];
+      if (ayni) { r.bunnyId = ayni.guid; r.bunnyNot = "Bunny'de bu videonun aynısı var, yeniden yüklenmeyecek"; }
+      else if (iz(b)) { r.eskiBunny = b.guid; r.bunnyNot = "Bunny'deki aynı adlı videonun içeriği farklı: yenisi yüklenecek, eskisi silinecek"; }
+      else if (r.sure && b.length && Math.abs(b.length - r.sure) <= 1) { r.bunnyId = b.guid; r.eskiBunny = null; r.bunnyNot = "Bunny'de aynı adlı ve aynı süreli video var, o kullanılacak (videoyu değiştirdiysen “Videoyu yeniden yükle”yi işaretle)"; r.yenidenGoster = true; }
+      else { r.eskiBunny = b.guid; r.bunnyNot = `Bunny'deki aynı adlı videonun süresi farklı (${snYaz(Math.round(b.length || 0))}): yenisi yüklenecek, eskisi silinecek`; }
+      if (r._bunnyAday == null) r._bunnyAday = b.guid; r.yenile(); }
     const grup = new Map();
     for (const f of diger) { const yol = f._yol || f.name; if (/(^|\/)(_eski|node_modules)\//.test(yol)) continue; let k = dosyaAnahtar(yol); let r = k && SATIR.find(x => x.anahtar === k);
       if (!r && SATIR.length === 1) r = SATIR[0]; if (!r) { bos.push(f.name); continue; }
@@ -11548,13 +11565,13 @@ async function yonVideoStudyo(ic) {
       if (!K.some(f => f.kod === kod)) throw new Error("Konu kodu portalda yok (ör. 7.4.3).");
       if (!(sira >= 1)) throw new Error("Sıra numarası yazın."); if (baslik.length < 3) throw new Error("Başlık yazın.");
       let oz = null; if ((r.ozet || "").trim()) { oz = stSn(r.ozet); if (oz == null) throw new Error("Toparlayalım anını dk:sn yazın (ör. 5:18)."); }
-      if (!a.lib || !a.key) throw new Error("Önce 1 · Bunny bağlantısını kaydedin.");
-      if (!r.bunnyId) { if (!r.mp4) throw new Error("Video dosyası seçilmedi."); r.yaz("Bunny'de video oluşturuluyor…");
+      if (!a.lib || !a.key) throw new Error("Önce ⚙ Bunny bağlantısını kaydedin.");
+      if (!r.bunnyId) { if (!r.mp4) throw new Error("Video dosyası seçilmedi."); r.parmak = r.parmak || await parmakIzi(r.mp4); r.adim.bilgi = false; r.yaz("Bunny'de video oluşturuluyor…");
         const j = await bunnyIste("/videos", { method: "POST", json: { title: baslik } }); r.bunnyId = j.guid; r.yaz("Video yükleniyor…"); await bunnyYukle(r.bunnyId, r.mp4, r.ilerle); r.ilerle(1); }
       const bid = r.bunnyId, kimlik = { lib: a.lib, id: bid };
       if (r.srt && !r.adim.altyazi) { r.yaz("Altyazı yükleniyor…"); const s = await r.srt.text(); const v = /\.vtt$/i.test(r.srt.name) ? s : srtVtt(s);
         await bunnyIste(`/videos/${bid}/captions/tr`, { method: "POST", json: { srclang: "tr", label: "Türkçe", captionsFile: b64(v) } }); r.adim.altyazi = true; }
-      if (!r.adim.bilgi) { r.yaz("Bilgiler yazılıyor…"); const meta = [["etiket", r.etiket], ["anlatici", r.anlatici], ["konu", kod], ["sira", String(sira)], ["aciklama", (r.aciklama || "").slice(0, 900)]].filter(x => x[1]).map(([property, value]) => ({ property, value }));
+      if (!r.adim.bilgi) { r.yaz("Bilgiler yazılıyor…"); const meta = [["parmakizi", r.parmak], ["etiket", r.etiket], ["anlatici", r.anlatici], ["konu", kod], ["sira", String(sira)], ["aciklama", (r.aciklama || "").slice(0, 900)]].filter(x => x[1]).map(([property, value]) => ({ property, value }));
         const bo = bolumler(r.aciklama), ch = bo.length > 1 ? bo.map((x, i) => ({ title: x.title, start: x.start, end: i + 1 < bo.length ? bo[i + 1].start : Math.max(x.start + 1, r.sure || x.start + 1) })) : undefined;
         try { await bunnyIste(`/videos/${bid}`, { method: "POST", json: { title: baslik, metaTags: meta, ...(ch ? { chapters: ch } : {}) } }); } catch (e) { await bunnyIste(`/videos/${bid}`, { method: "POST", json: { title: baslik } }); }
         r.adim.bilgi = true; }
@@ -11566,24 +11583,29 @@ async function yonVideoStudyo(ic) {
         catch (e) { kapakSonuc = ` (kapak yüklenemedi: ${hataMetni(e)}; Bunny panelinden elle ekleyebilirsiniz)`; } }
       if (!r.sure) { try { const j = await bunnyIste(`/videos/${bid}`); if (j && j.length > 0) r.sure = Math.round(j.length); } catch (e) {} }
       r.yaz("Portala kaydediliyor…");
-      const url = `bunny:${a.lib}/${bid}`, anl = (r.anlatici || "").trim() || null;
-      const kayit = { cikti_kod: kod, sira, baslik, url, sure_sn: r.sure || null, ozet_sn: oz, aciklama: (r.kisa || "").trim() || null, yayinda: r.yayinda !== false, tur: r.tur || "anlatim", anlatici: anl };
+      const url = `https://iframe.mediadelivery.net/embed/${a.lib}/${bid}`, anl = (r.anlatici || "").trim() || null;
+      const kayit = { cikti_kod: kod, sira, baslik, url, sure_sn: r.sure || null, ozet_sn: oz, aciklama: (r.kisa || "").trim().slice(0, 600) || null, yayinda: r.yayinda !== false, tur: r.tur || "anlatim", anlatici: anl };
       if (!KV_OZET) delete kayit.ozet_sn; if (!KV_YENI) { delete kayit.tur; delete kayit.anlatici; }
-      const tum = Object.values(KVIDEO).flat(); let dbid = r.dbId || (tum.find(v => bunnyKimlik(v.url) && bunnyKimlik(v.url).id === bid) || {}).id || null;
+      const tum = Object.values(KVIDEO).flat(); let dbid = r.dbId || (tum.find(v => bunnyKimlik(v.url) && [bid, r.eskiBunny].includes(bunnyKimlik(v.url).id)) || {}).id || null;
       if (!dbid) { const ayni = tum.find(v => v.cikti_kod === kod && v.sira === sira && (v.anlatici || null) === anl);
         if (ayni) { if (!r.ust) throw new Error(`Portalda ${kod} ${sira}. sırada aynı anlatıcıyla bir kayıt var (${ayni.baslik}). Üstüne yazmak için “Mevcut kaydın üstüne yaz”ı işaretleyin ya da sırayı değiştirin.`); dbid = ayni.id; } }
-      if (dbid) await q(sb.from("konu_video").update(kayit).eq("id", dbid)); else { const j = await q(sb.from("konu_video").insert(kayit).select("id").single()); dbid = (Array.isArray(j) ? j[0] : j).id; }
+      try { if (dbid) await q(sb.from("konu_video").update(kayit).eq("id", dbid)); else { const j = await q(sb.from("konu_video").insert(kayit).select("id").single()); dbid = (Array.isArray(j) ? j[0] : j).id; } }
+      catch (e) { if (/url_check/.test(String(e && e.message))) throw new Error("Portal veritabanı henüz Bunny bağlantılarını kabul etmiyor: Supabase'te 163_bunny_video.sql bir kez çalıştırılmalı."); throw e; }
       r.dbId = dbid;
       if (r.etk.length) { r.yaz("Etkinlikler kaydediliyor…"); await kvEtkYukle(); const var_ = KVETK[dbid] || [];
         for (const [i, e] of r.etk.entries()) { if (e.sn == null) throw new Error(`“${e.baslik}” etkinliğinin durma anı bilinmiyor; portal_duraklar.json dosyasını da bırakın ya da etkinliği videoyu kaydettikten sonra “Konu videoları” sayfasından ekleyin.`);
           if (var_.some(x => x.baslik === e.baslik)) continue; await q(sb.from("konu_video_etkinlik").insert({ video_id: dbid, sn: e.sn, baslik: e.baslik, html: e.html, sira: i + 1 })); } }
+      if (r.eskiBunny && r.eskiBunny !== bid) { r.yaz("Bunny'deki eski video siliniyor…"); try { await bunnyIste(`/videos/${r.eskiBunny}`, { method: "DELETE" }); r.eskiBunny = null; } catch (e) { kapakSonuc += ` (eski video silinemedi, Bunny panelinden silebilirsiniz)`; } }
       await kvideoYukle(); r.bitti = true; r.el.style.borderColor = "#2e8b57"; r.yaz(`Tamamlandı ✓ ${kod} · ${sira}. video portalda${kapakSonuc}`, !kapakSonuc);
     } catch (e) { r.yaz(`Durdu: ${e && e.message === "Failed to fetch" ? "Bunny'ye ulaşılamadı" : hataMetni(e)}. Düzeltip aynı düğmeye basın; tamamlanan adımlar yinelenmez.`, false); }
     r.calisiyor = false; sayim(); }
   async function hepsiniKaydet() { if (calisiyor) return; calisiyor = true; sayim(); for (const r of SATIR.filter(x => !x.bitti)) await satirKaydet(r); calisiyor = false; sayim(); }
   hepsiYay.onchange = () => SATIR.forEach(r => { r.yayinda = hepsiYay.checked; if (r.yayCb) r.yayCb.checked = hepsiYay.checked; });
-  const toplu = h("div", { class: "kart" }, h("h3", { style: "margin-top:0" }, "4 · Videolar"), h("div", { class: "ok-alt", style: "gap:12px;flex-wrap:wrap" }, hepsiDug, h("label", { class: "secim" }, hepsiYay, " Hepsi portalda yayında"), h("span", {}, ozet)), uyari, kap, konuListe, anlaticiListe);
-  ic.append(bagli, kart2, alan, toplu); sayim();
+  const toplu = h("div", { class: "kart" }, h("h3", { style: "margin-top:0" }, "Videolar"), h("div", { class: "ok-alt", style: "gap:12px;flex-wrap:wrap" }, hepsiDug, h("label", { class: "secim" }, hepsiYay, " Hepsi portalda yayında"),
+    h("label", { class: "secim", title: "Aynı konu, sıra ve anlatıcıda YouTube kaydı varsa bağlantısı Bunny videosuyla değiştirilir" }, tasi, " YouTube'daki eski kayıtları Bunny'ye taşı"), h("span", {}, ozet)), uyari, kap, konuListe, anlaticiListe);
+  const ayar = h("details", { class: "kart" }, h("summary", { style: "cursor:pointer;font-weight:700" }, "⚙ Bunny bağlantısı ve Bunny'de duran videolar"), bagli, kart2);
+  if (!bunnyAyar().key) ayar.open = true;
+  ic.append(alan, toplu, ayar); sayim();
 }
 
 YONS.picerik = ic => yonProgramIcerik(ic);
