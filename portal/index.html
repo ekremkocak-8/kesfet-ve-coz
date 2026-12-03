@@ -11591,7 +11591,7 @@ async function yonVideoStudyo(ic) {
       for (const f of L) { const ad = f.name;
         if (/\.(srt|vtt)$/i.test(ad)) { r.srt = f; r.adim.altyazi = false; }
         else if (/\.(png|jpe?g)$/i.test(ad)) { const yol = f._yol || ad; if (/kucuk_resim|kapak|thumb/i.test(ad) || !yol.includes("/") || /(^|\/)youtube\//i.test(yol)) { r.kapak = f; r.adim.kapak = false; } }
-        else if (/^YOUTUBE_METIN\.txt$/i.test(ad)) { const o = ytMetinOku(await f.text()); if (o["BAŞLIK"]) r.baslik = o["BAŞLIK"]; if (o["AÇIKLAMA"]) { r.aciklama = o["AÇIKLAMA"]; const m1 = r.aciklama.match(/Anlatan:\s*(.+)/); if (m1) r.anlatici = m1[1].trim(); const m2 = r.aciklama.match(/^\s*(\d{1,2}:\d{2})\s+(?:Toparlayal[ıi]m|[ÖO]zet)\s*$/im); if (m2) r.ozet = m2[1]; } if (o["ETİKETLER"]) r.etiket = o["ETİKETLER"];
+        else if (/^YOUTUBE_METIN\.txt$/i.test(ad)) { const o = ytMetinOku(await f.text()); if (o["BAŞLIK"]) r.baslik = o["BAŞLIK"]; if (o["AÇIKLAMA"]) { r.aciklama = o["AÇIKLAMA"]; const m1 = r.aciklama.match(/Anlatan:\s*(.+)/); if (m1) r.anlatici = m1[1].trim(); const m2 = r.aciklama.match(/^\s*(\d{1,2}:\d{2})\s+Toparlayal[ıi]m/im); if (m2) r.ozet = m2[1]; } if (o["ETİKETLER"]) r.etiket = o["ETİKETLER"];
           const m3 = (r.baslik || "").match(/(\d\.\d\.\d+)\s+B[öo]l[üu]m\s+(\d+)/i); if (m3) { r.kod = r.kod || m3[1]; r.sira = r.sira || m3[2]; } }
         else if (/\.html?$/i.test(ad)) { const yol = f._yol || ad; if (!yol.includes("/") || /(^|\/)etkinlik\//i.test(yol)) et.push(f); }
         else if (/\.json$/i.test(ad) && /duraklar/i.test(ad)) et.push(f); }
