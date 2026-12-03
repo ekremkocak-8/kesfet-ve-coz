@@ -11645,7 +11645,7 @@ async function yonVideoStudyo(ic) {
     r.calisiyor = false; sayim(); }
   async function hepsiniKaydet() { if (calisiyor) return; calisiyor = true; sayim(); for (const r of SATIR.filter(x => !x.bitti)) await satirKaydet(r); calisiyor = false; sayim(); }
   hepsiYay.onchange = () => SATIR.forEach(r => { r.yayinda = hepsiYay.checked; if (r.yayCb) r.yayCb.checked = hepsiYay.checked; });
-  const toplu = h("div", { class: "kart" }, h("h3", { style: "margin-top:0" }, "Videolar"), h("div", { class: "ok-alt", style: "gap:12px;flex-wrap:wrap" }, hepsiDug, h("label", { class: "secim" }, hepsiYay, " Hepsi portalda yayında"),
+  const toplu = h("div", { class: "kart" }, h("h3", { style: "margin-top:0" }, "Videolar"), h("div", { class: "ok-alt", style: "gap:12px;flex-wrap:wrap" }, hepsiDug, h("button", { class: "btn", type: "button", title: "Ekrandaki bütün satırları kaldırır (yüklenmiş videolar Bunny'de ve portalda kalır)", on: { click: () => { if (calisiyor) return; SATIR.splice(0).forEach(r => r.el.remove()); uyari.textContent = ""; sayim(); } } }, "Listeyi temizle"), h("label", { class: "secim" }, hepsiYay, " Hepsi portalda yayında"),
     h("label", { class: "secim", title: "Aynı konu, sıra ve anlatıcıda YouTube kaydı varsa bağlantısı Bunny videosuyla değiştirilir" }, tasi, " YouTube'daki eski kayıtları Bunny'ye taşı"), h("span", {}, ozet)), uyari, kap, konuListe, anlaticiListe);
   const ayar = h("details", { class: "kart" }, h("summary", { style: "cursor:pointer;font-weight:700" }, "⚙ Bunny bağlantısı ve Bunny'de duran videolar"), bagli, kart2);
   if (!bunnyAyar().key) ayar.open = true;
