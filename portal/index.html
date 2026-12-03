@@ -11468,7 +11468,10 @@ function dosyaAnahtar(yol) { const ad = yol.split("/").pop();
   let m = ad.match(/(\d\.\d\.\d+)[_ -]*B[oö]l[uü]m[_ -]*(\d+)/i); if (m) return `${m[1]}_${+m[2]}`;
   m = ad.match(/^V(\d)(\d)(\d+)_(\d+)_/); if (m) return `${m[1]}.${m[2]}.${m[3]}_${+m[4]}`;
   m = yol.match(/(?:^|\/)(\d)(\d)(\d+)_P(\d+)(?:\/|$)/); if (m) return `${m[1]}.${m[2]}.${m[3]}_${+m[4]}`;
+  m = yol.match(/(?:^|\/)(\d\.\d\.\d+)\/P(\d+)(?:\/|$)/); if (m) return `${m[1]}_${+m[2]}`;   // 7-sinif/7.1.1/P1/… düzeni (03.12.2026)
   return null; }
+// klasör bırakılınca işe yaramayan dosyalar: _eski gibi alt çizgili klasörler, ses/görsel/senaryo klasörleri, ses ve arşiv dosyaları
+function dosyaAtla(yol) { return /(^|\/)_[^/]*\//.test(yol) || /(^|\/)(ses[^/]*|gorsel|senaryo|node_modules)\//i.test(yol) || /\.(wav|mp3|zip|js|py|md|bat)$/i.test(yol); }
 async function girdiTara(items) { const out = [];
   const gez = async (e, yol) => { if (e.isFile) await new Promise(ok => e.file(f => { f._yol = (yol + f.name); out.push(f); ok(); }, ok));
     else if (e.isDirectory) { const r = e.createReader(); let L = []; for (;;) { const k = await new Promise(ok => r.readEntries(ok, () => ok([]))); if (!k.length) break; L = L.concat(k); } for (const c of L) await gez(c, yol + e.name + "/"); } };
@@ -11531,7 +11534,7 @@ async function yonVideoStudyo(ic) {
     const sec = (ad, kabul, f) => { const i = h("input", { type: "file", accept: kabul, multiple: ad === "Etkinlik", style: "display:none" }); i.onchange = async () => { await f([...i.files]); i.value = ""; }; return h("span", {}, i, h("button", { class: "btn", type: "button", on: { click: () => i.click() } }, ad + " seç")); };
     const det = h("details", { style: "margin:4px 0" }), ozetS = h("div", { style: "font-weight:600;margin:2px 0" });
     r.yenile = () => { const eksik = !r.kod || !r.sira || !(r.baslik || "").trim(); ozetS.textContent = eksik ? "⚠ Konu kodu, sıra ya da başlık eksik — aşağıdan tamamlayın" : `${r.kod} · ${r.sira}. video${r.anlatici ? " · " + r.anlatici : ""}${r.ozet ? " · Toparlayalım " + r.ozet : ""} — ${r.baslik}`; ozetS.style.color = eksik ? "#b3541e" : ""; if (eksik) det.open = true;
-      dosyalar.textContent = (r.bunnyNot ? "ℹ " + r.bunnyNot + "\n" : "") + [r.mp4 ? `🎬 ${r.mp4.name}` : r.bunnyId ? "🎬 Bunny'de var" : "🎬 video yok", r.sure ? snYaz(r.sure) : "", r.srt ? `💬 ${r.srt.name}` : "", r.kapak ? `🖼 ${r.kapak.name}` : "", r.etk.length ? `🧩 ${r.etk.length} etkinlik` : ""].filter(Boolean).join("  ·  "); };
+      dosyalar.textContent = (r.bunnyNot ? "ℹ " + r.bunnyNot + "\n" : "") + [r.mp4 ? `🎬 ${r.mp4.name}` : r.bunnyId ? "🎬 Bunny'de var" : "🎬 video yok", r.sure ? snYaz(r.sure) : "", r.srt ? `💬 ${r.srt.name}` : "", r.kapak ? `🖼 ${r.kapak.name}` : "", r.etk.length ? `🧩 ${r.etk.length} etkinlik` : "", r.atlanan && r.atlanan.length ? `(durma anı olmadığı için atlandı: ${r.atlanan.join(", ")})` : ""].filter(Boolean).join("  ·  "); };
     r.yaz = (m, ok) => { dur.textContent = m; dur.style.color = ok === false ? "#b3541e" : ""; }; r.ilerle = y => { cub.firstChild.style.width = Math.round(100 * y) + "%"; };
     r.alanlar = { kod, sira, bs, an, oz, et, ks, ack, tur };
     r.doldur = () => { kod.value = r.kod || ""; sira.value = r.sira || ""; bs.value = r.baslik || ""; an.value = r.anlatici || ""; oz.value = r.ozet || ""; et.value = r.etiket || ""; ack.value = r.aciklama || ""; ks.value = r.kisa || ""; tur.value = r.tur; r.yenile(); };
@@ -11550,17 +11553,19 @@ async function yonVideoStudyo(ic) {
         h("label", { class: "secim" }, yay, " Portalda yayında"), h("label", { class: "secim", title: "Aynı konu, sıra ve anlatıcıda kayıt varsa onun bağlantısını bu videoyla değiştirir (YouTube → Bunny geçişi)" }, ust, " Aynı sıradaki eski kaydı bu videoyla değiştir"))), det), dur, cub);
   }
   async function etkinlikEkle(r, F) { let dur = null;
-    for (const f of F) if (/\.json$/i.test(f.name)) { try { dur = JSON.parse(await f.text()); } catch (e) {} }
-    r._duraklar = dur ? (dur.duraklar || []) : r._duraklar || [];
+    for (const f of F) if (/\.json$/i.test(f.name)) { try { const j = JSON.parse(await f.text()); if (j && Array.isArray(j.duraklar)) dur = j; } catch (e) {} }
+    r._duraklar = dur ? dur.duraklar : r._duraklar || [];
     for (const f of F) if (/\.html?$/i.test(f.name)) { const html = await f.text(), d = new DOMParser().parseFromString(html, "text/html"), m = d.querySelector('meta[name="kvc-sure"]'), t = ((d.querySelector("title") || {}).textContent || f.name).trim();
       const dk = (r._duraklar || []).find(x => String(x.etkinlik || "").split("/").pop() === f.name); const sn = dk ? +dk.zaman : m ? stSn(m.content) : null;
       const i = r.etk.findIndex(x => x.ad === f.name); const kay = { ad: f.name, html, baslik: t, sn }; if (i >= 0) r.etk[i] = kay; else r.etk.push(kay); }
     if (r._duraklar && r._duraklar.length) r.etk.forEach(x => { if (x.sn == null) { const dk = r._duraklar.find(z => String(z.etkinlik || "").split("/").pop() === x.ad); if (dk) x.sn = +dk.zaman; } });
+    // durma anı bilinmeyen dosyalar (ör. 7.1.1'deki P1_E1.html gibi video durağı olmayan sayfalar) videoya bağlanmaz
+    const bil = r.etk.filter(x => x.sn == null); if (bil.length) { r.atlanan = [...new Set([...(r.atlanan || []), ...bil.map(x => x.ad)])]; r.etk = r.etk.filter(x => x.sn != null); }
     r.etk.sort((p, q_) => (p.sn || 0) - (q_.sn || 0)); }
   let BL = null;
   async function dosyalariIsle(F) { uyari.textContent = ""; const bos = [];
     if (!BL && bunnyAyar().key) { try { BL = await bunnyListe(); } catch (e) { BL = null; } }
-    const vid = F.filter(f => /\.(mp4|mov|webm)$/i.test(f.name)), diger = F.filter(f => !vid.includes(f));
+    F = F.filter(f => !dosyaAtla(f._yol || f.name)); const vid = F.filter(f => /\.(mp4|mov|webm)$/i.test(f.name)), diger = F.filter(f => !vid.includes(f));
     for (const f of vid) { const k = dosyaAnahtar(f._yol || f.name); let r = k && SATIR.find(x => x.anahtar === k); if (r) { r.mp4 = f; r.sure = await dosyaSure(f); r.ad = f.name; r.yenile(); continue; } satirEkle({ mp4: f, ad: f.name }); }
     if (BL) for (const r of SATIR) { if (r.bunnyId || !r.mp4 || r.eslesti) continue; r.eslesti = true;
       const A = BL.filter(v => v.title === r.mp4.name || (r.anahtar && dosyaAnahtar(v.title || "") === r.anahtar)); if (!A.length) continue;
@@ -11578,10 +11583,11 @@ async function yonVideoStudyo(ic) {
     for (const [r, L] of grup) { const et = [];
       for (const f of L) { const ad = f.name;
         if (/\.(srt|vtt)$/i.test(ad)) { r.srt = f; r.adim.altyazi = false; }
-        else if (/\.(png|jpe?g)$/i.test(ad)) { r.kapak = f; r.adim.kapak = false; }
+        else if (/\.(png|jpe?g)$/i.test(ad)) { const yol = f._yol || ad; if (/kucuk_resim|kapak|thumb/i.test(ad) || !yol.includes("/") || /(^|\/)youtube\//i.test(yol)) { r.kapak = f; r.adim.kapak = false; } }
         else if (/^YOUTUBE_METIN\.txt$/i.test(ad)) { const o = ytMetinOku(await f.text()); if (o["BAŞLIK"]) r.baslik = o["BAŞLIK"]; if (o["AÇIKLAMA"]) { r.aciklama = o["AÇIKLAMA"]; const m1 = r.aciklama.match(/Anlatan:\s*(.+)/); if (m1) r.anlatici = m1[1].trim(); const m2 = r.aciklama.match(/^\s*(\d{1,2}:\d{2})\s+Toparlayal[ıi]m/im); if (m2) r.ozet = m2[1]; } if (o["ETİKETLER"]) r.etiket = o["ETİKETLER"];
           const m3 = (r.baslik || "").match(/(\d\.\d\.\d+)\s+B[öo]l[üu]m\s+(\d+)/i); if (m3) { r.kod = r.kod || m3[1]; r.sira = r.sira || m3[2]; } }
-        else if (/\.(html?|json)$/i.test(ad)) et.push(f); }
+        else if (/\.html?$/i.test(ad)) { const yol = f._yol || ad; if (!yol.includes("/") || /(^|\/)etkinlik\//i.test(yol)) et.push(f); }
+        else if (/\.json$/i.test(ad) && /duraklar/i.test(ad)) et.push(f); }
       if (et.length) await etkinlikEkle(r, et); r.doldur(); }
     if (bos.length) uyari.textContent = `Şu dosyalar bir videoyla eşleşmedi, ilgili satırdaki düğmeyle seçin: ${bos.slice(0, 8).join(", ")}${bos.length > 8 ? " …" : ""}`;
     sayim(); }
