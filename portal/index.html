@@ -11578,6 +11578,8 @@ async function yonVideoStudyo(ic) {
       if (r._bunnyAday == null) r._bunnyAday = b.guid; r.yenile(); }
     const grup = new Map();
     for (const f of diger) { const yol = f._yol || f.name; if (/(^|\/)(_eski|node_modules)\//.test(yol)) continue; let k = dosyaAnahtar(yol); let r = k && SATIR.find(x => x.anahtar === k);
+      // anahtar çıkmazsa (ör. yalnız "P1" klasörü bırakıldı, etkinlik adı V1_E1): aynı paket klasöründeki videonun satırına bağla
+      if (!r) { const kok = yol.split("/")[0]; const A = yol.includes("/") ? SATIR.filter(x => x.mp4 && (x.mp4._yol || "").split("/")[0] === kok) : []; if (A.length === 1) r = A[0]; }
       if (!r && SATIR.length === 1) r = SATIR[0]; if (!r) { bos.push(f.name); continue; }
       if (!grup.has(r)) grup.set(r, []); grup.get(r).push(f); }
     for (const [r, L] of grup) { const et = [];
