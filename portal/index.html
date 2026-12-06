@@ -8355,7 +8355,8 @@ function kazanimBasamak(f, oid) {
     const w = W[z] || 1; sw += w; m++; if (c === "D") { sd += w; if (z !== "K") ust++; } }));
   const g = 0.25, skor = sw ? Math.max(0, (sd - g * sw) / (sw * (1 - g))) : 0;
   let b = hepsi === 0 ? 0 : (m < 5 || skor < 0.4) ? 1 : (m >= 8 && skor >= 0.7 && ust >= 2) ? 3 : 2;
-  try { const U = depo.al(`usta_${oid}`, {}) || {}; if (b >= 3 && U[f.kod] && U[f.kod].gecti) b = 4; } catch (e) {}
+  // Usta: sınavı geçen öğrenci kalır; Usta olduktan sonra çözdüğü testlerde (en az 5 soru) yanlış oranı %40 ve üstüne çıkarsa Uzman'a döner, sınava yeniden girer
+  try { const U = depo.al(`usta_${oid}`, {}) || {}, u = U[f.kod]; if (b >= 3 && u && u.gecti) { let yn = 0, yy = 0; A.T.forEach(({ x, s }) => { if (String(s.tarih || "").slice(0, 10) > (u.gecti_tarih || u.son || "")) { yn += (s.dogru || 0) + (s.yanlis || 0); yy += s.yanlis || 0; } }); b = yn >= 5 && yy / yn >= 0.4 ? 3 : 4; } } catch (e) {}
   const takim = +f.seviye <= 4 ? BASAMAK_AD.doga : BASAMAK_AD.kesif;
   return { b, ad: takim[b], m, skor: Math.round(skor * 100) };
 }
@@ -8365,7 +8366,7 @@ function ustaSinavKutusu(f) {
   const b = h("button", { class: "btn ana", type: "button", disabled: bugunmu, on: { click: () => {
     const L = gvKarisimSec([f.kod], 6, new Set(), 4);
     if (L.length < 6) { bilgi("<p>Bu konuda soru bankasında 6 soruluk sınav için yeterli soru yok.</p>"); return; }
-    gvKisiselCoz(L, `Ustalık sınavı · ${f.kod}`, (dogru, n) => { const V = depo.al(`usta_${BEN.id}`, {}) || {}, gecti = dogru >= 5; V[f.kod] = { son: bugun(), dogru, gecti: gecti || (V[f.kod] && V[f.kod].gecti) || false }; depo.yaz(`usta_${BEN.id}`, V);
+    gvKisiselCoz(L, `Ustalık sınavı · ${f.kod}`, (dogru, n) => { const V = depo.al(`usta_${BEN.id}`, {}) || {}, gecti = dogru >= 5; V[f.kod] = { son: bugun(), dogru, gecti, gecti_tarih: gecti ? bugun() : "" }; depo.yaz(`usta_${BEN.id}`, V);
       return gecti ? "Tebrikler, bu konuda Usta oldun! 🏆" : "Bu sefer olmadı. Yanlışlarına bak, yarın yeniden deneyebilirsin."; }); } } }, "Ustalık sınavına gir (6 soru)");
   return h("div", { class: "ok-alt", style: "margin:0 0 10px" }, b, h("small", { class: "not" }, bugunmu ? "Bugün denedin; yarın yeniden girebilirsin." : "5 doğru yapınca Usta olursun. Günde bir deneme hakkın var."));
 }
