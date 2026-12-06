@@ -8360,18 +8360,27 @@ function kazanimBasamak(f, oid) {
   const takim = +f.seviye <= 4 ? BASAMAK_AD.doga : BASAMAK_AD.kesif;
   return { b, ad: takim[b], m, skor: Math.round(skor * 100) };
 }
+// basamakları sunucuya yazar (114_kazanim_basamak.sql); yalnız değişenleri gönderir. Kurulmamışsa sessizce geçer.
+async function basamakSenkron() {
+  if (ROL !== "ogr" || ONIZLEME || !BEN) return;
+  try { const onbellek = depo.al(`bas_onbellek_${BEN.id}`, {}) || {}, yeni = [], kayit = [];
+    const kodlar = [...new Set(Object.keys(SONUC[BEN.id] || {}).map(t => TID[t] && TID[t].f.kod).filter(Boolean))];
+    kodlar.forEach(kod => { const f = VERI.find(x => x.kod === kod); if (!f) return; const k = kazanimBasamak(f, BEN.id), im = `${k.b}|${k.skor}|${k.m}`; if (onbellek[kod] !== im) { kayit.push({ kod, b: k.b, skor: k.skor, m: k.m }); yeni.push([kod, im]); } });
+    if (!kayit.length) return; await q(sb.rpc("basamak_kaydet", { p_kayit: kayit })); yeni.forEach(([k, v]) => { onbellek[k] = v; }); depo.yaz(`bas_onbellek_${BEN.id}`, onbellek);
+  } catch (e) { console.warn("basamak senkron:", e && e.message); }
+}
 // Ustalık Sınavı (Faz 1): Uzman basamağındaki öğrenci, konuda 6 soruluk (ağırlığı zor) sınava girer; 5 doğru ile Usta olur. Günde bir deneme.
 function ustaSinavKutusu(f) {
   const U = depo.al(`usta_${BEN.id}`, {}) || {}, son = U[f.kod] && U[f.kod].son, bugunmu = son === bugun();
   const b = h("button", { class: "btn ana", type: "button", disabled: bugunmu, on: { click: () => {
     const L = gvKarisimSec([f.kod], 6, new Set(), 4);
     if (L.length < 6) { bilgi("<p>Bu konuda soru bankasında 6 soruluk sınav için yeterli soru yok.</p>"); return; }
-    gvKisiselCoz(L, `Ustalık sınavı · ${f.kod}`, (dogru, n) => { const V = depo.al(`usta_${BEN.id}`, {}) || {}, gecti = dogru >= 5; V[f.kod] = { son: bugun(), dogru, gecti, gecti_tarih: gecti ? bugun() : "" }; depo.yaz(`usta_${BEN.id}`, V);
+    gvKisiselCoz(L, `Ustalık sınavı · ${f.kod}`, (dogru, n) => { const V = depo.al(`usta_${BEN.id}`, {}) || {}, gecti = dogru >= 5; V[f.kod] = { son: bugun(), dogru, gecti, gecti_tarih: gecti ? bugun() : "" }; depo.yaz(`usta_${BEN.id}`, V); setTimeout(basamakSenkron, 300);
       return gecti ? "Tebrikler, bu konuda Usta oldun! 🏆" : "Bu sefer olmadı. Yanlışlarına bak, yarın yeniden deneyebilirsin."; }); } } }, "Ustalık sınavına gir (6 soru)");
   return h("div", { class: "ok-alt", style: "margin:0 0 10px" }, b, h("small", { class: "not" }, bugunmu ? "Bugün denedin; yarın yeniden girebilirsin." : "5 doğru yapınca Usta olursun. Günde bir deneme hakkın var."));
 }
 function konuDetay(f) {
-  nedenYukle();
+  nedenYukle(); basamakSenkron();
   const A = konuAnaliz(f, BEN.id); $("#dlgIc").innerHTML = "";
   const kap = h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0 0 2px" }, fAd(f)),
     h("p", { class: "not", style: "margin:0 0 10px" }, A.p != null ? `Başarın %${A.p} (${A.d}/${A.n} doğru)${A.sinif != null ? ` · sınıf ortalaması %${A.sinif}` : ""}` : "Bu konuda henüz test çözmedin."));
@@ -9294,9 +9303,12 @@ async function ogtTakipSayfa(ic) {
   const simdi = Date.now(), gunOnce = s => s ? Math.floor((simdi - new Date(s).getTime()) / 864e5) : null, bugunS = bugun();
   let TK = []; try { TK = await q(sb.from("takip_kayit").select("*").in("ogrenci_id", L.map(o => o.id)).order("tarih", { ascending: false })); } catch (e) {}
   // hata nedeni (113_hata_nedeni_ogretmen.sql): baskın neden + "örüntü" uyarısı (aynı konuda 3'ten fazla dikkat/okuma beyanı bilgi eksiği sayılır)
+  const BS = {}; try { (await q(sb.from("kazanim_basamak").select("ogrenci_id,kod,basamak,sayilan").in("ogrenci_id", L.map(o => o.id)))).forEach(r => (BS[r.ogrenci_id] = BS[r.ogrenci_id] || []).push(r)); } catch (e) {}
   const HN = {}; try { (await q(sb.from("hata_nedeni").select("ogrenci_id,test_id,soru_no,neden").in("ogrenci_id", L.map(o => o.id)))).forEach(r => (HN[r.ogrenci_id] = HN[r.ogrenci_id] || []).push(r)); } catch (e) {}
   L.forEach(o => { o.once = gunOnce(o.son); const S = SONUC[o.id] || {}, N = [];
     { const R = HN[o.id] || [], D = {}, P = {}; R.forEach(r => { D[r.neden] = (D[r.neden] || 0) + 1; if (r.neden === "dikkat" || r.neden === "okuma") { const kod = TID[r.test_id] ? TID[r.test_id].f.kod : "?"; const a = P[kod] = P[kod] || { dikkat: 0, okuma: 0 }; a[r.neden]++; } });
+      { const B = BS[o.id] || [], sy = [0, 0, 0, 0, 0]; B.forEach(r => sy[r.basamak]++); const ad = +o.seviye <= 4 ? BASAMAK_AD.doga : BASAMAK_AD.kesif;
+        o.basOzet = B.length ? [4, 3, 2, 1].filter(i => sy[i]).map(i => `${sy[i]} ${ad[i]}`).join(" · ") : ""; o.basZayif = B.filter(r => r.basamak <= 1 && (r.sayilan || 0) >= 5).length; if (o.basZayif) N.push([`${o.basZayif} konuda ilk basamakta`, "e-zayif"]); }
       const bas = Object.entries(D).sort((a, b) => b[1] - a[1])[0]; o.hnedenOzet = bas ? `${NEDEN_KISA[bas[0]] || bas[0]} (${bas[1]}/${R.length})` : "";
       Object.entries(P).forEach(([kod, a]) => { const t = a.dikkat + a.okuma; if (t > 3) N.push([`${kod}: ${t} dikkat/okuma beyanı (örüntü)`, "e-orta"]); }); }
     if (o.once == null) N.push(["Hiç çalışmadı", "e-zayif"]); else if (o.once >= 7) N.push([`${o.once} gündür çalışmıyor`, "e-zayif"]); else if (o.once >= 3) N.push([`${o.once} gündür çalışmıyor`, "e-orta"]);
@@ -9324,13 +9336,14 @@ async function ogtTakipSayfa(ic) {
     hepsi.addEventListener("change", () => { G.forEach(o => hepsi.checked ? sec.add(o.id) : sec.delete(o.id)); ciz(); });
     const sonYaz = o => o.once == null ? h("span", { class: "etiket e-zayif" }, "hiç çalışmadı") : o.once === 0 ? h("span", { class: "etiket e-iyi" }, "bugün") : h("span", { class: "etiket " + (o.once >= 7 ? "e-zayif" : o.once >= 3 ? "e-orta" : "e-iyi") }, `${o.once} gün önce`);
     k.append(h("div", { class: "tablo-kap" }, h("table", { class: "yon-tablo takip-tablo" },
-      h("thead", {}, h("tr", {}, h("th", {}, hepsi), h("th", {}, "Öğrenci"), h("th", {}, "Seviye"), h("th", {}, "Bu hafta"), h("th", {}, "Görev"), h("th", {}, "Seri"), h("th", {}, "Durum"), h("th", {}, "Hata nedeni"), h("th", {}, "Son işlem"), h("th", {}, ""))),
+      h("thead", {}, h("tr", {}, h("th", {}, hepsi), h("th", {}, "Öğrenci"), h("th", {}, "Seviye"), h("th", {}, "Bu hafta"), h("th", {}, "Görev"), h("th", {}, "Seri"), h("th", {}, "Durum"), h("th", {}, "Hata nedeni"), h("th", {}, "Basamaklar"), h("th", {}, "Son işlem"), h("th", {}, ""))),
       h("tbody", {}, ...G.map(o => { const cb = h("input", { type: "checkbox", "aria-label": `${o.numara} ${o.takma_ad} seç` }); cb.checked = sec.has(o.id);
         cb.addEventListener("change", () => { cb.checked ? sec.add(o.id) : sec.delete(o.id); ciz(); });
         return h("tr", {}, h("td", {}, cb), h("td", {}, h("b", {}, `${o.numara} · ${o.takma_ad}`)), h("td", { class: "sayi" }, `${o.seviye} · ${o.xp} XP`), h("td", { class: "sayi" }, `${o.hafta_xp} XP`),
           h("td", {}, h("span", { class: "etiket " + (o.gorev >= 4 ? "e-iyi" : o.gorev ? "e-orta" : "e-zayif") }, `${o.gorev}/4`)), h("td", { class: "sayi" }, `${o.seri} gün`),
           h("td", {}, o.neden.length ? h("span", { style: "display:flex;flex-wrap:wrap;gap:4px;white-space:normal;max-width:240px" }, ...o.neden.map(([a, c]) => h("span", { class: "etiket " + c }, a))) : sonYaz(o)),
           h("td", {}, o.hnedenOzet ? h("small", { style: "white-space:normal" }, o.hnedenOzet) : h("small", { class: "not" }, "–")),
+          h("td", {}, o.basOzet ? h("small", { style: "white-space:normal" }, o.basOzet) : h("small", { class: "not" }, "–")),
           h("td", {}, o.islem ? h("span", { style: "display:flex;flex-direction:column;gap:2px" }, h("small", { style: "white-space:normal" }, `${TAKIP_EYLEM[o.islem.eylem] || o.islem.eylem} · ${gun(o.islem.tarih)}`),
             h("span", { class: "etiket " + (o.dondu ? "e-iyi" : "e-orta") }, o.dondu ? "✓ sonra çalıştı" : "henüz dönmedi")) : h("span", { class: "not" }, "–")),
           h("td", {}, h("span", { style: "display:flex;gap:6px" }, h("button", { class: "btn ana", type: "button", on: { click: () => takipIslem(o) } }, "İşlem"),
@@ -9485,6 +9498,7 @@ function hataKonuSecimi(L0, baslik) {
   guncelle(); try { d.showModal(); } catch (er) { d.setAttribute("open", ""); }
 }
 async function ogrGenel(ic) {
+  nedenYukle().then(() => basamakSenkron());
   ic.append(bas("Genel bakış", "Bu haftanın özeti, güçlü ve zayıf yönlerin; koçun da sana ödev ve çalışma programı önerir."));
   if (!SINIF && !BEN) return;
   const V = gvVeri(), K = gvKonular(), Z = gvZayif(K), hb = V.hafta, gc = V.gecen, ho = gvOran(hb), go = gvOran(gc);
