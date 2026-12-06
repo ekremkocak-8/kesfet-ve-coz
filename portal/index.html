@@ -8355,15 +8355,27 @@ function kazanimBasamak(f, oid) {
     const w = W[z] || 1; sw += w; m++; if (c === "D") { sd += w; if (z !== "K") ust++; } }));
   const g = 0.25, skor = sw ? Math.max(0, (sd - g * sw) / (sw * (1 - g))) : 0;
   let b = hepsi === 0 ? 0 : (m < 5 || skor < 0.4) ? 1 : (m >= 8 && skor >= 0.7 && ust >= 2) ? 3 : 2;
+  try { const U = depo.al(`usta_${oid}`, {}) || {}; if (b >= 3 && U[f.kod] && U[f.kod].gecti) b = 4; } catch (e) {}
   const takim = +f.seviye <= 4 ? BASAMAK_AD.doga : BASAMAK_AD.kesif;
   return { b, ad: takim[b], m, skor: Math.round(skor * 100) };
+}
+// Ustalık Sınavı (Faz 1): Uzman basamağındaki öğrenci, konuda 6 soruluk (ağırlığı zor) sınava girer; 5 doğru ile Usta olur. Günde bir deneme.
+function ustaSinavKutusu(f) {
+  const U = depo.al(`usta_${BEN.id}`, {}) || {}, son = U[f.kod] && U[f.kod].son, bugunmu = son === bugun();
+  const b = h("button", { class: "btn ana", type: "button", disabled: bugunmu, on: { click: () => {
+    const L = gvKarisimSec([f.kod], 6, new Set(), 4);
+    if (L.length < 6) { bilgi("<p>Bu konuda soru bankasında 6 soruluk sınav için yeterli soru yok.</p>"); return; }
+    gvKisiselCoz(L, `Ustalık sınavı · ${f.kod}`, (dogru, n) => { const V = depo.al(`usta_${BEN.id}`, {}) || {}, gecti = dogru >= 5; V[f.kod] = { son: bugun(), dogru, gecti: gecti || (V[f.kod] && V[f.kod].gecti) || false }; depo.yaz(`usta_${BEN.id}`, V);
+      return gecti ? "Tebrikler, bu konuda Usta oldun! 🏆" : "Bu sefer olmadı. Yanlışlarına bak, yarın yeniden deneyebilirsin."; }); } } }, "Ustalık sınavına gir (6 soru)");
+  return h("div", { class: "ok-alt", style: "margin:0 0 10px" }, b, h("small", { class: "not" }, bugunmu ? "Bugün denedin; yarın yeniden girebilirsin." : "5 doğru yapınca Usta olursun. Günde bir deneme hakkın var."));
 }
 function konuDetay(f) {
   nedenYukle();
   const A = konuAnaliz(f, BEN.id); $("#dlgIc").innerHTML = "";
   const kap = h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0 0 2px" }, fAd(f)),
     h("p", { class: "not", style: "margin:0 0 10px" }, A.p != null ? `Başarın %${A.p} (${A.d}/${A.n} doğru)${A.sinif != null ? ` · sınıf ortalaması %${A.sinif}` : ""}` : "Bu konuda henüz test çözmedin."));
-  if (A.n) { const KB = kazanimBasamak(f, BEN.id); kap.append(h("p", { style: "margin:0 0 10px" }, h("span", { class: "etiket e-mavi" }, `Basamağın: ${KB.ad}`), h("small", { class: "not", style: "margin-left:8px" }, KB.b >= 3 ? "Usta basamağı için Ustalık Sınavı gerekecek." : `Sayılan soru: ${KB.m} · düzeltilmiş skor %${KB.skor}`)));
+  if (A.n) { const KB = kazanimBasamak(f, BEN.id); kap.append(h("p", { style: "margin:0 0 10px" }, h("span", { class: "etiket e-mavi" }, `Basamağın: ${KB.ad}`), h("small", { class: "not", style: "margin-left:8px" }, KB.b >= 4 ? "Ustalık sınavını geçtin." : KB.b >= 3 ? "Usta olmak için Ustalık Sınavı'nı geç." : `Sayılan soru: ${KB.m} · düzeltilmiş skor %${KB.skor}`)));
+    if (KB.b === 3) kap.append(ustaSinavKutusu(f));
     const z = h("div", { class: "liste" }); ["K", "O", "Z"].forEach(k => A.zr[k] && z.append(cubukSatir(ZORLUK[k] + " sorular", A.zr[k].d, A.zr[k].n)));
     const s = h("div", { class: "liste" }); Object.entries(A.su).sort().forEach(([k, v]) => s.append(cubukSatir(surecAd(k, f), v.d, v.n)));
     const t = h("div", { class: "liste" }); A.T.forEach(({ x, s: r }) => { const o = (SINIF_ORT || {})[x.id];
@@ -9400,9 +9412,9 @@ function karisimSayi(adet, oran) {   // en büyük kalan yöntemi; adet >= 3 ise
   if (adet >= 3) for (const i of [0, 1]) if (!say[i]) { const j = say.indexOf(Math.max(...say)); say[j]--; say[i]++; }
   return say;
 }
-function gvKarisimSec(kodlar, adet, haric) {
+function gvKarisimSec(kodlar, adet, haric, basamak) {
   const S = benimSonuc(), tohum = bugun() + BEN.id, ZK = ["K", "O", "Z"], pay = Math.max(1, Math.ceil(adet / Math.max(kodlar.length, 1))), out = [];
-  const gruplar = kodlar.map(kod => { const f = VERI.find(x => x.kod === kod), b = f ? kazanimBasamak(f, BEN.id).b : 1, havuz = { K: [], O: [], Z: [] };
+  const gruplar = kodlar.map(kod => { const f = VERI.find(x => x.kod === kod), b = basamak != null ? basamak : f ? kazanimBasamak(f, BEN.id).b : 1, havuz = { K: [], O: [], Z: [] };
     TEST.filter(x => x.f === f && x.t.tip === "SB").forEach(x => x.t.sorular.forEach(sq => { const no = +sq[0]; if (haric.has(`${x.id}-${no}`) || !havuz[sq[2]]) return;
       havuz[sq[2]].push({ t: x.id, n: no, k: f.kod, o: S[x.id] ? 1 : 0, r: gvRastgele(`${tohum}${x.id}${no}`) }); }));
     ZK.forEach(z => havuz[z].sort((a, c) => a.o - c.o || a.r - c.r));
@@ -9423,13 +9435,13 @@ function gvOdevSec(kodlar, adet, zor, haric) {
   const out = []; for (let i = 0; out.length < adet; i++) { let var_ = false; for (const L of listeler) if (L[i] && out.length < adet) { out.push(L[i]); var_ = true; } if (!var_) break; }
   return out;
 }
-async function gvKisiselCoz(L, baslik) {   // online çözüm: soru soru, anında geri bildirim
+async function gvKisiselCoz(L, baslik, bitirFn) {   // online çözüm: soru soru, anında geri bildirim
   const d = $("#dlg"), x = $("#dlgIc"); let i = 0, dogru = 0; const yanlis = [];
   try { d.showModal(); } catch (er) { d.setAttribute("open", ""); }
   const ciz = async () => {
     x.innerHTML = "";
-    if (i >= L.length) { depo.yaz(`kodev_son_${BEN.id}`, { tarih: bugun(), dogru, n: L.length });
-      x.append(h("div", { class: "havuz-coz" }, h("h3", { style: "margin:0 0 6px" }, "Ödev bitti"), h("p", { style: "font-size:18px;margin:0 0 6px" }, `${L.length} sorudan `, h("b", {}, `${dogru} doğru`)),
+    if (i >= L.length) { const ek = bitirFn ? bitirFn(dogru, L.length) : null; if (!bitirFn) depo.yaz(`kodev_son_${BEN.id}`, { tarih: bugun(), dogru, n: L.length });
+      x.append(h("div", { class: "havuz-coz" }, h("h3", { style: "margin:0 0 6px" }, bitirFn ? "Sınav bitti" : "Ödev bitti"), h("p", { style: "font-size:18px;margin:0 0 6px" }, `${L.length} sorudan `, h("b", {}, `${dogru} doğru`)), ek ? h("p", { style: "margin:0 0 6px" }, ek) : null,
         h("p", { class: "not", style: "margin:0 0 10px" }, yanlis.length ? `Yanlışların: ${yanlis.map(e => `${e.k} · ${e.n}. soru`).join(", ")}. Bu konulara bir daha bak.` : "Hiç yanlışın yok, harika!"),
         h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { d.close(); uygulama(); } } }, "Kapat")))); return; }
     const e = L[i]; x.append(h("p", { class: "not" }, "Soru yükleniyor…"));
