@@ -8292,11 +8292,27 @@ function gelisimGrafik(oid, filtre) {
 }
 function cubukSatir(ad, d, n, alt) { const p = n ? Math.round(100 * d / n) : 0;
   return h("div", { class: "satir" }, h("div", { class: "ad" }, ad, h("small", {}, alt || `${d}/${n} doğru`)), h("div", { class: "cubuk", role: "img", "aria-label": `%${p}` }, h("i", { style: `width:${p}%;background:var(--${renk(p)})` })), h("span", { class: "etiket sayi e-" + renk(p) }, `%${p}`)); }
+// ---------- kazanım basamağı (Faz 1, v1): yazar zorluğu + şans düzeltmesi + hata nedeni; "Usta" için Ustalık Sınavı gerekir (henüz yok) ----------
+const NEDEN_SAYILMAZ_Y = new Set(["okuma", "dikkat", "sure", "tahmin"]);   // bu nedenle yapılan yanlış basamağı düşürmez
+const NEDEN_SAYILMAZ_B = new Set(["emin", "anlamadim", "sure", "zor", "atladim"]);
+function kazanimBasamak(f, oid) {
+  const A = konuAnaliz(f, oid), H = oid === (BEN && BEN.id) ? (HNEDEN || {}) : {}, W = { K: 1, O: 1.5, Z: 2 }; let sw = 0, sd = 0, m = 0, ust = 0, hepsi = 0;
+  A.T.forEach(({ x, s }) => x.t.sorular.forEach(([no, , z], i) => { const c = s.isaret[i]; if (!c) return; hepsi++;
+    const nd = H[`${x.id}-${no}`];
+    if (c === "Y" && NEDEN_SAYILMAZ_Y.has(nd)) return;
+    if (c === "B" && nd !== "bilmiyordum") return;   // boş: nedeni "bilmiyordum" değilse kanıt sayılmaz
+    const w = W[z] || 1; sw += w; m++; if (c === "D") { sd += w; if (z !== "K") ust++; } }));
+  const g = 0.25, skor = sw ? Math.max(0, (sd - g * sw) / (sw * (1 - g))) : 0;
+  let b = hepsi === 0 ? 0 : (m < 5 || skor < 0.4) ? 1 : (m >= 8 && skor >= 0.7 && ust >= 2) ? 3 : 2;
+  const takim = +f.seviye <= 4 ? BASAMAK_AD.doga : BASAMAK_AD.kesif;
+  return { b, ad: takim[b], m, skor: Math.round(skor * 100) };
+}
 function konuDetay(f) {
+  nedenYukle();
   const A = konuAnaliz(f, BEN.id); $("#dlgIc").innerHTML = "";
   const kap = h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0 0 2px" }, fAd(f)),
     h("p", { class: "not", style: "margin:0 0 10px" }, A.p != null ? `Başarın %${A.p} (${A.d}/${A.n} doğru)${A.sinif != null ? ` · sınıf ortalaması %${A.sinif}` : ""}` : "Bu konuda henüz test çözmedin."));
-  if (A.n) {
+  if (A.n) { const KB = kazanimBasamak(f, BEN.id); kap.append(h("p", { style: "margin:0 0 10px" }, h("span", { class: "etiket e-mavi" }, `Basamağın: ${KB.ad}`), h("small", { class: "not", style: "margin-left:8px" }, KB.b >= 3 ? "Usta basamağı için Ustalık Sınavı gerekecek." : `Sayılan soru: ${KB.m} · düzeltilmiş skor %${KB.skor}`)));
     const z = h("div", { class: "liste" }); ["K", "O", "Z"].forEach(k => A.zr[k] && z.append(cubukSatir(ZORLUK[k] + " sorular", A.zr[k].d, A.zr[k].n)));
     const s = h("div", { class: "liste" }); Object.entries(A.su).sort().forEach(([k, v]) => s.append(cubukSatir(surecAd(k, f), v.d, v.n)));
     const t = h("div", { class: "liste" }); A.T.forEach(({ x, s: r }) => { const o = (SINIF_ORT || {})[x.id];
