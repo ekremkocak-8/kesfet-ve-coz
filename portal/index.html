@@ -7725,6 +7725,19 @@ async sinif(ic) {
   fil.onchange = fdur.onchange = ara.oninput = ciz;
   ic.append(h("div", { class: "kredi-kutular" }, kutu("Okul", new Set(S.map(s => s.okul_id || s.okul).filter(Boolean)).size), kutu("Sınıf", S.length), kutu("Öğretmeni atanmamış", S.filter(s => !s.ogretmen_id).length), kutu("Öğrenci", S.reduce((a, s) => a + +(s.ogrenci || 0), 0))),
     h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0" }, fil, fdur, ara), h("p", { class: "not", style: "margin:10px 0 0" }, "Öğrenci eklemek, silmek ya da şifre yenilemek için: okulun satırını açın, sınıfın yanındaki “Öğrenciler · ekle / sil” düğmesine basın. Öğrenci listesi bu sayfanın en altında açılır; yeni öğrenci için üstteki “＋ Yeni öğrenci” ve “⬆ Toplu yükle” düğmelerini kullanın.")), liste, ayr); ciz();
+  /* 08.12.2026: toplu öğretmen atama: süzgeçteki (il, arama) öğretmeni atanmamış sınıfların hepsini seçilen öğretmene bağlar */
+  if (!eski) { const ts = h("select", { "aria-label": "Atanacak öğretmen" }, h("option", { value: "" }, "Öğretmen seç"), ...(OZET.ogretmenler || []).filter(t => t.aktif !== false).map(t => h("option", { value: t.id }, t.ad)));
+    const dz = h("small", { class: "not", role: "status" }), dg = h("button", { class: "btn ana", type: "button" }, "Atanmamış sınıfları ata");
+    const aday = () => { const t = ara.value.trim().toLocaleLowerCase("tr"); return S.filter(x => !x.ogretmen_id && (!fil.value || x.il === fil.value) && (!t || [x.okul, x.il, x.ilce, x.ad, x.okul_kod, x.kurum_kodu].filter(Boolean).join(" ").toLocaleLowerCase("tr").includes(t))); };
+    const say = () => { dg.textContent = `Atanmamış ${aday().length} sınıfı ata`; }; say(); fil.addEventListener("change", say); ara.addEventListener("input", say);
+    dg.onclick = async () => { const L = aday(); if (!ts.value) { dz.textContent = "Önce öğretmeni seçin."; return; } if (!L.length) { dz.textContent = "Atanacak sınıf yok."; return; }
+      if (!confirm(`${L.length} sınıf, "${ts.selectedOptions[0].textContent}" öğretmenine atanacak (şu an öğretmeni olmayanlar; mevcut atamalar değişmez). Devam edilsin mi?`)) return;
+      dg.disabled = true; let n = 0, hata = null; const ad = ts.selectedOptions[0].textContent;
+      for (const x of L) { try { await q(sb.rpc("yon_sinif_ogretmen", { p_sinif: x.id, p_ogt: ts.value })); x.ogretmen_id = ts.value; x.ogretmen = ad; n++; dz.textContent = `${n}/${L.length}…`; } catch (e) { hata = hesapKurulmamis(e); break; } }
+      OZET = null; dg.disabled = false; dz.textContent = hata ? `${n} sınıf atandı; durdu: ${hata}` : `✓ ${n} sınıf atandı.`; say(); ciz(); };
+    const kf = ic.querySelector(".kredi-kutular"); const kart = h("div", { class: "kart" }, h("h4", { style: "margin:0 0 6px" }, "Toplu öğretmen atama"), h("p", { class: "not", style: "margin:0 0 8px" }, "Yukarıdaki il ve arama süzgecine uyan, öğretmeni olmayan sınıfların hepsini seçtiğiniz öğretmene bağlar. Öğretmeni olan sınıflara dokunmaz."),
+      h("div", { class: "ok-alt", style: "margin:0;flex-wrap:wrap;gap:8px;align-items:center" }, ts, dg, dz));
+    const sk = kf && kf.nextElementSibling; if (sk) sk.after(kart); else ic.append(kart); }
 },
 async ayar(ic) {
   ic.append(bas("Ayarlar", "Öğretmen davet kodu, branş listesi ve özel içerik deposu."));
