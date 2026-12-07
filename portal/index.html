@@ -1804,21 +1804,23 @@ const kac = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 // 17.11.2026: test bitince sıradaki adım önerisi (merdiven kuralı). Fasikül testi %70+ → sonraki test;
 // İlk Adım %70+ → aynı konunun Standart testi; İlk Adım %70 altı → yanlışları incele, tekrar çöz;
 // Standart %50+ → sıradaki konunun İlk Adım testi; Standart %50 altı → aynı konunun İlk Adım testi.
+// 7.12.2026: geçiş eşiği konudaki basamağa bağlı: Uzman/Usta (basamak 3-4) için %60, diğerleri için %70.
+function gecisEsik(f) { try { return kazanimBasamak(f, BEN.id).b >= 3 ? 60 : 70; } catch (e) { return 70; } }
 function sonrakiOneri(tid, yz) {
   const x = TID[tid]; if (!x) return null; const t = x.t, f = x.f, T = ogrTestler(f), bul = (tip, no) => T.find(z => z.tip === tip && z.no === no);
-  const ad = z => tad(z), iki = T.some(z => z.tip === "SB" && z.no > 12), id = z => `${f.kod}-${z.tip}${z.no}`;
+  const ad = z => tad(z), iki = T.some(z => z.tip === "SB" && z.no > 12), id = z => `${f.kod}-${z.tip}${z.no}`, E = gecisEsik(f);
   let m = null, h = null;
   if (t.tip === "F") { const n = bul("F", t.no + 1) || bul("B", 1);
-    if (yz >= 70) { m = n ? `Çok iyi! Sıradaki teste geçmek ister misin?` : "Fasikül testlerini bitirdin. Soru bankasına geçebilirsin."; h = n || (iki ? bul("SB", 1) : T.find(z => z.tip === "SB")); }
+    if (yz >= E) { m = n ? `Çok iyi! Sıradaki teste geçmek ister misin?` : "Fasikül testlerini bitirdin. Soru bankasına geçebilirsin."; h = n || (iki ? bul("SB", 1) : T.find(z => z.tip === "SB")); }
     else m = "Geçmeden önce yanlış yaptığın soruların çözümlerine bak ve her biri için nedenini seç; sonra bu testi tekrar çözebilirsin."; }
   else if (iki && (t.tip === "SB" || (t.tip === "B" && t.no > 1))) {
     const ilk = t.tip === "SB" ? t.no <= 12 : t.no === 2, k = t.tip === "SB" ? (ilk ? t.no : t.no - 12) : null;
     const es = t.tip === "SB" ? bul("SB", ilk ? k + 12 : k) : bul("B", ilk ? 3 : 2), sonrakiIlk = t.tip === "SB" ? ((k < 12 && bul("SB", k + 1)) || bul("B", 2)) : null;
-    if (ilk && yz >= 70) { m = "Bu konunun İlk Adım testini başardın. Aynı konunun Standart testine geçmek ister misin?"; h = es; }
-    else if (ilk) m = "Standart teste geçmeden önce yanlışlarının çözümüne bak ve bu İlk Adım testini tekrar çöz. %70'e ulaşınca Standart test açılmaya hazır.";
+    if (ilk && yz >= E) { m = "Bu konunun İlk Adım testini başardın. Aynı konunun Standart testine geçmek ister misin?"; h = es; }
+    else if (ilk) m = `Standart teste geçmeden önce yanlışlarının çözümüne bak ve bu İlk Adım testini tekrar çöz. %${E}'e ulaşınca Standart test açılmaya hazır.`;
     else if (yz >= 50) { m = sonrakiIlk ? "Bu konunun Standart testini de geçtin. Sıradaki konuya geçmek ister misin?" : "Soru bankasının bütün konularını bitirdin."; h = sonrakiIlk; }
     else { m = "Bu konu biraz daha pekişmeli. Aynı konunun İlk Adım testine dönmek ister misin?"; h = es; } }
-  else if (t.tip === "SB" || t.tip === "B") { const n = bul(t.tip, t.no + 1); if (yz >= 70 && n) { m = "Sıradaki teste geçmek ister misin?"; h = n; } }
+  else if (t.tip === "SB" || t.tip === "B") { const n = bul(t.tip, t.no + 1); if (yz >= E && n) { m = "Sıradaki teste geçmek ister misin?"; h = n; } }
   return m ? { m, h: h ? id(h) : null, ad: h ? ad(h) : "" } : null;
 }
 // 17.11.2026 test yönergesi: test açılınca (ya da kalınan yerden sürdürülünce) öğrenci geçiş kuralını ve şu anki durumunu görür.
@@ -1826,7 +1828,7 @@ function sonrakiOneri(tid, yz) {
 function yonergeMetni(tid) {
   const x = TID[tid]; if (!x) return null; const t = x.t, f = x.f, T = ogrTestler(f), bul = (tip, no) => T.find(z => z.tip === tip && z.no === no);
   const son = z => { if (!z) return null; const DL = denemeler(BEN.id, `${f.kod}-${z.tip}${z.no}`); return DL.length ? DL[DL.length - 1].yuzde : null; };
-  const yz = p => p == null ? "henüz çözülmedi" : `%${p}`, iki = T.some(z => z.tip === "SB" && z.no > 12), bu = son(t);
+  const yz = p => p == null ? "henüz çözülmedi" : `%${p}`, iki = T.some(z => z.tip === "SB" && z.no > 12), bu = son(t), E = gecisEsik(f);
   let bs = ""; try { const kb = kazanimBasamak(f, BEN.id); bs = `<p>Bu konudaki basamağın: <b>${kb.ad}</b>${kb.b >= 3 ? "" : " · basamağın, çözdüğün soruların zorluğuna ve hata nedenlerine göre yükselir"}.</p>`; } catch (e) {}
   const ust = (bu != null ? `<p>Bu testteki son sonucun: <b>%${bu}</b>.</p>` : "") + bs;
   if (iki && (t.tip === "SB" || (t.tip === "B" && t.no > 1))) {
@@ -1835,12 +1837,12 @@ function yonergeMetni(tid) {
     const durum = `<p>Bu konuda şu an: <b>İlk Adım: ${yz(son(a))}</b> · <b>Standart: ${yz(son(b))}</b></p>` + bs;
     const sonB = t.tip === "B";
     return { bas: tad(t), html: durum + (ilk
-      ? "<p>Bu testte <b>%70 ve üstü</b> alırsan aynı konunun <b>Standart</b> testine geçeceksin (üst adım). %70'in altında kalırsan yanlışlarının çözümüne bakıp bu İlk Adım testini tekrar çözeceksin.</p>"
+      ? `<p>Bu testte <b>%${E} ve üstü</b> alırsan aynı konunun <b>Standart</b> testine geçeceksin (üst adım). %${E}'in altında kalırsan yanlışlarının çözümüne bakıp bu İlk Adım testini tekrar çözeceksin.</p>`
       : sonB ? "<p>Bu testte <b>%50 ve üstü</b> alırsan soru bankasını bitirmiş olacaksın. %50'nin altında kalırsan <b>İlk Adım</b> bağlam sorularına döneceksin (alt adım).</p>"
       : "<p>Bu testte <b>%50 ve üstü</b> alırsan <b>sıradaki konunun</b> İlk Adım testine geçeceksin. %50'nin altında kalırsan aynı konunun <b>İlk Adım</b> testine döneceksin (alt adım).</p>") };
   }
-  if (t.tip === "F") return { bas: `Fasikül · Test ${t.no}`, html: ust + "<p>Bu testte <b>%70 ve üstü</b> alırsan <b>sıradaki teste</b> geçmen önerilir. %70'in altında kalırsan önce yanlışlarının çözümüne bak, her yanlış ya da boş soru için <b>nedenini seç</b> (bilgi eksiği, işlem hatası, okuma hatası…) ve testi tekrar çöz.</p>" };
-  return { bas: tad(t), html: ust + "<p>Bu testte <b>%70 ve üstü</b> alırsan sıradaki teste geçmen önerilecek.</p>" };
+  if (t.tip === "F") return { bas: `Fasikül · Test ${t.no}`, html: ust + `<p>Bu testte <b>%${E} ve üstü</b> alırsan <b>sıradaki teste</b> geçmen önerilir. %${E}'in altında kalırsan önce yanlışlarının çözümüne bak, her yanlış ya da boş soru için <b>nedenini seç</b> (bilgi eksiği, işlem hatası, okuma hatası…) ve testi tekrar çöz.</p>` };
+  return { bas: tad(t), html: ust + `<p>Bu testte <b>%${E} ve üstü</b> alırsan sıradaki teste geçmen önerilecek.</p>` };
 }
 const yonergeA = () => `yonerge_gizle_${(BEN && BEN.id) || ""}`;
 function yonergeGoster(tid) {
