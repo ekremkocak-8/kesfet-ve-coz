@@ -2576,7 +2576,7 @@ function nedenSecici(tid, no, d, sinif) {
   kut.append(h("div", { class: "neden-baslik" }, d === "Y" ? "Bu soruyu neden yanlış yaptın?" : "Bu soruyu neden boş bıraktın?"), h("small", { class: "not" }, "İstersen seç; soru havuzuna bu nedenle birlikte girer."));
   const sat = h("div", { class: "neden-sec" });
   L.forEach(([c, a]) => { const b = h("button", { type: "button", class: "neden-dug", "aria-pressed": "false", on: { click: async () => { const yeni = (HNEDEN && HNEDEN[k]) === c ? "" : c;
-      try { await q(sb.rpc("hata_nedeni_kaydet", { p_test: tid, p_no: no, p_neden: yeni })); HNEDEN = HNEDEN || {}; if (yeni) HNEDEN[k] = yeni; else delete HNEDEN[k]; boya(yeni); durum.textContent = yeni ? "Kaydedildi." : "Neden kaldırıldı."; }
+      try { await q(sb.rpc("hata_nedeni_kaydet", { p_test: tid, p_no: no, p_neden: yeni })); HNEDEN = HNEDEN || {}; if (yeni) HNEDEN[k] = yeni; else delete HNEDEN[k]; boya(yeni); durum.textContent = yeni ? "Kaydedildi." : "Neden kaldırıldı."; setTimeout(() => { try { basamakSenkron(); } catch (e) {} }, 0); /* 08.12.2026: neden seçilince basamak sunucuya da yazılır */ }
       catch (e) { durum.textContent = /hata_neden|could not find|PGRST20[25]/i.test(String(e && e.message)) ? "Hata nedeni henüz açılmadı (111_hata_nedeni.sql)." : hataMetni(e); } } } }, a); B.push([c, b]); sat.append(b); });
   kut.append(sat, durum); nedenYukle().then(H => boya(H[k] || "")); return kut;
 }
