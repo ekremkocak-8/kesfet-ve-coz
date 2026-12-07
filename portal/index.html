@@ -1820,7 +1820,9 @@ function sonrakiOneri(tid, yz) {
     else if (ilk) m = `Standart teste geçmeden önce yanlışlarının çözümüne bak ve bu İlk Adım testini tekrar çöz. %${E}'e ulaşınca Standart test açılmaya hazır.`;
     else if (yz >= 50) { m = sonrakiIlk ? "Bu konunun Standart testini de geçtin. Sıradaki konuya geçmek ister misin?" : "Soru bankasının bütün konularını bitirdin."; h = sonrakiIlk; }
     else { m = "Bu konu biraz daha pekişmeli. Aynı konunun İlk Adım testine dönmek ister misin?"; h = es; } }
-  else if (t.tip === "SB" || t.tip === "B") { const n = bul(t.tip, t.no + 1); if (yz >= E && n) { m = "Sıradaki teste geçmek ister misin?"; h = n; } }
+  else if (t.tip === "SB" || t.tip === "B") { const n = bul(t.tip, t.no + 1); if (yz >= E && n) { m = "Sıradaki teste geçmek ister misin?"; h = n; }
+    else if (yz >= E) m = "Bu konunun testlerinde hedefe ulaştın. Konu detayından basamağına bakabilir, sıradaki konuya geçebilirsin.";
+    else m = `%${E}'in altında kaldın. Yanlış yaptığın soruların çözümlerine bak, her biri için nedenini seç; sonra bu testi tekrar çöz.`; }   /* 08.12.2026: önceden bu testlerde öneri çıkmıyordu */
   return m ? { m, h: h ? id(h) : null, ad: h ? ad(h) : "" } : null;
 }
 // 17.11.2026 test yönergesi: test açılınca (ya da kalınan yerden sürdürülünce) öğrenci geçiş kuralını ve şu anki durumunu görür.
@@ -1852,6 +1854,8 @@ function yonergeGoster(tid) {
 }
 window.__yonergeKapat = gizle => { if (gizle) depo.yaz(yonergeA(), true); try { $("#dlg").close(); } catch (e) { $("#dlg").removeAttribute("open"); } };
 window.__oneriAc = tid => { try { $("#dlg").close(); } catch (e) {} optikAc(tid); };
+/* 08.12.2026: Supabase bir istekte en çok 1000 satır verir; sınıf verisi sayfa sayfa çekilir (yap: her çağrıda yeni sorgu kurar) */
+async function tumu(yap) { const out = []; for (let a = 0; a < 200000; a += 1000) { const r = await q(yap().range(a, a + 999)); out.push(...(r || [])); if (!r || r.length < 1000) break; } return out; }
 const oneriHtml = (tid, yz) => { const o = sonrakiOneri(tid, yz); if (!o) return "";
   return `<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--lacivert2)"><p style="margin:0 0 8px;font-weight:700">${o.m}</p>` +
     (o.h ? `<button type="button" class="btn ana" onclick="__oneriAc('${o.h}')">${o.ad} →</button>` : "") + `</div>`; };
@@ -2493,6 +2497,7 @@ async function ogrYukle() {
   await bulutAl(); setTimeout(rozetHesapla, 900);
   setTimeout(() => { onemliDuyuruGoster(); odulKontrol().then(() => { if (SAYFA !== "ana" && SAYFA !== "basari") oyunKontrol(); }); }, 600);
   setTimeout(() => { try { planDestekKontrol(); } catch (e) {} }, 2600);
+  setTimeout(() => { try { nedenYukle().then(() => basamakSenkron()); } catch (e) {} }, 3200);   /* 08.12.2026: basamaklar girişte de sunucuya yazılır (Genel bakış açılmasa da öğretmen görür) */
 }
 // ---------- telefona kurulabilen uygulama (PWA): manifest.webmanifest + sw.js ----------
 let KURULUM_ISTEK = null;
@@ -2705,7 +2710,7 @@ async function odulKontrol() {
   const d = $("#dlg"); if (d.open) $("#dlgIc").append(kutu); else { $("#dlgIc").innerHTML = ""; $("#dlgIc").append(kutu); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } }
   return L;
 }
-async function etkYukle(sorgu) { ETKT = {}; try { (await q(sorgu)).forEach(e => { (ETKK[e.ogrenci_id] = ETKK[e.ogrenci_id] || {})[`${e.kod}|${e.tur}|${e.no}`] = true; if (e.tarih) (ETKT[e.ogrenci_id] = ETKT[e.ogrenci_id] || []).push(e.tarih); }); } catch (e) { console.warn("etkinlik kaydı okunamadı", e); } }
+async function etkYukle(sorgu) { ETKT = {}; try { (typeof sorgu === "function" ? await tumu(sorgu) : await q(sorgu)).forEach(e => { (ETKK[e.ogrenci_id] = ETKK[e.ogrenci_id] || {})[`${e.kod}|${e.tur}|${e.no}`] = true; if (e.tarih) (ETKT[e.ogrenci_id] = ETKT[e.ogrenci_id] || []).push(e.tarih); }); } catch (e) { console.warn("etkinlik kaydı okunamadı", e); } }
 async function ogtYukle() {
   SINIFLAR = (await q(sb.from("siniflar").select("*").order("olusturma"))).filter(x => !x.bireysel || x.ogretmen_id === OGT.id);
   try { SINIF_OGT = await q(sb.from("sinif_ogretmen").select("*")); OGT_ADLARI = {}; (await q(sb.from("ogretmenler").select("id,ad"))).forEach(o => OGT_ADLARI[o.id] = o.ad); } catch (e) { SINIF_OGT = []; }
@@ -2719,8 +2724,8 @@ async function sinifYukle() {
   OGR = await q(sb.from("ogrenciler").select("*").eq("sinif_id", SINIF.id).order("numara"));
   ODEV = await q(sb.from("odevler").select("*").eq("sinif_id", SINIF.id).order("olusturma", { ascending: false }));
   OGR.forEach(o => SONUC[o.id] = {});
-  if (OGR.length) (await q(sb.from("sonuclar").select("*").in("ogrenci_id", OGR.map(o => o.id)))).forEach(s => { (SONUC[s.ogrenci_id] = SONUC[s.ogrenci_id] || {})[s.test_id] = s; });
-  ETKK = {}; if (OGR.length) await etkYukle(sb.from("etkinlik_kayit").select("ogrenci_id,kod,tur,no,tarih").in("ogrenci_id", OGR.map(o => o.id)));
+  if (OGR.length) (await tumu(() => sb.from("sonuclar").select("*").in("ogrenci_id", OGR.map(o => o.id)).order("id"))).forEach(s => { (SONUC[s.ogrenci_id] = SONUC[s.ogrenci_id] || {})[s.test_id] = s; });
+  ETKK = {}; if (OGR.length) await etkYukle(() => sb.from("etkinlik_kayit").select("ogrenci_id,kod,tur,no,tarih").in("ogrenci_id", OGR.map(o => o.id)).order("ogrenci_id").order("kod").order("tur").order("no"));
   await denemeYukle(OGR.map(o => o.id));
 }
 async function anahtarAl(tid) {
@@ -3241,7 +3246,7 @@ async function optikAc(tid, ilk, ops) {
   if (genis) sol.className = "kart soru-kart ogr-sol";
   ic.append(serit, oyn);
   const kaydet = () => { if (!bitti) depo.yaz(tekrar ? tkA : taslakAnahtar(tid), cev); };
-  const isaretle = L => { if (bitti) return; cev[i] = cev[i] === L ? "" : L; kaydet(); ciz(); if (cev[i] && i < n - 1) setTimeout(() => { git(i + 1); }, 650); };
+  const isaretle = L => { if (bitti) return; cev[i] = cev[i] === L ? "" : L; kaydet(); ciz(); if (cev[i] && i < n - 1) { const j = i; setTimeout(() => { if (i === j) git(j + 1); }, 650); }   /* 08.12.2026: öğrenci bu sırada başka soruya geçtiyse ikinci kez ilerlemez (cevaplar kayıyordu) */ };
   const git = j => { if (j < 0 || j >= n) return; i = j; goster = false; ciz(); if (innerWidth <= 860) sol.scrollIntoView({ block: "start", behavior: "smooth" }); };
   const durumRenk = j => bitti ? ({ D: "iyi", Y: "zayif", B: "soluk" })[s.isaret[j]] : cev[j] ? "lacivert" : null;
   function ciz() {
@@ -3331,6 +3336,7 @@ async function optikAc(tid, ilk, ops) {
         catch (e) { document.querySelectorAll(".gonder").forEach(z => { z.disabled = false; z.textContent = "Gönder"; }); bilgi(`<h3>Gönderilemedi</h3><p>${kac(/test_tekrar|PGRST20[25]/i.test(String(e && e.message)) ? "Tekrar çözme kurulmamış (43_olcme.sql)." : hataMetni(e))}</p>`); } return; }
       try { const r = await q(sb.rpc("test_gonder", { p_test: tid, p_cevaplar: cev.map(z => z || "-").join("") }));
         ANAHTAR[tid] = r.anahtar; SONUC[BEN.id][tid] = { test_id: tid, cevaplar: cev.map(z => z || "-").join(""), isaret: r.isaret, dogru: r.dogru, yanlis: r.yanlis, bos: r.bos, yuzde: r.yuzde, tarih: new Date().toISOString() };
+        setTimeout(() => { try { basamakSenkron(); } catch (e) {} }, 0);   /* 08.12.2026: test gönderilince basamak hemen yazılır */
         bulutSil(taslakAnahtar(tid)); try { localStorage.removeItem("kvcp_" + sonraA); } catch (e) {}
         bilgi(`<h3 style="margin-bottom:8px">Test gönderildi</h3><p class="sayi" style="font-size:22px;margin:6px 0">${r.dogru} D · ${r.yanlis} Y · ${r.bos} B · %${r.yuzde}</p><p>Şimdi soruları tek tek inceleyebilir, yanlış yaptıklarının çözümünü görebilirsin.</p>` + oneriHtml(tid, r.yuzde));
         optikAc(tid); (r.yuzde === 100 ? odulKontrol() : Promise.resolve()).then(oyunKontrol); }
@@ -3352,7 +3358,7 @@ let BAKIS = null, GIRIS = {}, ETKT = {};
 const gunK = t => new Date(Date.parse(t) - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 async function girisYukle(ids) {
   GIRIS = {}; if (!ids || !ids.length) return;
-  try { (await q(sb.from("giris_gunu").select("ogrenci_id,gun").in("ogrenci_id", ids).gte("gun", bugun(-60)))).forEach(x => (GIRIS[x.ogrenci_id] = GIRIS[x.ogrenci_id] || new Set()).add(x.gun)); }
+  try { (await tumu(() => sb.from("giris_gunu").select("ogrenci_id,gun").in("ogrenci_id", ids).gte("gun", bugun(-60)).order("ogrenci_id").order("gun"))).forEach(x => (GIRIS[x.ogrenci_id] = GIRIS[x.ogrenci_id] || new Set()).add(x.gun)); }
   catch (e) { console.warn("giriş günleri okunamadı (41_gorunum.sql çalıştırıldı mı?)", e); }
 }
 function seriHesap(oid, bugunVar) {
@@ -4493,7 +4499,7 @@ async function a3Yukle() {   // öğretmen: kendi sınıfının sınavları ve �
     const ids = ROL === "ogr" ? [BEN.id] : OGR.map(o => o.id);
     if (ids.length) { (await q(sb.from("sinav_cevap").select("*").in("ogrenci_id", ids))).forEach(c => (SINAV_CEVAP[c.sinav_id] = SINAV_CEVAP[c.sinav_id] || {})[c.ogrenci_id] = c);
       (await q(sb.from("odev2_teslim").select("*").in("ogrenci_id", ids))).forEach(c => (ODEV2_TESLIM[c.odev_id] = ODEV2_TESLIM[c.odev_id] || {})[c.ogrenci_id] = c.tarih);
-      if (ROL !== "ogr") { SINIF_IZLEME = {}; try { (await q(sb.from("konu_video_izleme").select("video_id,ogrenci_id,yuzde").in("ogrenci_id", ids))).forEach(r => (SINIF_IZLEME[r.ogrenci_id] = SINIF_IZLEME[r.ogrenci_id] || {})[r.video_id] = r.yuzde); } catch (e) {} } } }
+      if (ROL !== "ogr") { SINIF_IZLEME = {}; try { (await tumu(() => sb.from("konu_video_izleme").select("video_id,ogrenci_id,yuzde").in("ogrenci_id", ids).order("ogrenci_id").order("video_id"))).forEach(r => (SINIF_IZLEME[r.ogrenci_id] = SINIF_IZLEME[r.ogrenci_id] || {})[r.video_id] = r.yuzde); } catch (e) {} } } }
   catch (e) { A3_YOK = /sinav|odev2|PGRST20[25]|does not exist/i.test(String(e && e.message)); if (!A3_YOK) throw e; }
 }
 const a3Kurulu = ic => { if (!A3_YOK) return true; ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Bu bölüm kurulmamış: Supabase'te 44_ogretmen_araclari.sql çalıştırılmalı."))); return false; };
@@ -5560,7 +5566,8 @@ function tahtaBilesen(anahtar, kaynak, { kalemAcik = false, buyuk = false, alanA
   const sigdir = w => { if (alanAcik) cubukYer.style.width = w + "px"; if (!alanAcik || salt) return { w, ah: Math.round(w * C.o) };
     let top = 0; for (let x = kayar; x; x = x.offsetParent) top += x.offsetTop;
     const H = Math.max(300, innerHeight - top - altPay - (innerWidth <= 860 ? 74 : 0) - 24), ar = (resim.naturalHeight || 600) / (resim.naturalWidth || 800), minA = 130;
-    if (TAHTA_AYAR.zoom <= 1.001 && innerWidth > 600) for (let k = 0; k < 3; k++) { cubukYer.style.width = w + "px"; w = Math.max(Math.min(260, w), Math.min(w, Math.floor((H - tb() - minA) / ar))); }
+    const w0 = w, taban_ = Math.min(w0, Math.max(260, Math.round(w0 * .8)));   /* 08.12.2026: uzun görseller en çok %80'e küçülür (bağlam soruları okunamıyordu); kalan çözüm alanı kaydırılır */
+    if (TAHTA_AYAR.zoom <= 1.001 && innerWidth > 600) for (let k = 0; k < 3; k++) { cubukYer.style.width = w + "px"; w = Math.max(taban_, Math.min(w, Math.floor((H - tb() - minA) / ar))); }
     cubukYer.style.width = w + "px";
     const ah = innerWidth <= 600 ? Math.max(Math.round(w * C.o), 220) : Math.max(Math.round(w * C.o), Math.round(H - tb() - w * ar)); C.o = Math.max(C.o, +(ah / w).toFixed(3)); return { w, ah }; };
   const boyutla = () => { if (sunum) return sunumBoyut(); const r = sigdir(Math.round(taban() * TAHTA_AYAR.zoom)); resim.style.width = r.w + "px"; alan.style.width = r.w + "px"; alan.style.height = r.ah + "px"; requestAnimationFrame(ciz); };
@@ -8360,7 +8367,7 @@ function kazanimBasamak(f, oid) {
   // Usta: sınavı geçen öğrenci kalır; Usta olduktan sonra çözdüğü testlerde (en az 5 soru) yanlış oranı %40 ve üstüne çıkarsa Uzman'a döner, sınava yeniden girer
   try { const U = depo.al(`usta_${oid}`, {}) || {}, u = U[f.kod]; if (b >= 3 && u && u.gecti) { let yn = 0, yy = 0; A.T.forEach(({ x, s }) => { if (String(s.tarih || "").slice(0, 10) > (u.gecti_tarih || u.son || "")) { yn += (s.dogru || 0) + (s.yanlis || 0); yy += s.yanlis || 0; } }); b = yn >= 5 && yy / yn >= 0.4 ? 3 : 4; } } catch (e) {}
   const takim = +f.seviye <= 4 ? BASAMAK_AD.doga : BASAMAK_AD.kesif;
-  return { b, ad: takim[b], m, skor: Math.round(skor * 100) };
+  return { b, ad: takim[b], m, skor: Math.floor(skor * 100) /* 08.12.2026: aşağı yuvarlanır; %39,6 "%40" görünüp Merak diyordu */ };
 }
 // basamakları sunucuya yazar (114_kazanim_basamak.sql); yalnız değişenleri gönderir. Kurulmamışsa sessizce geçer.
 async function basamakSenkron() {
@@ -8375,8 +8382,9 @@ async function basamakSenkron() {
 function ustaSinavKutusu(f) {
   const U = depo.al(`usta_${BEN.id}`, {}) || {}, son = U[f.kod] && U[f.kod].son, bugunmu = son === bugun();
   const b = h("button", { class: "btn ana", type: "button", disabled: bugunmu, on: { click: () => {
-    const L = gvKarisimSec([f.kod], 6, new Set(), 4);
-    if (L.length < 6) { bilgi("<p>Bu konuda soru bankasında 6 soruluk sınav için yeterli soru yok.</p>"); return; }
+    const kapali = new Set(); TEST.filter(x => x.f === f && x.t.tip === "SB" && !krediAcik("test", x.id)).forEach(x => x.t.sorular.forEach(sq => kapali.add(`${x.id}-${+sq[0]}`)));   /* 08.12.2026: açılmamış testin görseli gelmiyordu */
+    const L = gvKarisimSec([f.kod], 6, kapali, 4);
+    if (L.length < 6) { bilgi(kapali.size ? "<p>Ustalık Sınavı soruları bu konunun soru bankasından gelir. Konu paketini ya da soru bankası testlerini açınca sınava girebilirsin.</p>" : "<p>Bu konuda soru bankasında 6 soruluk sınav için yeterli soru yok.</p>"); return; }
     gvKisiselCoz(L, `Ustalık sınavı · ${f.kod}`, (dogru, n) => { const V = depo.al(`usta_${BEN.id}`, {}) || {}, gecti = dogru >= 5; V[f.kod] = { son: bugun(), dogru, gecti, gecti_tarih: gecti ? bugun() : "" }; depo.yaz(`usta_${BEN.id}`, V); setTimeout(basamakSenkron, 300);
       return gecti ? "Tebrikler, bu konuda Usta oldun! 🏆" : "Bu sefer olmadı. Yanlışlarına bak, yarın yeniden deneyebilirsin."; }); } } }, "Ustalık sınavına gir (6 soru)");
   return h("div", { class: "ok-alt", style: "margin:0 0 10px" }, b, h("small", { class: "not" }, bugunmu ? "Bugün denedin; yarın yeniden girebilirsin." : "5 doğru yapınca Usta olursun. Günde bir deneme hakkın var."));
@@ -9305,11 +9313,11 @@ async function ogtTakipSayfa(ic) {
   const simdi = Date.now(), gunOnce = s => s ? Math.floor((simdi - new Date(s).getTime()) / 864e5) : null, bugunS = bugun();
   let TK = []; try { TK = await q(sb.from("takip_kayit").select("*").in("ogrenci_id", L.map(o => o.id)).order("tarih", { ascending: false })); } catch (e) {}
   // hata nedeni (113_hata_nedeni_ogretmen.sql): baskın neden + "örüntü" uyarısı (aynı konuda 3'ten fazla dikkat/okuma beyanı bilgi eksiği sayılır)
-  const BS = {}; try { (await q(sb.from("kazanim_basamak").select("ogrenci_id,kod,basamak,sayilan").in("ogrenci_id", L.map(o => o.id)))).forEach(r => (BS[r.ogrenci_id] = BS[r.ogrenci_id] || []).push(r)); } catch (e) {}
-  const HN = {}; try { (await q(sb.from("hata_nedeni").select("ogrenci_id,test_id,soru_no,neden").in("ogrenci_id", L.map(o => o.id)))).forEach(r => (HN[r.ogrenci_id] = HN[r.ogrenci_id] || []).push(r)); } catch (e) {}
+  const BS = {}; try { (await tumu(() => sb.from("kazanim_basamak").select("ogrenci_id,kod,basamak,sayilan").in("ogrenci_id", L.map(o => o.id)).order("ogrenci_id").order("kod"))).forEach(r => (BS[r.ogrenci_id] = BS[r.ogrenci_id] || []).push(r)); } catch (e) {}
+  const HN = {}; try { (await tumu(() => sb.from("hata_nedeni").select("ogrenci_id,test_id,soru_no,neden").in("ogrenci_id", L.map(o => o.id)).order("ogrenci_id").order("test_id").order("soru_no"))).forEach(r => (HN[r.ogrenci_id] = HN[r.ogrenci_id] || []).push(r)); } catch (e) {}
   L.forEach(o => { o.once = gunOnce(o.son); const S = SONUC[o.id] || {}, N = [];
     { const R = HN[o.id] || [], D = {}, P = {}; R.forEach(r => { D[r.neden] = (D[r.neden] || 0) + 1; if (r.neden === "dikkat" || r.neden === "okuma") { const kod = TID[r.test_id] ? TID[r.test_id].f.kod : "?"; const a = P[kod] = P[kod] || { dikkat: 0, okuma: 0 }; a[r.neden]++; } });
-      { const B = BS[o.id] || [], sy = [0, 0, 0, 0, 0]; B.forEach(r => sy[r.basamak]++); const ad = +o.seviye <= 4 ? BASAMAK_AD.doga : BASAMAK_AD.kesif;
+      { const B = BS[o.id] || [], sy = [0, 0, 0, 0, 0]; B.forEach(r => sy[r.basamak]++); const ad = (+(SINIF && SINIF.seviye) || 5) <= 4 ? BASAMAK_AD.doga : BASAMAK_AD.kesif;   /* 08.12.2026: o.seviye oyun seviyesiydi, sınıf düzeyi kullanılır */
         o.basOzet = B.length ? [4, 3, 2, 1].filter(i => sy[i]).map(i => `${sy[i]} ${ad[i]}`).join(" · ") : ""; o.basZayif = B.filter(r => r.basamak <= 1 && (r.sayilan || 0) >= 5).length; if (o.basZayif) N.push([`${o.basZayif} konuda ilk basamakta`, "e-zayif"]); }
       const bas = Object.entries(D).sort((a, b) => b[1] - a[1])[0]; o.hnedenOzet = bas ? `${NEDEN_KISA[bas[0]] || bas[0]} (${bas[1]}/${R.length})` : "";
       Object.entries(P).forEach(([kod, a]) => { const t = a.dikkat + a.okuma; if (t > 3) N.push([`${kod}: ${t} dikkat/okuma beyanı (örüntü)`, "e-orta"]); }); }
@@ -11960,7 +11968,7 @@ async function yonProgramIcerik(ic) {
 
 // ================= ÖDEVLERİM, UYARI ROZETLERİ, KALDIĞIN YERDEN DEVAM (33_ilerleme.sql) =================
 // --- kaldığın yerden devam: yarım işler hem tarayıcıda hem sunucuda (başka cihazda da sürer) ---
-const BULUT_DESEN = /^(taslak_|au_|okuma_|anasayfa_|hata_)/;
+const BULUT_DESEN = /^(taslak_|au_|okuma_|anasayfa_|hata_|usta_)/;   /* 08.12.2026: usta_ eklendi (Usta basamağı ve günlük sınav hakkı başka cihazda da geçerli) */
 let BULUT_T = depo.al("bulut_t", {}), BULUT_KUYRUK = {}, BULUT_Z = 0, BULUT_YOK = false;
 { const yaz0 = depo.yaz.bind(depo);
   depo.yaz = (k, v) => { yaz0(k, v); if (ROL === "ogr" && !BULUT_YOK && BULUT_DESEN.test(k)) { BULUT_T[k] = Date.now(); yaz0("bulut_t", BULUT_T); BULUT_KUYRUK[k] = v; clearTimeout(BULUT_Z); BULUT_Z = setTimeout(bulutGonder, 1500); } };
