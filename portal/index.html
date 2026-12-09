@@ -2615,7 +2615,7 @@ async function havuzCoz(e, sonra) {
   try { await soruPaketi(e.t); } catch (er) { x.innerHTML = ""; x.append(h("p", {}, "Bu sorunun görseli açılamadı; testi Kitaplığım'dan açabilirsin.")); return; }
   const tx = TID[e.t], durum = h("p", { class: "not", role: "status", style: "margin:8px 0 0" }), alt = h("div", { class: "ok-alt", style: "margin-top:10px" });
   const siklar = h("div", { class: "siklar", role: "group", "aria-label": "Cevabın" }); let bitti = false;
-  "ABCDE".slice(0, (tx && tx.t.secenek) || 4).split("").forEach(L => siklar.append(h("button", { type: "button", class: "sik", on: { click: async ev => { if (bitti) return; const b = ev.currentTarget; bitti = true;
+  "ABCDE".slice(0, (tx && tx.t.secenek) || 4).split("").forEach(L => siklar.append(h("button", { type: "button", class: "sik", on: { click: async ev => { if (bitti) return; if (ONIZLEME) { durum.textContent = "Yönetici önizlemesinde cevap kontrol edilmez ve kaydedilmez. Öğrenci hesabında çalışır."; return; } const b = ev.currentTarget; bitti = true;
     try { const r = await q(sb.rpc("havuz_cevap", { p_test: e.t, p_no: e.n, p_cevap: L }));
       [...siklar.children].forEach(c => { c.disabled = true; if (c.textContent === r.cevap) c.classList.add(r.dogru ? "dogru" : "cevap"); });
       if (!r.dogru) b.classList.add("yanlis");
@@ -3037,22 +3037,33 @@ function sadeBaslat(ic) { if (SADE_GOZ) SADE_GOZ.disconnect(); let z = 0; const 
   SADE_GOZ = new MutationObserver(calis); SADE_GOZ.observe(ic, { childList: true, subtree: true }); calis(); }
 const bas = (t, p, sag) => h("div", { class: "baslik-satir" }, h("div", {}, h("h2", {}, t), p ? h("p", {}, p) : null), sag || null);
 function sinifCubugu() {
-  const s = h("select", { "aria-label": "Sınıf seç", style: "padding:6px 10px" }); SINIFLAR.forEach(x => s.append(h("option", { value: x.id }, `${x.ad} · kod ${x.kod}${OGT && x.ogretmen_id !== OGT.id ? " (katıldığım)" : ""}`)));
+  const s = h("select", { "aria-label": "Sınıf seç", style: "padding:6px 10px" }); { /* 09.12.2026: seçicide kod yok; "okul · sınıf" yazılır, yalnız aynı ada sahip sınıflar kodun son 3 harfiyle ayrılır */
+    const et = x => `${x.okul ? x.okul + " · " : ""}${x.ad}`, say = {}; SINIFLAR.forEach(x => { say[et(x)] = (say[et(x)] || 0) + 1; });
+    SINIFLAR.forEach(x => s.append(h("option", { value: x.id }, `${et(x)}${say[et(x)] > 1 ? ` (${String(x.kod || "").slice(-3)})` : ""}${OGT && x.ogretmen_id !== OGT.id ? " (katıldığım)" : ""}`))); };
   if (SINIF) s.value = SINIF.id;
   s.onchange = async () => { SINIF = SINIFLAR.find(x => x.id === s.value); SEVIYE_SEC = null; depo.yaz("sinif", SINIF.id); yukleniyor(); await sinifYukle(); uygulama(); };
   return h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end" }, SINIFLAR.length ? h("span", { class: "not" }, "Sınıf") : null, SINIFLAR.length ? s : null,
-    h("button", { class: "btn", type: "button", title: "Yeni sınıf aç ya da sınıf koduyla katıl", "aria-label": "Yeni sınıf", on: { click: yeniSinif } }, innerWidth <= 600 ? "＋" : "+ Yeni sınıf"), innerWidth <= 860 && innerWidth > 600 ? h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim") : null, innerWidth <= 860 ? h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış") : null);
+    h("button", { class: "btn", type: "button", title: "Okul ve şube seçerek sınıf aç ya da sınıfa katıl", "aria-label": "Yeni sınıf", on: { click: yeniSinif } }, innerWidth <= 600 ? "＋" : "+ Yeni sınıf"), innerWidth <= 860 && innerWidth > 600 ? h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim") : null, innerWidth <= 860 ? h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış") : null);
 }
-function sinifYok(ic) { ic.append(bas(`Hoş geldiniz, ${OGT.ad}`, "Başlamak için bir sınıf açın. Sınıf kodu otomatik verilir; öğrenciler bu kodla giriş yapar."), h("div", { class: "kart" }, h("button", { class: "btn ana", type: "button", on: { click: yeniSinif } }, "Sınıf aç"))); }
+function sinifYok(ic) { ic.append(bas(`Hoş geldiniz, ${OGT.ad}`, "Başlamak için okulunuzu ve şubenizi seçin; sınıf otomatik hazırlanır. Öğrenciler sınıf düzeyini, okul numarasını ve şifrelerini yazarak girer."), h("div", { class: "kart" }, h("button", { class: "btn ana", type: "button", on: { click: yeniSinif } }, "Sınıf aç"))); }
 function yeniSinif() {
   $("#dlgIc").innerHTML = ""; const ad = h("input", { id: "ys-ad", placeholder: "örn. 7-A", maxlength: "20" }); const sev = h("select", { id: "ys-sev" }); DUZEY.filter(v => v <= 12).forEach(v => sev.append(h("option", { value: v }, `${v}. sınıf`))); sev.value = 7;
   ad.addEventListener("input", () => { const m = ad.value.match(/^\s*([5-8])/); if (m) sev.value = m[1]; }); const durum = h("p", { class: "not" });
   const kKod = h("input", { placeholder: "örn. 4F2A9C", maxlength: "8", style: "text-transform:uppercase" }), kBr = h("select"); Object.entries(BRANS_AD).forEach(([b, a]) => kBr.append(h("option", { value: b }, a))); kBr.value = (OGT.brans || ["MAT"])[0]; const kDur = h("p", { class: "not" });
-  $("#dlgIc").append(h("h3", { style: "margin-bottom:10px" }, "Sınıf koduyla katıl"), h("p", { class: "not", style: "margin-top:-6px" }, "Başka bir öğretmenin açtığı sınıfa kendi branşınızla katılın."),
+    /* 09.12.2026: sınıf = il · okul (MEB kurum kodu) · düzey · şube; kod kullanıcıdan gizlenir */
+  const kb = h("select", { "aria-label": "Branşınız" }); Object.entries(BRANS_AD).forEach(([b, a]) => kb.append(h("option", { value: b }, a))); kb.value = (OGT.brans || ["MAT"])[0];
+  const kd = h("p", { class: "not", role: "status" }), sec = yonOkulSinif([], null, null, null, "ogt");
+  const git = h("button", { class: "btn ana", type: "button", on: { click: async () => { if (sec.bos()) { kd.textContent = "İli, ilçeyi, okulu, düzeyi ve şubeyi seçin."; return; } git.disabled = true; kd.textContent = "Sınıf hazırlanıyor…";
+    try { const kod = await sec.coz(); kd.textContent = "Katılıyor…"; await sinifaKatil(kod, kb.value, kd); } catch (e) { kd.textContent = hataMetni(e); } git.disabled = false; } } }, "Sınıfa katıl / sınıfı aç");
+  const eskiKap = h("div");
+  $("#dlgIc").append(h("h3", { style: "margin-bottom:6px" }, "Sınıf seç"), h("p", { class: "not", style: "margin-top:-2px" }, "Okulunuzu ve şubeyi seçin. Sınıf yoksa otomatik açılır; varsa aynı sınıfa katılırsınız. Kod yazmanız gerekmez."),
+    sec.el, h("label", { style: "margin-top:8px" }, "Branşınız", kb), kd, git,
+    h("details", { style: "margin-top:16px" }, h("summary", { class: "not", style: "cursor:pointer" }, "Eski yöntemler (sınıf kodu, okulsuz sınıf)"), eskiKap));
+  eskiKap.append(h("h3", { style: "margin-bottom:10px" }, "Sınıf koduyla katıl"), h("p", { class: "not", style: "margin-top:-6px" }, "Başka bir öğretmenin açtığı sınıfa kendi branşınızla katılın."),
     h("div", { class: "izgara i2" }, h("label", {}, "Sınıf kodu", kKod), h("label", {}, "Branşınız", kBr)), kDur,
     h("button", { class: "btn", type: "button", on: { click: () => { if (!kKod.value.trim()) { kDur.textContent = "Sınıf kodunu yazın."; return; } kDur.textContent = "Katılıyor…"; sinifaKatil(kKod.value, kBr.value, kDur); } } }, "Katıl"),
     h("hr", { style: "margin:16px 0;border:0;border-top:1px solid var(--cizgi)" }));
-  $("#dlgIc").append(h("h3", { style: "margin-bottom:10px" }, "Yeni sınıf"), h("div", { class: "izgara i2" }, h("label", {}, "Sınıfın adı", ad), h("label", {}, "Seviye (öğrenci girişte bunu yazar)", sev)), durum,
+    eskiKap.append(h("h3", { style: "margin-bottom:10px" }, "Yeni sınıf"), h("div", { class: "izgara i2" }, h("label", {}, "Sınıfın adı", ad), h("label", {}, "Seviye (öğrenci girişte bunu yazar)", sev)), durum,
     h("button", { class: "btn ana", type: "button", on: { click: async () => { if (!ad.value.trim()) return; try { const r = await q(sb.from("siniflar").insert({ ogretmen_id: OGT.id, ad: ad.value.trim(), seviye: +sev.value, ...(OGT.brans ? { branslar: OGT.brans } : {}) }).select().single()); SINIFLAR.push(r); SINIF = r; depo.yaz("sinif", r.id); await sinifYukle(); $("#dlgKapat").click(); SAYFA = "ogrenci"; uygulama(); } catch (e) { durum.textContent = hataMetni(e); } } } }, "Sınıfı aç"));
   const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
 }
@@ -4141,9 +4152,9 @@ async function ogtAnaSayfa(ic) {
   const son = {}; T.forEach(s => { const x = TID[s.test_id]; if (x && s.tarih && (!son[x.f.kod] || s.tarih > son[x.f.kod])) son[x.f.kod] = s.tarih; });
   const kodlar = Object.keys(son).sort((a, b) => son[b].localeCompare(son[a])).slice(0, 8).sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
   const hk = h("section", { class: "kart" }, h("div", { class: "baslik-satir", style: "margin-bottom:8px" }, h("h3", { style: "margin:0" }, `${SINIF.ad} · konu haritası`),
-    h("div", { class: "isi-not" }, h("i", { style: "background:#c8414f" }), "%0–39", h("i", { style: "background:#e7b04a" }), "%40–69", h("i", { style: "background:#2f8a57" }), "%70+", h("i", { style: "background:color-mix(in srgb,var(--soluk) 15%,transparent)" }), "çözmedi")));
+    h("div", { class: "isi-not", style: "color:inherit" }, h("i", { style: "background:#c8414f" }), "%0–39", h("i", { style: "background:#e7b04a" }), "%40–69", h("i", { style: "background:#2f8a57" }), "%70+", h("i", { style: "background:color-mix(in srgb,var(--soluk) 15%,transparent)" }), "çözmedi")));
   if (!kodlar.length) hk.append(bosEkran("▦", "Henüz test çözülmedi", "Öğrenciler test çözdükçe her konunun başarısı burada renkli karelerle görünür.", h("button", { class: "btn ana", type: "button", on: { click: git_("odev") } }, "Test ödevi ver")));
-  else { const zs = h("select", { "aria-label": "Soru zorluğu" }, h("option", { value: "" }, "Bütün sorular"), ...Object.entries(ZORLUK).map(([k, a]) => h("option", { value: k }, `${a} sorular`)));
+  else { const zs = h("select", { "aria-label": "Soru zorluğu", style: "background:var(--yuzey);color:var(--murekkep)" }, h("option", { value: "" }, "Bütün sorular"), ...Object.entries(ZORLUK).map(([k, a]) => h("option", { value: k }, `${a} sorular`)));
     zs.value = depo.al("isi_zorluk", ""); const yer = h("div");
     hk.querySelector(".baslik-satir").append(zs); hk.append(yer);
     const ciz = () => { depo.yaz("isi_zorluk", zs.value); yer.innerHTML = ""; const z = zs.value, C = {};
@@ -9037,7 +9048,7 @@ const yonSinifAd = s => [s.okul, s.ad, s.seviye ? duzeyAd(s.seviye) : null].filt
 const yonSinifKisa = s => [s.ad, s.seviye ? duzeyAd(s.seviye) : null].filter(Boolean).join(" · ");
 // okul + düzey + şube seçici: MEB listesindeki TÜM okullar (il → ilçe → okul), listede yoksa yeni okul eklenir.
 // Sınıf yoksa seçim sırasında okul_sinifi ile açılır. coz() → sınıf id; bos() → henüz seçilmedi.
-function yonOkulSinif(S, ilk, bos_, degisti) {
+function yonOkulSinif(S, ilk, bos_, degisti, mod) {   // mod === "ogt": öğretmen kipi; coz() sınıfın id'si yerine (gizli) katılım kodunu döndürür
   const x0 = ilk && S.find(x => x.id === ilk);
   const [il, ilce] = ilIlceSec(x0 && x0.il ? x0.il : depo.al("yon_ok_il", "Sivas"), x0 && x0.ilce ? x0.ilce : depo.al("yon_ok_ilce", "Merkez"));
   const ok = h("select", { "aria-label": "Okul" }, h("option", { value: "" }, "Okul seç")), yeniAd = h("input", { maxlength: "120", placeholder: "Okulun tam adı (örn. Atatürk Ortaokulu)", "aria-label": "Yeni okulun adı" }), yeniKut = h("label", { hidden: true }, "Yeni okulun adı", yeniAd);
@@ -9053,11 +9064,13 @@ function yonOkulSinif(S, ilk, bos_, degisti) {
   doldur(x0 && x0.okul);
   const bos = () => !ok.value || (ok.value === "__yeni" && okulAdDuzelt(yeniAd.value).length < 3) || !dz.value || !sb_.value;
   const coz = async () => { if (bos()) throw new Error("Okulu, sınıf düzeyini ve şubeyi seçin."); let okulId = ok.value;
+    if (okulId === "__yeni" && mod === "ogt") throw new Error("Okulunuz listede yoksa yöneticiden okulu eklemesini isteyin.");
     if (okulId === "__yeni") { const a = okulAdDuzelt(yeniAd.value);
       let r = await q(sb.rpc("yon_okul_kaydet", { p_id: null, p_il: il.value, p_ilce: ilce.value, p_ad: a, p_onayli: true })); okulId = typeof r === "string" ? r : r && r.id ? r.id : null;
       if (!okulId) { const f = await q(sb.from("okullar").select("id").eq("il", il.value).eq("ilce", ilce.value).eq("ad", a).limit(1)); okulId = f && f[0] && f[0].id; }
       if (!okulId) throw new Error("Okul eklendi ama bulunamadı; Okullar sayfasından kontrol edin.");
       await doldur(a); ok.value = okulId; yeniKut.hidden = true; }
+    if (mod === "ogt") { const kod = await q(sb.rpc("ogt_sinif_kodu", { p_okul: okulId, p_seviye: +dz.value, p_sube: sb_.value })); if (!kod) throw new Error("Sınıf açılamadı."); return kod; }
     const id = await q(sb.rpc("yon_okul_sinifi", { p_okul: okulId, p_seviye: +dz.value, p_sube: sb_.value })); if (!id) throw new Error("Sınıf açılamadı."); OZET = null; return id; };
   return { coz, bos, el: h("div", {}, h("div", { class: "izgara i2" }, h("label", {}, "İl", il), h("label", {}, "İlçe", ilce)), h("label", {}, "Okul", ok), yeniKut,
     h("div", { class: "izgara i2" }, h("label", {}, "Sınıf düzeyi", dz), h("label", {}, "Şube", sb_))) };
