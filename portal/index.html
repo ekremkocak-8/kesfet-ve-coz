@@ -2210,7 +2210,7 @@ async cocuk(ic) {
       if (pp) { const D = planDurum(pp, c.id); kart.append(h("div", { class: "satir tikla veli-plan", role: "button", tabIndex: 0, on: { click: () => planPencere(c, `${c.takma_ad} · çalışma programı`) } },
         h("div", { class: "ad" }, `🗓️ ${pp.ad}`, h("small", {}, `${D.biten}/${D.toplam} görev bitti${D.geciken.length ? ` · ${D.geciken.length} geciken` : ""} · bugün ${D.bugun.length} görev`)),
         D.uyum != null ? h("span", { class: "etiket sayi e-" + renk(D.uyum) }, `uyum %${D.uyum}`) : h("span", { class: "etiket" }, "başlamadı"))); }
-      else kart.append(h("p", { class: "not", style: "margin:10px 0 0" }, "Çalışma programı yok. “Ekranına geç” ile çocuğunuzla birlikte Gelişimim → Programım'dan hazırlayabilirsiniz.")); }
+      else kart.append(h("p", { class: "not", style: "margin:10px 0 0" }, "Çalışma programı yok. “Ekranına geç” ile çocuğunuzla birlikte Planım → Programım'dan hazırlayabilirsiniz.")); }
     const duz = h("button", { class: "btn", type: "button", on: { click: () => { const ad = h("input", { value: c.takma_ad, maxlength: "30" }), sv = h("select"); DUZEY.filter(v => v <= 12).forEach(v => sv.append(h("option", { value: v }, `${v}. sınıf`))); sv.value = c.seviye;
       const [dg, da] = dogumSecici();
       (async () => { try { const o = await q(sb.from("ogrenciler").select("dogum_gun,dogum_ay").eq("id", c.id).maybeSingle()); if (o) { dg.value = o.dogum_gun || ""; da.value = o.dogum_ay || ""; } } catch (e) { dg.disabled = da.disabled = true; } })();
@@ -2785,19 +2785,22 @@ function ogretmenEtkinlestir() {
 // ---------- uygulama kabuğu ----------
 // menü: [kimlik, ad, ikon, alt sayfalar ([[sayfa, sekme adı], …] ya da null), renk]
 const MENU = {
-  ogr: [["ana", "Ana sayfa", "ev", null, "mavi"], ["iletisim", "Duyuru ve mesajlar", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimlerim"]], "pembe"],
-        ["calisma", "Çalışma", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["okuma", "Hızlı okuma"], ["terim", "Terim defterim"]], "mor"],
+  /* 09.12.2026: menü düzeni: Gelişimim telefonda ilk 4'e alındı; Duyuru ve bildirim adı öğretmenle aynı; Öğretmenlerim Hesabım'a; Hızlı okuma hazır olana kadar menüde yok (OGRS.okuma duruyor) */
+  ogr: [["ana", "Ana sayfa", "ev", null, "mavi"],
+        ["calisma", "Çalışma", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["terim", "Terim defterim"]], "mor"],
         ["odevyazili", "Ödev ve yazılı", "odev", [["odevler", "Ödevlerim"], ["yazili", "Yazılılar"]], "turuncu"],
-        ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"], ["ogretmen", "Öğretmenlerim"]], "turkuaz"],
+        ["gelisim", "Gelişimim", "karne", [["genel", "Özetim"], ["karne", "Analizim"], ["basari", "Başarılarım"]], "yesil"],
+        ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimlerim"]], "pembe"],
+        ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"]], "turkuaz"],
         ["rehber", "Rehberlik", "oynat", null, "yesil"],
-        ["gelisim", "Gelişimim", "karne", [["genel", "Genel bakış"], ["karne", "Analizim"], ["basari", "Başarılarım"]], "yesil"],
         ["plan", "Planım", "tablo", [["program", "Programım"], ["yillik", "Yıllık plan"]], "mavi"],
-        ["hesap", "Hesabım", "profil", [["profil", "Profilim"], ["kredi", "Kredilerim"], ["tanitim", "Portal tanıtımı"]], "gri"]],
-  ogt: [["ana", "Ana sayfa", "ev", null, "mavi"], ["sinifim", "Sınıfım", "tablo", [["tablo", "Sınıf tablosu"], ["takip", "Öğrenci takibi"], ["ogrenci", "Öğrenciler"]], "mavi"],
-        ["odevler", "Ödev ve sınav", "odev", [["odev", "Ödev ver"], ["sinav", "Sınav ve yaprak"], ["acik", "Açık uçlu"], ["analiz", "Soru analizi"]], "turuncu"],
+        ["hesap", "Hesabım", "profil", [["profil", "Profilim"], ["ogretmen", "Öğretmenlerim"], ["kredi", "Kredilerim"], ["tanitim", "Portal tanıtımı"]], "gri"]],
+  /* 09.12.2026: Soru analizi Sınıfım'a, Yazılılar Ödev ve sınav'a, Rehberlik ayrı düğme, "Derslerim (video)" adı Videolarım */
+  ogt: [["ana", "Ana sayfa", "ev", null, "mavi"], ["sinifim", "Sınıfım", "tablo", [["tablo", "Sınıf tablosu"], ["takip", "Öğrenci takibi"], ["analiz", "Soru analizi"], ["ogrenci", "Öğrenciler"]], "mavi"],
+        ["odevler", "Ödev ve sınav", "odev", [["odev", "Ödev ver"], ["sinav", "Sınav ve yaprak"], ["acik", "Açık uçlu"], ["yazili", "Yazılılar"]], "turuncu"],
         ["plan", "Plan", "tablo", [["program", "Çalışma programları"], ["yillik", "Yıllık plan"]], "yesil"],
-        ["canlilar", "Dersler", "canli", [["canli", "Canlı ders planı"], ["tahta", "Online tahta"], ["simulasyon", "Simülasyonlar"], ["ders", "Derslerim (video)"], ["video", "Soru çözüm videoları"]], "turkuaz"],
-        ["kaynaklar", "Özel İçerikler", "kaynak", [["kaynak", "Dosyalarım"], ["yazili", "Yazılı ve PDF sorular"], ["evrak", "Evrak şablonları"], ["rehber", "Rehberlik köşesi"]], "mor"], ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimler"]], "pembe"], ["profil", "Profilim", "profil", null, "gri"]],
+        ["canlilar", "Dersler", "canli", [["canli", "Canlı ders planı"], ["tahta", "Online tahta"], ["simulasyon", "Simülasyonlar"], ["ders", "Videolarım"], ["video", "Soru çözüm videoları"]], "turkuaz"],
+        ["kaynaklar", "Özel İçerikler", "kaynak", [["kaynak", "Dosyalarım"], ["evrak", "Evrak şablonları"]], "mor"], ["rehber", "Rehberlik", "oynat", null, "yesil"], ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimler"]], "pembe"], ["profil", "Profilim", "profil", null, "gri"]],
   veli: [["cocuk", "Çocuklarım", "ogr", null, "mavi"]],
   yon: [["genel", "Genel bakış", "analiz", null, "mavi"], ["kullanici", "Kullanıcılar", "ogr", [["ogretmen", "Öğretmenler"], ["ogrenciler", "Öğrenciler"], ["okullar", "Okullar"]], "mor"],
         ["iletisim", "İletişim ve talepler", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimler"], ["bilgitalebi", "Bilgi talepleri"], ["kvkk", "KVKK talepleri"]], "pembe"],
@@ -5808,7 +5811,7 @@ async function dersYukle() {
   } catch (e) { console.warn("video dersler okunamadı", e); DERSLER = []; ATAMA = []; IZLEME = []; return hataMetni(e); }
 }
 async function ogtDersler(ic) {
-  ic.append(bas("Derslerim (video)", "Kendi YouTube videolarınızı ekleyin; kime görüneceğini ve yayında olup olmadığını siz belirlersiniz."));
+  ic.append(bas("Videolarım", "Kendi YouTube videolarınızı ekleyin; kime görüneceğini ve yayında olup olmadığını siz belirlersiniz."));
   const durum = await dersYukle(); if (durum !== true) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, durum))); return; }
   const tumOgr = OGR; // seçili sınıfın öğrencileri
   const form = (d) => {
@@ -9589,7 +9592,7 @@ function hataKonuSecimi(L0, baslik) {
 }
 async function ogrGenel(ic) {
   nedenYukle().then(() => basamakSenkron());
-  ic.append(bas("Genel bakış", "Bu haftanın özeti, güçlü ve zayıf yönlerin; koçun da sana ödev ve çalışma programı önerir."));
+  ic.append(bas("Özetim", "Bu haftanın özeti, güçlü ve zayıf yönlerin; koçun da sana ödev ve çalışma programı önerir."));
   if (!SINIF && !BEN) return;
   const V = gvVeri(), K = gvKonular(), Z = gvZayif(K), hb = V.hafta, gc = V.gecen, ho = gvOran(hb), go = gvOran(gc);
   const T_ = benimHatalarim().filter(e => e.f && +e.f.seviye === aktifSeviye()), O_ = hataOgrendim(), HK = T_.filter(e => !O_.has(`${e.t}-${e.n}`)), kapsam = new Map(); HK.forEach(e => kapsam.set(e.k, (kapsam.get(e.k) || 0) + 1));
@@ -9655,7 +9658,7 @@ async function ogrGenel(ic) {
       h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz("havuz_sekme", "hata"); git_("havuz")(); } } }, "Hatalarımın listesi")));
   g.append(h("div", { class: "gv-s5" }, gvKart("Hata kitapçığı", HK.length ? `${HK.length} soru` : "", hk)));
   const kz = Z.slice(0, 3), kp = h("div");
-  kp.append(h("p", { style: "margin:0 0 10px" }, kz.length ? `Koçun önerisi: ${kz.map(x => `${x.f.kod} ${x.f.ad}`).join(", ")} konularına ${kz.length > 2 ? "5" : "3"} günlük yoğun bir kamp. Konu videosu, kişisel ödev ve hata kitapçığı soruları günlere dağıtılır.` : "Zorlandığın konu görünmediği için şimdilik kamp önermiyoruz. İstersen yine de kendi kampını kurabilirsin."),
+  kp.append(h("p", { style: "margin:0 0 10px" }, kz.length ? `Koçun önerisi: ${kz.map(x => `${x.f.kod} ${x.f.ad}`).join(", ")} konularına ${kz.length > 2 ? "5" : "3"} günlük yoğun bir kamp. Konu videosu, kişisel ödev ve hata kitapçığı soruları günlere dağıtılır. Program, Planım → Programım'da görünür.` : "Zorlandığın konu görünmediği için şimdilik kamp önermiyoruz. İstersen yine de kendi kampını kurabilirsin."),
     h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { depo.yaz("plan_yeni", "kamp"); git_("program")(); } } }, "Kamp programı oluştur")));
   g.append(h("div", { class: "gv-s7" }, gvKart("Kamp programı", kz.length ? "önerilen" : "", kp)));
   ic.append(g);
