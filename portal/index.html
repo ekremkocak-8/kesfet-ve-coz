@@ -6987,7 +6987,7 @@ function sinifAyarKarti() {
       const B = [...mk.querySelectorAll("input:checked")].map(x => x.value); if (!B.length) { not.textContent = "En az bir branş seçin."; return; }
       try { await q(sb.rpc("branslarim", { p_brans: B })); OGT.brans = B; not.textContent = "Branşlarınız kaydedildi."; } catch (e) { not.textContent = hataMetni(e); } } } }, "Kaydet"))),
     h("h3", { style: "margin-top:14px" }, "Bu sınıfın öğretmenleri"), ol,
-    h("p", { class: "not" }, sahip ? `Başka bir branş öğretmeni bu sınıfa katılmak için portalda "+ Yeni sınıf" → "Sınıf koduyla katıl"a basıp ${SINIF.kod} kodunu ve branşını girer. Katılan öğretmen öğrenci listesini görür; öğrenci ekleyemez, şifre yenileyemez; yalnız kendi branşında ödev verir.` : "Bu sınıfa katıldınız: öğrenci listesini görürsünüz; öğrenci ekleme ve şifre yenileme sınıfı açan öğretmendedir."), not);
+    h("p", { class: "not" }, sahip ? `Başka bir branş öğretmeni bu sınıfa katılmak için portalda "+ Yeni sınıf"a basıp okulunu, sınıf düzeyini, şubeyi ve branşını seçer. Katılan öğretmen öğrenci listesini görür; öğrenci ekleyemez, şifre yenileyemez; yalnız kendi branşında ödev verir.` : "Bu sınıfa katıldınız: öğrenci listesini görürsünüz; öğrenci ekleme ve şifre yenileme sınıfı açan öğretmendedir."), not);
   return k;
 }
 async function sinifaKatil(kod, brans, durum) {
@@ -8970,7 +8970,7 @@ function ogtOgrenciler(ic) {
     (SAHIP() || ROL === "yon") ? h("button", { class: "btn ana", type: "button", on: { click: () => panelAc("toplu") } }, "＋ Öğrenci ekle") : null,
     SAHIP() ? h("button", { class: "btn", type: "button", on: { click: () => panelAc("sinif") } }, "Sınıf bilgisi") : null,
     h("button", { class: "btn", type: "button", on: { click: () => sifreListesi(OGR) } }, "Giriş bilgilerini indir"));
-  ic.append(bas("Öğrenciler", `${SINIF.ad} · ${OGR.length} öğrenci · sınıf kodu ${SINIF.kod}${SINIF.okul ? " · " + SINIF.okul : ""}`, ustDug));
+  ic.append(bas("Öğrenciler", `${SINIF.ad} · ${OGR.length} öğrenci${SINIF.okul ? " · " + SINIF.okul : ""}`, ustDug));
   const durum = h("p", { class: "not", role: "status" });
   // sınıf bilgisi
   if (SAHIP()) { const [il, ilce] = ilIlceSec(SINIF.il, SINIF.ilce), okulS = okulSec(il, ilce, SINIF.okul);
