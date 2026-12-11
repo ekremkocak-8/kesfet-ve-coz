@@ -12132,14 +12132,14 @@ function odevKart(x) {
   return k;
 }
 async function ogrOdevlerim(ic) {
-  ic.append(bas("Ödevlerim", "Öğretmenlerinin sana verdiği bütün ödevler: test, açık uçlu ve dosya. Yarım bıraktığın ödev kaldığın yerden devam eder."));
+  ic.append(bas("Ödevlerim", "Öğretmenlerinin sana verdiği bütün ödevler. Yarım bıraktığın ödev kaldığın yerden devam eder."));
   { const y = h("div"); ic.append(y); ogrA3Bolum(y); }
   const yer = h("p", { class: "not" }, "Yükleniyor…"); ic.append(yer);
   await Promise.all([ogtAdlari(), (typeof auYukle === "function" ? auYukle() : null), dosyaOdevYukle()]); yer.remove();
   const L = odevListesi();
-  let tur = depo.al("odev_tur", "");
+  let tur = depo.al("odev_tur", ""); if (tur === "acik") tur = "";   /* 12.12.2026: Açık uçlu sekmesi kalktı; açık uçlu ödevler Hepsi'nde görünür */
   const sek = h("div", { class: "odev-sekme", role: "tablist" }), govde = h("div", { class: "odev-alan" });
-  const ciz = () => { sek.innerHTML = ""; [["", "Hepsi"], ["test", "Test"], ["acik", "Açık uçlu"], ["dosya", "Dosya"]].forEach(([v, a]) => { const n = L.filter(x => (!v || x.tur === v) && !x.bitti).length;
+  const ciz = () => { sek.innerHTML = ""; [["", "Hepsi"], ["test", "Test"], ["dosya", "Dosya"]].forEach(([v, a]) => { const n = L.filter(x => (!v || x.tur === v) && !x.bitti).length;
       sek.append(h("button", { type: "button", role: "tab", "aria-selected": String(tur === v), on: { click: () => { tur = v; depo.yaz("odev_tur", v); ciz(); } } }, a, n ? h("span", { class: "belge-say sayi" }, String(n)) : null)); });
     govde.innerHTML = ""; const G = L.filter(x => !tur || x.tur === tur), Y = G.filter(x => !x.bitti), B = G.filter(x => x.bitti);
     govde.append(h("h3", { class: "odev-bolum" }, `Yapılacaklar (${Y.length})`));
