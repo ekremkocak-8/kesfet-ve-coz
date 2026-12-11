@@ -431,6 +431,7 @@ body{background:radial-gradient(1200px 500px at 100% -10%,color-mix(in srgb,var(
 .sv-ust>div{display:flex;flex-direction:column}.sv-cubuk .cub{height:10px}
 .gorev-liste{display:flex;flex-direction:column;gap:8px;margin-top:12px}.gorev{display:flex;gap:10px;align-items:center}.gorev .g-ik{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--cizgi);font-size:13px}
 .g-daireler{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.g-d{width:22px;height:22px;border-radius:50%;border:2px solid var(--iyi);background:transparent;color:var(--iyi);display:grid;place-items:center;font-size:13px;font-weight:800;line-height:1;box-sizing:border-box}
+.gorev.g-satir{flex-wrap:nowrap;gap:14px}.g-satir .g-ad{flex:0 0 190px;min-width:0}.g-satir .g-daireler{margin-top:0}@media(max-width:480px){.gorev.g-satir{flex-wrap:wrap;gap:6px 14px}.g-satir .g-ad{flex:1 1 100%}}
 .gorev.tamam .g-ik{background:var(--iyi);border-color:var(--iyi);color:#fff}.gorev .g-ic{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}.gorev.tamam .g-ic span{color:var(--soluk)}
 .rozet-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}.rozet-k{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:12px 8px;border-radius:14px;border:1px dashed var(--cizgi);opacity:.7}
 .rozet-k.var{opacity:1;border-style:solid;background:linear-gradient(180deg,#fff8e6,transparent)}.rozet-k .rz-ik{font-size:30px;line-height:1.1}.rozet-k.var .rz-ik{animation:zipla .8s ease 1}.rozet-k b{font-size:13px}.rozet-k small{font-size:11px;color:var(--soluk)}
@@ -9299,8 +9300,9 @@ function seviyeCubuk(d) {
 }
 function gorevListe(d) {
   return h("div", { class: "gorev-liste" }, ...(d.gorevler || []).map(g => { const ok = g.deger >= g.hedef;
-    return h("div", { class: "gorev" + (ok ? " tamam" : "") }, h("span", { class: "g-ik", "aria-hidden": "true" }, ok ? "✓" : GOREV_IKON[g.kod] || "•"),
-      h("div", { class: "g-ic" }, h("span", {}, g.ad), h("div", { class: "g-daireler", role: "img", "aria-label": `${g.deger} / ${g.hedef} tamamlandı` }, ...Array.from({ length: Math.max(1, g.hedef) }, (_, i) => h("span", { class: "g-d" + (i < g.deger ? " dolu" : ""), "aria-hidden": "true" }, i < g.deger ? "✓" : "")))), h("b", { class: "sayi" }, `${g.deger}/${g.hedef}`)); }));
+    return h("div", { class: "gorev g-satir" + (ok ? " tamam" : ""), role: "img", "aria-label": `${g.ad}: ${g.deger} / ${g.hedef}` },
+      h("span", { class: "g-ad" }, g.ad),
+      h("div", { class: "g-daireler", "aria-hidden": "true" }, ...Array.from({ length: Math.max(1, g.hedef) }, (_, i) => h("span", { class: "g-d" + (i < g.deger ? " dolu" : "") }, i < g.deger ? "✓" : "")))); }));
 }
 // öğrenci ana sayfasındaki kart (bakis: öğretmen bakışı, yalnız okur)
 function oyunKarti(o, bakis) {
