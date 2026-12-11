@@ -437,7 +437,7 @@ body{background:radial-gradient(1200px 500px at 100% -10%,color-mix(in srgb,var(
 .yz-arac{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.yz-tema h4{margin:14px 0 4px;font-size:14px;color:var(--soluk)}
 .yz-satir{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:var(--kagit)}.yz-satir+.yz-satir{margin-top:4px}.yz-ad{min-width:0}.yz-sayi{width:64px;text-align:center}
 .yz-ozet{margin:12px 0 0;font-weight:700}.yz-dugmeler{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.yz-onizle,.yz-kagit{overflow-x:auto}.yz-kagit{background:#fff;color:#000;border:1px solid var(--cizgi);border-radius:8px;padding:16px;margin-top:6px}
+.yz-onizle,.yz-kagit{overflow-x:auto}.yz-kagit .yz-sayfa{background:#fff;box-shadow:0 0 0 1px #ccd}.yz-kagit{background:#fff;color:#000;border:1px solid var(--cizgi);border-radius:8px;padding:16px;margin-top:6px}
 .gorev.tamam .g-ik{background:var(--iyi);border-color:var(--iyi);color:#fff}.gorev .g-ic{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}.gorev.tamam .g-ic span{color:var(--soluk)}
 .rozet-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}.rozet-k{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:12px 8px;border-radius:14px;border:1px dashed var(--cizgi);opacity:.7}
 .rozet-k.var{opacity:1;border-style:solid;background:linear-gradient(180deg,#fff8e6,transparent)}.rozet-k .rz-ik{font-size:30px;line-height:1.1}.rozet-k.var .rz-ik{animation:zipla .8s ease 1}.rozet-k b{font-size:13px}.rozet-k small{font-size:11px;color:var(--soluk)}
@@ -12195,35 +12195,47 @@ const yzKazanimlar = () => VERI.filter(f => +f.seviye === +ogrDuzey(BEN) && (f.a
 function yzSoruSec(f, n) { const A = (f.au || []).map(x => x[0]); for (let i = A.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [A[i], A[j]] = [A[j], A[i]]; } return A.slice(0, n).sort((a, b) => a - b); }
 const yzSoruSayisi = y => (y.kapsam || []).reduce((a, k) => a + (k.sorular || []).length, 0);
 const yzPuan = y => (y.kapsam || []).reduce((a, k) => a + (k.sorular || []).reduce((b, n) => b + auPuan(k.kod, n), 0), 0);
-const yzCss = `.yz-k{font:11pt/1.4 Arial,Helvetica,sans-serif;color:#000}.yz-ust{border:1.5px solid #000;padding:8px 10px;margin-bottom:12px}.yz-ust h1{font-size:14pt;text-align:center;margin:0 0 6px}
-.yz-t{width:100%;border-collapse:collapse}.yz-t td{padding:3px 6px;font-size:10.5pt;border-bottom:1px solid #999;width:50%}.yz-t b{font-weight:700}
-.yz-soru{break-inside:avoid;page-break-inside:avoid;margin:0 0 14px}.yz-sb{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px}.yz-soru img{max-width:100%;display:block}
-.yz-cev{border:1px solid #777;margin-top:6px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 7mm,#bbb 7mm,#bbb calc(7mm + 1px))}
-.yz-cevb{font-size:8.5pt;color:#555;margin-top:2px}.yz-sf{page-break-before:always;break-before:page}.yz-cz{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px;padding:8px 10px;border:1px solid #999}
-.yz-cz img{max-height:46mm;max-width:100%}.yz-cz .yz-ce{margin-top:4px}.yz-cz .yz-cm{margin-top:4px;font-size:10.5pt}`;
+const yzCss = `.yz-k{font:10pt/1.35 Arial,Helvetica,sans-serif;color:#000}.yz-ust{border:1.5px solid #000;padding:1.5mm 3mm;margin-bottom:2mm;height:33mm;box-sizing:border-box;overflow:hidden}.yz-ust h1{font-size:12pt;text-align:center;margin:0 0 1mm}
+.yz-t{width:100%;border-collapse:collapse}.yz-t td{padding:.8mm 2mm;font-size:9.5pt;border-bottom:1px solid #999;width:50%}.yz-t b{font-weight:700}
+.yz-sayfa{width:174mm;height:259mm;overflow:hidden;box-sizing:border-box}.yz-sayfa+.yz-sayfa{break-before:page;page-break-before:always}@media screen{.yz-sayfa+.yz-sayfa,.yz-sf{margin-top:6mm}}
+.yz-sat{display:flex;gap:0;box-sizing:border-box}.yz-h{box-sizing:border-box;border:1px solid #888;padding:1.5mm 2mm;display:flex;flex-direction:column;min-width:0;height:100%}
+.yz-n{width:50%}.yz-w{width:100%}.yz-sb{display:flex;justify-content:space-between;font-weight:700;font-size:9.5pt;margin-bottom:1mm}
+.yz-h img{display:block;max-width:100%;object-fit:contain;object-position:left top;align-self:flex-start}.yz-n img{max-height:60mm}.yz-w img{max-height:34mm}
+.yz-cev{flex:1;margin-top:1.5mm;border:1px solid #889;background-color:#fff;background-image:linear-gradient(#c3ccd6 1px,transparent 1px),linear-gradient(90deg,#c3ccd6 1px,transparent 1px);background-size:5mm 5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.yz-sf{break-before:page;page-break-before:always}.yz-cz{break-inside:avoid;page-break-inside:avoid;margin:0 0 3mm;padding:2mm 3mm;border:1px solid #999}
+.yz-cz img{max-height:40mm;max-width:100%}.yz-cz .yz-ce{margin-top:1mm}.yz-cz .yz-cm{margin-top:1mm;font-size:10pt}`;
+const YZ_OLCU = {};   // "kod-no" → görsel en/boy oranı
+const yzYatay = x => (YZ_OLCU[`${x.kod}-${x.no}`] || 1) >= 1.5;
+function yzSayfala(L) {   // dikey/kare sorular yan yana 2'şer (sayfada 4), yatay sorular tam genişlikte alt alta 3
+  const sat = []; for (let i = 0; i < L.length;) { const x = L[i], n = L[i + 1];
+    if (yzYatay(x)) { sat.push({ h: 86, o: [x] }); i++; } else if (n && !yzYatay(n)) { sat.push({ h: 129, o: [x, n] }); i += 2; } else { x.tam = true; sat.push({ h: 86, o: [x] }); i++; } }
+  const S = [[]]; let kalan = 259 - 36; sat.forEach(s => { if (s.h > kalan + 0.01 && S[S.length - 1].length) { S.push([]); kalan = 259; } S[S.length - 1].push(s); kalan -= s.h; }); return S;
+}
 function yzKagitHtml(y, coz) {
   const ad = String((BEN && (BEN.ad || BEN.takma_ad)) || ""), okul = BEN && BEN.okul ? okulEtiket(BEN.okul, BEN.il, BEN.ilce) : "", sube = (BEN && BEN.okul_sinif) || (SINIF && SINIF.ad) || "";
   const duz = typeof duzeyAd === "function" ? duzeyAd(BEN.duzey || (SINIF && SINIF.seviye)) : "";
   const tr = y.tarih ? new Date(String(y.tarih).slice(0, 10) + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "";
-  const L = []; (y.kapsam || []).forEach(k => (k.sorular || []).forEach(n => L.push({ kod: k.kod, no: n, puan: auPuan(k.kod, n) })));
+  const L = []; (y.kapsam || []).forEach(k => (k.sorular || []).forEach(n => L.push({ kod: k.kod, no: n, puan: auPuan(k.kod, n), sira: L.length + 1 })));
   const top = L.reduce((a, x) => a + x.puan, 0);
-  const ust = `<div class="yz-ust"><h1>${kac(okul || "")}${okul ? "<br>" : ""}${kac(y.ad)}</h1><table class="yz-t">
+  const ust = `<div class="yz-ust"><h1>${kac(okul ? okul + " · " : "")}${kac(y.ad)}</h1><table class="yz-t">
     <tr><td><b>Ders:</b> Matematik</td><td><b>Dönem / Yazılı:</b> ${y.donem}. dönem ${y.yazili_no}. yazılı</td></tr>
-    <tr><td><b>Sınıf / Şube:</b> ${kac(sube || duz || "")}</td><td><b>Tarih:</b> ${kac(tr)}</td></tr>
     <tr><td><b>Adı soyadı:</b> ${kac(ad)}</td><td><b>Okul numarası:</b> ${kac(String((BEN && BEN.numara) || ""))}</td></tr>
-    <tr><td><b>Süre:</b> ${y.sure_dk} dakika</td><td><b>Soru / Toplam puan:</b> ${L.length} soru · ${top} puan &nbsp; <b>Aldığı puan:</b> ……</td></tr></table></div>`;
-  const sorular = L.map((x, i) => `<div class="yz-soru"><div class="yz-sb"><span>${i + 1}. Soru</span><span>(${x.puan} puan)</span></div><img src="${kac(auResmi(x.kod, x.no))}" alt="${i + 1}. soru">
-    <div class="yz-cev" style="height:${Math.round(30 + x.puan * 2.5)}mm"></div><div class="yz-cevb">Cevabını ve işlemlerini bu alana yaz.</div></div>`).join("");
+    <tr><td><b>Sınıf / Şube:</b> ${kac(sube || duz || "")}</td><td><b>Tarih:</b> ${kac(tr)}</td></tr>
+    <tr><td><b>Süre:</b> ${y.sure_dk} dk · ${L.length} soru · ${top} puan</td><td><b>Aldığı puan:</b> ……………</td></tr></table></div>`;
+  const hucre = x => `<div class="yz-h ${yzYatay(x) || x.tam ? "yz-w" : "yz-n"}"><div class="yz-sb"><span>${x.sira}. Soru</span><span>(${x.puan} puan)</span></div><img src="${kac(auResmi(x.kod, x.no))}" alt="${x.sira}. soru"><div class="yz-cev"></div></div>`;
+  const sayfalar = yzSayfala(L).map((P, i) => `<div class="yz-sayfa">${i === 0 ? ust : ""}${P.map(s => `<div class="yz-sat" style="height:${s.h}mm">${s.o.map(hucre).join("")}</div>`).join("")}</div>`).join("");
   let cz = "";
-  if (coz) cz = `<div class="yz-sf"><div class="yz-ust"><h1>${kac(y.ad)} · Çözüm kağıdı</h1><table class="yz-t"><tr><td><b>Sınıf / Şube:</b> ${kac(sube || duz || "")}</td><td><b>Adı soyadı:</b> ${kac(ad)}</td></tr></table></div>`
-    + L.map((x, i) => { const z = coz[`${x.kod}-${x.no}`]; const f = AUK[x.kod];
-      return `<div class="yz-cz"><div class="yz-sb"><span>${i + 1}. Soru · ${kac(x.kod)} ${kac(f ? f.ad : "")}</span><span>${x.puan} puan</span></div><img src="${kac(auResmi(x.kod, x.no))}" alt="">
+  if (coz) cz = `<div class="yz-sf"><div class="yz-ust" style="height:auto"><h1>${kac(y.ad)} · Çözüm kağıdı</h1><table class="yz-t"><tr><td><b>Sınıf / Şube:</b> ${kac(sube || duz || "")}</td><td><b>Adı soyadı:</b> ${kac(ad)}</td></tr></table></div>`
+    + L.map(x => { const z = coz[`${x.kod}-${x.no}`]; const f = AUK[x.kod];
+      return `<div class="yz-cz"><div class="yz-sb"><span>${x.sira}. Soru · ${kac(x.kod)} ${kac(f ? f.ad : "")}</span><span>${x.puan} puan</span></div><img src="${kac(auResmi(x.kod, x.no))}" alt="">
       ${z ? `<div class="yz-ce"><b>Cevap:</b> ${z.cevap || "—"}</div><div class="yz-cm">${z.cozum || ""}</div>` : `<div class="yz-ce">Bu sorunun çözümü bulunamadı.</div>`}</div>`; }).join("") + `</div>`;
-  return `<style>${yzCss}</style><div class="yz-k">${ust}${sorular}${cz}</div>`;
+  return `<style>${yzCss}</style><div class="yz-k">${sayfalar}${cz}</div>`;
 }
 async function yzHazirla(y, cozumIste) {
   const kodlar = [...new Set((y.kapsam || []).map(k => k.kod))];
   await Promise.all(kodlar.map(k => auPaket(k)));
+  await Promise.all((y.kapsam || []).flatMap(k => (k.sorular || []).map(n => new Promise(r => { const key = `${k.kod}-${n}`; if (YZ_OLCU[key]) return r(); const i = new Image();
+    i.onload = () => { YZ_OLCU[key] = i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1; r(); }; i.onerror = () => r(); i.src = auResmi(k.kod, n); }))));
   let coz = null; if (cozumIste) coz = (await q(sb.rpc("yazili_cozumlerim", { p_yazili: y.id }))) || {};
   return coz;
 }
