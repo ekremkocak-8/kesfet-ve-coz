@@ -432,6 +432,12 @@ body{background:radial-gradient(1200px 500px at 100% -10%,color-mix(in srgb,var(
 .gorev-liste{display:flex;flex-direction:column;gap:8px;margin-top:12px}.gorev{display:flex;gap:10px;align-items:center}.gorev .g-ik{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--cizgi);font-size:13px}
 .g-daireler{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.g-d{width:22px;height:22px;border-radius:50%;border:2px solid var(--iyi);background:transparent;color:var(--iyi);display:grid;place-items:center;font-size:13px;font-weight:800;line-height:1;box-sizing:border-box}
 .gorev.g-satir{flex-wrap:nowrap;gap:14px}.g-satir .g-ad{flex:0 0 190px;min-width:0}.g-satir .g-daireler{margin-top:0}@media(max-width:480px){.gorev.g-satir{flex-wrap:wrap;gap:6px 14px}.g-satir .g-ad{flex:1 1 100%}}
+.yz-sira{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--cizgi)}.yz-sira:first-of-type{border-top:0}
+.yz-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.yz-form label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px;margin:0}.yz-form label:first-child{grid-column:1/-1}
+.yz-arac{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.yz-tema h4{margin:14px 0 4px;font-size:14px;color:var(--soluk)}
+.yz-satir{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:var(--kagit)}.yz-satir+.yz-satir{margin-top:4px}.yz-ad{min-width:0}.yz-sayi{width:64px;text-align:center}
+.yz-ozet{margin:12px 0 0;font-weight:700}.yz-dugmeler{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.yz-onizle,.yz-kagit{overflow-x:auto}.yz-kagit{background:#fff;color:#000;border:1px solid var(--cizgi);border-radius:8px;padding:16px;margin-top:6px}
 .gorev.tamam .g-ik{background:var(--iyi);border-color:var(--iyi);color:#fff}.gorev .g-ic{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}.gorev.tamam .g-ic span{color:var(--soluk)}
 .rozet-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}.rozet-k{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:12px 8px;border-radius:14px;border:1px dashed var(--cizgi);opacity:.7}
 .rozet-k.var{opacity:1;border-style:solid;background:linear-gradient(180deg,#fff8e6,transparent)}.rozet-k .rz-ik{font-size:30px;line-height:1.1}.rozet-k.var .rz-ik{animation:zipla .8s ease 1}.rozet-k b{font-size:13px}.rozet-k small{font-size:11px;color:var(--soluk)}
@@ -2790,7 +2796,7 @@ const MENU = {
   /* 09.12.2026: menü düzeni: Gelişimim telefonda ilk 4'e alındı; Duyuru ve bildirim adı öğretmenle aynı; Öğretmenlerim Hesabım'a; Hızlı okuma hazır olana kadar menüde yok (OGRS.okuma duruyor) */
   ogr: [["ana", "Ana sayfa", "ev", null, "mavi"],
         ["calisma", "Çalışma", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["terim", "Terim defterim"]], "mor"],
-        ["odevyazili", "Ödev ve yazılı", "odev", [["odevler", "Ödevlerim"], ["yazili", "Yazılılar"]], "turuncu"],
+        ["odevyazili", "Ödev ve yazılı", "odev", [["odevler", "Ödevlerim"], ["yazilihaz", "Yazılıya hazırlan"], ["yazili", "Yazılılar"]], "turuncu"],
         ["gelisim", "Gelişimim", "karne", [["genel", "Özetim"], ["karne", "Analizim"], ["basari", "Başarılarım"]], "yesil"],
         ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimlerim"]], "pembe"],
         ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"]], "turkuaz"],
@@ -2812,7 +2818,7 @@ const MENU = {
         ["odemeler", "Kredi ve ödeme", "tablo", [["odul", "Hediye ve ödüller"], ["kredi", "Kredi hareketleri"], ["odeme", "Kartla ödemeler"]], "turuncu"],
         ["sistem", "Sistem", "ayar", [["ayar", "Ayarlar"], ["sinavtakvim", "Sınav takvimi"], ["guncellemeler", "Son güncellemeler"], ["yapilacak", "Yapılacaklar"]], "gri"],
         ["profil", "Profilim", "profil", null, "gri"]] };
-const menuAlt = (rol, m) => m[3] ? m[3].filter(x => !(rol === "ogr" && x[0] === "kredi" && !KREDI) && !(rol === "ogr" && ["havuz", "yazili"].includes(x[0]) && !okulAcik())) : null;
+const menuAlt = (rol, m) => m[3] ? m[3].filter(x => !(rol === "ogr" && x[0] === "kredi" && !KREDI) && !(rol === "ogr" && ["havuz", "yazili", "yazilihaz"].includes(x[0]) && !okulAcik())) : null;
 const menuSayfalari = rol => MENU[rol].filter(menuGoster).flatMap(m => m[3] ? menuAlt(rol, m).map(x => x[0]) : [m[0]]);
 const menuVar = (rol, s) => !!s && menuSayfalari(rol).includes(s);
 const menuGrup = (rol, s) => MENU[rol].find(m => m[3] ? menuAlt(rol, m).some(x => x[0] === s) : m[0] === s);
@@ -3496,7 +3502,7 @@ const programlarim = o => { const L0 = o && Array.isArray(o.programlar) && o.pro
   return Object.keys(PROGRAM_TUR).filter(k => L.includes(k)); };
 const programDuzey = o => +(o && o.program_duzey) || ogrDuzey(o);
 const okulAcik = () => ROL !== "ogr" || typeof BEN === "undefined" || !BEN || programlarim(BEN).includes("okul");
-const menuGoster = m => !(ROL === "ogr" && ["havuz", "yazili"].includes(m[0]) && !okulAcik());
+const menuGoster = m => !(ROL === "ogr" && ["havuz", "yazili", "yazilihaz"].includes(m[0]) && !okulAcik());
 let PROG = { L: [], sonuc: {}, yok: false };
 async function programYukle() {
   PROG = { L: [], sonuc: {}, yok: false };
@@ -3893,7 +3899,7 @@ function sinavTakvimSatir(o, bakis) {
     takvimCiz(takvim, o, L, bakis); satir.append(takvim); satir.classList.add("tek"); };   // sınava kalan gün artık ana sayfadaki dairede
 
   satir.append(h("div", { class: "kart" }, h("p", { class: "not", style: "margin:0" }, "Sınav takvimi yükleniyor…")));
-  sinavTakvimYukle().then(ciz).catch(ciz);
+  Promise.all([sinavTakvimYukle(), ROL === "ogr" && !bakis ? ogrYaziliYukle().catch(() => null) : null]).then(ciz).catch(ciz);
   return satir;
 }
 function sayacCiz(k, o, L, bakis, yenile) {
@@ -3926,6 +3932,7 @@ function takvimOlaylari(o, L) {
     for (let i = 0; i < 7 && g <= son; i++) { E.push({ gun: g, tur: "sinav", renk: (SINAV_TUR[x.sinav] || {}).renk, ad: x.ad }); const d = new Date(g + "T12:00:00"); d.setDate(d.getDate() + 1); g = d.toISOString().slice(0, 10); } });
   try { (typeof CANLI !== "undefined" ? CANLI : []).forEach(c => { if (c.baslangic) E.push({ gun: gunK(c.baslangic), tur: "canli", ad: `Canlı ders · ${c.baslik || ""}`.trim(), saat: new Date(c.baslangic).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) }); }); } catch (e) {}
   try { const S = SONUC[o.id] || {}; (typeof ODEV !== "undefined" ? ODEV : []).forEach(x => { if (!x.son_gun || S[x.test_id]) return; const t = typeof TID !== "undefined" && TID[x.test_id]; E.push({ gun: String(x.son_gun).slice(0, 10), tur: "odev", ad: `Ödev son gün · ${t ? `${fAd(t.f)} · ${tad(t.t)}` : "test"}` }); }); } catch (e) {}
+  try { if (ROL === "ogr" && typeof OGRYAZILI !== "undefined" && OGRYAZILI) OGRYAZILI.forEach(y => { if (y.tarih) E.push({ gun: String(y.tarih).slice(0, 10), tur: "sinav", renk: "#b0447a", ad: `Yazılı · ${y.ad}` }); }); } catch (e) {}
   try { (typeof DOSYA_ODEV !== "undefined" ? DOSYA_ODEV : []).forEach(x => { if (x.son_gun) E.push({ gun: String(x.son_gun).slice(0, 10), tur: "odev", ad: `Ödev son gün · ${x.baslik}` }); }); } catch (e) {}
   return E;
 }
@@ -12174,6 +12181,137 @@ async function rozetHesapla() {
 }
 
 OGRS.odevler = ic => ogrOdevlerim(ic);
+// ---------- öğrenci yazılı hazırlığı (245_ogrenci_yazili.sql, 11.12.2026) ----------
+// Öğrenci yazılı tarihini girer (takvimde görünür), kazanımlardan kaç açık uçlu soru çıkacağını seçer;
+// portal soru kağıdını (okul, sınıf, numara bilgisiyle, her sorunun altında cevap yeri) ve çözüm kağıdını hazırlar.
+let OGRYAZILI = null, OGRYAZILI_HATA = null, YZ_SEC = null, YZ_COZ_GOSTER = false;
+async function ogrYaziliYukle(zorla) {
+  if (OGRYAZILI && !zorla) return OGRYAZILI;
+  try { OGRYAZILI = await q(sb.from("ogr_yazili").select("*").order("tarih", { ascending: true, nullsFirst: false })); OGRYAZILI_HATA = null; }
+  catch (e) { OGRYAZILI = []; OGRYAZILI_HATA = /ogr_yazili|PGRST20[25]|does not exist|schema cache/i.test(String(e && (e.message || e))) ? "Yazılı hazırlama tablosu kurulmamış: Supabase'te 245_ogrenci_yazili.sql çalıştırılmalı." : hataMetni(e); }
+  return OGRYAZILI;
+}
+const yzKazanimlar = () => VERI.filter(f => +f.seviye === +ogrDuzey(BEN) && (f.au || []).length);
+function yzSoruSec(f, n) { const A = (f.au || []).map(x => x[0]); for (let i = A.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [A[i], A[j]] = [A[j], A[i]]; } return A.slice(0, n).sort((a, b) => a - b); }
+const yzSoruSayisi = y => (y.kapsam || []).reduce((a, k) => a + (k.sorular || []).length, 0);
+const yzPuan = y => (y.kapsam || []).reduce((a, k) => a + (k.sorular || []).reduce((b, n) => b + auPuan(k.kod, n), 0), 0);
+const yzCss = `.yz-k{font:11pt/1.4 Arial,Helvetica,sans-serif;color:#000}.yz-ust{border:1.5px solid #000;padding:8px 10px;margin-bottom:12px}.yz-ust h1{font-size:14pt;text-align:center;margin:0 0 6px}
+.yz-t{width:100%;border-collapse:collapse}.yz-t td{padding:3px 6px;font-size:10.5pt;border-bottom:1px solid #999;width:50%}.yz-t b{font-weight:700}
+.yz-soru{break-inside:avoid;page-break-inside:avoid;margin:0 0 14px}.yz-sb{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px}.yz-soru img{max-width:100%;display:block}
+.yz-cev{border:1px solid #777;margin-top:6px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 7mm,#bbb 7mm,#bbb calc(7mm + 1px))}
+.yz-cevb{font-size:8.5pt;color:#555;margin-top:2px}.yz-sf{page-break-before:always;break-before:page}.yz-cz{break-inside:avoid;page-break-inside:avoid;margin:0 0 12px;padding:8px 10px;border:1px solid #999}
+.yz-cz img{max-height:46mm;max-width:100%}.yz-cz .yz-ce{margin-top:4px}.yz-cz .yz-cm{margin-top:4px;font-size:10.5pt}`;
+function yzKagitHtml(y, coz) {
+  const ad = String((BEN && (BEN.ad || BEN.takma_ad)) || ""), okul = BEN && BEN.okul ? okulEtiket(BEN.okul, BEN.il, BEN.ilce) : "", sube = (BEN && BEN.okul_sinif) || (SINIF && SINIF.ad) || "";
+  const duz = typeof duzeyAd === "function" ? duzeyAd(BEN.duzey || (SINIF && SINIF.seviye)) : "";
+  const tr = y.tarih ? new Date(String(y.tarih).slice(0, 10) + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "";
+  const L = []; (y.kapsam || []).forEach(k => (k.sorular || []).forEach(n => L.push({ kod: k.kod, no: n, puan: auPuan(k.kod, n) })));
+  const top = L.reduce((a, x) => a + x.puan, 0);
+  const ust = `<div class="yz-ust"><h1>${kac(okul || "")}${okul ? "<br>" : ""}${kac(y.ad)}</h1><table class="yz-t">
+    <tr><td><b>Ders:</b> Matematik</td><td><b>Dönem / Yazılı:</b> ${y.donem}. dönem ${y.yazili_no}. yazılı</td></tr>
+    <tr><td><b>Sınıf / Şube:</b> ${kac(sube || duz || "")}</td><td><b>Tarih:</b> ${kac(tr)}</td></tr>
+    <tr><td><b>Adı soyadı:</b> ${kac(ad)}</td><td><b>Okul numarası:</b> ${kac(String((BEN && BEN.numara) || ""))}</td></tr>
+    <tr><td><b>Süre:</b> ${y.sure_dk} dakika</td><td><b>Soru / Toplam puan:</b> ${L.length} soru · ${top} puan &nbsp; <b>Aldığı puan:</b> ……</td></tr></table></div>`;
+  const sorular = L.map((x, i) => `<div class="yz-soru"><div class="yz-sb"><span>${i + 1}. Soru</span><span>(${x.puan} puan)</span></div><img src="${kac(auResmi(x.kod, x.no))}" alt="${i + 1}. soru">
+    <div class="yz-cev" style="height:${Math.round(30 + x.puan * 2.5)}mm"></div><div class="yz-cevb">Cevabını ve işlemlerini bu alana yaz.</div></div>`).join("");
+  let cz = "";
+  if (coz) cz = `<div class="yz-sf"><div class="yz-ust"><h1>${kac(y.ad)} · Çözüm kağıdı</h1><table class="yz-t"><tr><td><b>Sınıf / Şube:</b> ${kac(sube || duz || "")}</td><td><b>Adı soyadı:</b> ${kac(ad)}</td></tr></table></div>`
+    + L.map((x, i) => { const z = coz[`${x.kod}-${x.no}`]; const f = AUK[x.kod];
+      return `<div class="yz-cz"><div class="yz-sb"><span>${i + 1}. Soru · ${kac(x.kod)} ${kac(f ? f.ad : "")}</span><span>${x.puan} puan</span></div><img src="${kac(auResmi(x.kod, x.no))}" alt="">
+      ${z ? `<div class="yz-ce"><b>Cevap:</b> ${z.cevap || "—"}</div><div class="yz-cm">${z.cozum || ""}</div>` : `<div class="yz-ce">Bu sorunun çözümü bulunamadı.</div>`}</div>`; }).join("") + `</div>`;
+  return `<style>${yzCss}</style><div class="yz-k">${ust}${sorular}${cz}</div>`;
+}
+async function yzHazirla(y, cozumIste) {
+  const kodlar = [...new Set((y.kapsam || []).map(k => k.kod))];
+  await Promise.all(kodlar.map(k => auPaket(k)));
+  let coz = null; if (cozumIste) coz = (await q(sb.rpc("yazili_cozumlerim", { p_yazili: y.id }))) || {};
+  return coz;
+}
+async function yzYazdir(y, cozumlu) {
+  try { const coz = await yzHazirla(y, cozumlu); evYazdir(y.ad + (cozumlu ? " · soru ve çözüm" : " · soru kağıdı"), yzKagitHtml(y, coz)); }
+  catch (e) { bilgi(`<p>${kac(hataMetni(e))}</p>`); }
+}
+async function yaziliHazirlaSayfa(ic) {
+  ic.append(bas("Yazılıya hazırlan", "Yazılı tarihini gir, hangi kazanımdan kaç soru çıkacağını sen belirle. Portal sana kendi bilgilerinle soru kağıdı ve çözüm kağıdı hazırlasın."));
+  const yer = h("div"); ic.append(yer); yer.append(h("p", { class: "not" }, "Yükleniyor…"));
+  const L = await ogrYaziliYukle(true); yer.innerHTML = "";
+  if (OGRYAZILI_HATA) { yer.append(h("div", { class: "kart uyari-kart" }, h("p", { style: "margin:0" }, OGRYAZILI_HATA))); return; }
+  if (YZ_SEC) { const y = L.find(x => x.id === YZ_SEC); if (y) return yzGoster(yer, y); YZ_SEC = null; }
+  // ---- yazılılarım ----
+  if (L.length) { const k = h("section", { class: "kart" }, h("h3", {}, "Yazılılarım"));
+    L.slice().sort((a, b) => String(a.tarih || "9999").localeCompare(String(b.tarih || "9999"))).forEach(y => {
+      const kalan = y.tarih ? sinavKalan(y.tarih) : null;
+      k.append(h("div", { class: "yz-sira" }, h("div", {}, h("b", {}, y.ad), h("small", { class: "not", style: "display:block" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş"}${kalan != null ? (kalan > 0 ? ` · ${kalan} gün kaldı` : kalan === 0 ? " · bugün" : " · geçti") : ""} · ${yzSoruSayisi(y)} soru · ${yzPuan(y)} puan`)),
+        h("button", { class: "btn", type: "button", on: { click: () => { YZ_SEC = y.id; YZ_COZ_GOSTER = false; uygulama(); } } }, "Aç"))); });
+    yer.append(k); }
+  // ---- yeni yazılı ----
+  const K = yzKazanimlar(), secim = {};
+  const ad = h("input", { type: "text", maxlength: "80", placeholder: "boşsa otomatik yazılır", style: "width:100%" });
+  const donem = h("select", {}, h("option", { value: "1" }, "1. dönem"), h("option", { value: "2" }, "2. dönem"));
+  const no = h("select", {}, h("option", { value: "1" }, "1. yazılı"), h("option", { value: "2" }, "2. yazılı"), h("option", { value: "3" }, "3. yazılı"));
+  const tarih = h("input", { type: "date", min: bugun(), "aria-label": "Yazılı tarihi" }), sure = h("input", { type: "number", min: "10", max: "180", value: "40", style: "width:80px" });
+  const ozet = h("p", { class: "yz-ozet", role: "status" }), durum = h("p", { class: "not", role: "status" });
+  const guncelle = () => { const n = Object.values(secim).reduce((a, s) => a + s.length, 0), p = Object.entries(secim).reduce((a, [kod, s]) => a + s.reduce((b, x) => b + auPuan(kod, x), 0), 0); ozet.textContent = n ? `Toplam ${n} soru · ${p} puan` : "Henüz soru seçmedin."; };
+  const girdiler = {};
+  const kart = h("section", { class: "kart" }, h("h3", {}, "Yeni yazılı hazırla"),
+    h("div", { class: "yz-form" }, h("label", {}, "Yazılının adı", ad), h("label", {}, "Dönem", donem), h("label", {}, "Yazılı", no), h("label", {}, "Yazılı tarihi", tarih), h("label", {}, "Süre (dk)", sure)),
+    h("p", { class: "not", style: "margin:4px 0 10px" }, "Tarihi girersen yazılın ana sayfadaki takvimde de görünür."));
+  if (!K.length) { kart.append(h("p", { class: "ekran-yok" }, "Bu sınıf düzeyi için henüz açık uçlu soru yok.")); yer.append(kart); return; }
+  kart.append(h("div", { class: "yz-arac" }, h("b", {}, "Kazanım başına soru sayısı"),
+    h("span", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+      h("button", { class: "btn ince", type: "button", on: { click: () => K.forEach(f => { if (girdiler[f.kod]) { girdiler[f.kod].value = "1"; girdiler[f.kod].dispatchEvent(new Event("input")); } }) } }, "Hepsinden 1 soru"),
+      h("button", { class: "btn ince", type: "button", on: { click: () => K.forEach(f => { if (girdiler[f.kod]) { girdiler[f.kod].value = "0"; girdiler[f.kod].dispatchEvent(new Event("input")); } }) } }, "Temizle"))));
+  const temalar = [...new Set(K.map(f => f.tema))];
+  temalar.forEach(t => { const g = h("div", { class: "yz-tema" }, h("h4", {}, t));
+    K.filter(f => f.tema === t).forEach(f => {
+      const gir = h("input", { type: "number", min: "0", max: String(f.au.length), value: "0", inputmode: "numeric", "aria-label": `${f.ad} soru sayısı`, class: "yz-sayi" }); girdiler[f.kod] = gir;
+      gir.addEventListener("input", () => { let n = Math.max(0, Math.min(f.au.length, parseInt(gir.value, 10) || 0)); if (gir.value !== "" && +gir.value !== n) gir.value = String(n); if (n) secim[f.kod] = yzSoruSec(f, n); else delete secim[f.kod]; guncelle(); });
+      g.append(h("div", { class: "yz-satir" }, h("span", { class: "yz-ad" }, h("b", {}, f.kod), " ", f.ad, h("small", { class: "not" }, ` · ${f.au.length} soru var`)), gir)); });
+    kart.append(g); });
+  const kaydet = h("button", { class: "btn ana", type: "button" }, "Yazılıyı hazırla");
+  kaydet.onclick = async () => {
+    const kapsam = Object.entries(secim).map(([kod, sorular]) => ({ kod, sorular })).filter(k => k.sorular.length);
+    if (!kapsam.length) { durum.textContent = "En az bir kazanımdan soru seçmelisin."; return; }
+    kaydet.disabled = true; durum.textContent = "Hazırlanıyor…";
+    try { const s = Math.max(10, Math.min(180, parseInt(sure.value, 10) || 40));
+      const r = await q(sb.from("ogr_yazili").insert({ ad: ad.value.trim() || `Matematik ${donem.value}. dönem ${no.value}. yazılı`, donem: +donem.value, yazili_no: +no.value, tarih: tarih.value || null, sure_dk: s, kapsam }).select().single());
+      YZ_SEC = r.id; YZ_COZ_GOSTER = false; OGRYAZILI = null; uygulama(); }
+    catch (e) { kaydet.disabled = false; durum.textContent = hataMetni(e); } };
+  kart.append(ozet, h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px" }, kaydet, durum)); guncelle();
+  yer.append(kart);
+}
+async function yzGoster(yer, y) {
+  const geri = h("button", { class: "btn", type: "button", on: { click: () => { YZ_SEC = null; uygulama(); } } }, "← Yazılılarım");
+  const kal = y.tarih ? sinavKalan(y.tarih) : null;
+  yer.append(h("div", { class: "baslik-satir" }, h("div", {}, h("h3", { style: "margin:0" }, y.ad), h("p", { class: "not", style: "margin:2px 0 0" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş"}${kal != null && kal > 0 ? ` · ${kal} gün kaldı` : ""} · ${yzSoruSayisi(y)} soru · ${yzPuan(y)} puan · ${y.sure_dk} dk`)), geri));
+  const durum = h("p", { class: "not", role: "status" }), onizle = h("section", { class: "kart yz-onizle" }), cozKutu = h("section", { class: "kart" });
+  const yaz1 = h("button", { class: "btn ana", type: "button", on: { click: () => yzYazdir(y, false) } }, "Soru kağıdını yazdır / PDF");
+  const yaz2 = h("button", { class: "btn", type: "button", on: { click: () => yzYazdir(y, true) } }, "Soru + çözüm kağıdını yazdır");
+  const yeni = h("button", { class: "btn", type: "button", on: { click: async () => {
+    yeni.disabled = true; try { const kapsam = (y.kapsam || []).map(k => ({ kod: k.kod, sorular: yzSoruSec(AUK[k.kod], (k.sorular || []).length) }));
+      await q(sb.from("ogr_yazili").update({ kapsam }).eq("id", y.id)); OGRYAZILI = null; uygulama(); } catch (e) { yeni.disabled = false; durum.textContent = hataMetni(e); } } } }, "Soruları yeniden seç");
+  const duz = h("button", { class: "btn", type: "button", on: { click: () => yzDuzenle(y) } }, "Tarih ve adı düzenle");
+  const sil = h("button", { class: "btn kirmizi", type: "button", on: { click: async () => { if (!confirm(`"${y.ad}" silinsin mi?`)) return;
+    try { await q(sb.from("ogr_yazili").delete().eq("id", y.id)); YZ_SEC = null; OGRYAZILI = null; uygulama(); } catch (e) { durum.textContent = hataMetni(e); } } } }, "Sil");
+  yer.append(h("div", { class: "yz-dugmeler" }, yaz1, yaz2, yeni, duz, sil), durum, onizle, cozKutu);
+  onizle.append(h("p", { class: "not" }, "Soru kağıdı hazırlanıyor…"));
+  try { await yzHazirla(y, false); onizle.innerHTML = ""; onizle.append(h("div", { class: "yz-kagit", html: yzKagitHtml(y, null) })); }
+  catch (e) { onizle.innerHTML = ""; onizle.append(h("p", { class: "ekran-yok" }, hataMetni(e))); }
+  const cozGoster = h("button", { class: "btn", type: "button" }, "Çözüm kağıdını göster");
+  cozKutu.append(h("h3", {}, "Çözüm kağıdı"), h("p", { class: "not", style: "margin:0 0 8px" }, "Önce soruları kendin çöz, sonra çözümlere bak."), cozGoster);
+  cozGoster.onclick = async () => { cozGoster.disabled = true; try { const coz = await yzHazirla(y, true); const html = yzKagitHtml(y, coz); const i = html.indexOf('<div class="yz-sf">');
+    cozKutu.innerHTML = ""; cozKutu.append(h("h3", {}, "Çözüm kağıdı"), h("div", { class: "yz-kagit", html: `<style>${yzCss}</style><div class="yz-k">${html.slice(i).replace('class="yz-sf"', 'class="yz-sfg"')}` })); }
+    catch (e) { cozGoster.disabled = false; durum.textContent = hataMetni(e); } };
+}
+function yzDuzenle(y) {
+  const ad = h("input", { type: "text", maxlength: "80", value: y.ad, style: "width:100%" }), tarih = h("input", { type: "date", value: y.tarih ? String(y.tarih).slice(0, 10) : "" }), sure = h("input", { type: "number", min: "10", max: "180", value: String(y.sure_dk), style: "width:80px" });
+  const durum = h("p", { class: "not", role: "status" }), kay = h("button", { class: "btn ana", type: "button" }, "Kaydet");
+  kay.onclick = async () => { kay.disabled = true; try { await q(sb.from("ogr_yazili").update({ ad: ad.value.trim() || y.ad, tarih: tarih.value || null, sure_dk: Math.max(10, Math.min(180, parseInt(sure.value, 10) || 40)) }).eq("id", y.id)); OGRYAZILI = null; $("#dlg").close(); uygulama(); } catch (e) { kay.disabled = false; durum.textContent = hataMetni(e); } };
+  $("#dlgIc").innerHTML = ""; $("#dlgIc").append(h("h3", { style: "margin-bottom:8px" }, "Yazılıyı düzenle"), h("label", {}, "Adı", ad), h("label", {}, "Tarih", tarih), h("label", {}, "Süre (dk)", sure), h("div", { style: "margin-top:10px;display:flex;gap:8px;align-items:center" }, kay, durum));
+  const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+}
+OGRS.yazilihaz = ic => yaziliHazirlaSayfa(ic);
+
 // ---------- başlat ----------
 (async () => { try { const u = new URLSearchParams(location.search), rt = u.get("rapor"); if (rt && /^[0-9a-f-]{36}$/i.test(rt)) return raporGoster(rt);
     const sv = u.get("sinav"); if (sv && /^[0-9a-f-]{36}$/i.test(sv)) { depo.yaz("ac_sinav", { id: sv, k: u.get("k") || "" }); history.replaceState(null, "", location.pathname + location.hash); } } catch (e) {}
