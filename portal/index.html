@@ -5893,6 +5893,7 @@ let AUODEV = [], AUATAMA = [], AUCEVAP = [], AU_HATA = null, AU_SEKME = "degerle
 const AUTAM = {}, AUCOZ = {};
 const AUK = Object.fromEntries(VERI.map(f => [f.kod, f]));
 const AUZ = { K: "Kolay", O: "Orta", Z: "Zor" };
+const auYerlesim = (kod, no) => { const v = ((AUK[kod] && AUK[kod].au) || []).find(x => x[0] === no)?.[4]; return v === "d" || v === "g" ? v : ""; };   // "d" dar kart (yarım sütun) · "g" geniş kart (tam satır) · "" belirtilmemiş
 const auPuan = (kod, no) => ((AUK[kod] && AUK[kod].au) || []).find(x => x[0] === no)?.[3] || 10;
 const auMaks = o => o.sorular.reduce((a, n) => a + auPuan(o.cikti_kod, n), 0);
 const auResmi = (kod, no) => (window.SORU_RESIM || {})[`AU-${kod}-${no}`] || "";
@@ -12227,6 +12228,8 @@ function yzMetinBandi(img) {
     if (R.length < 2) return null; R.sort((a, b) => a - b); return R[Math.floor(R.length / 2)] / k; } catch (e) { return null; }
 }
 function yzGenislik(x, b) {   // görselin kağıttaki genişliği (mm)
+  if (x.yer === "d") return 82 * b;                      // standart dar kart: yazı boyutu kaynakta sabit → yarım sütun
+  if (x.yer === "g") { const W = 170 * b, H = W / yzOr(x); return H > 95 ? 95 * yzOr(x) : W; }   // standart geniş kart: tam satır
   const key = `${x.kod}-${x.no}`, bant = YZ_BANT[key], gen = YZ_GEN[key];
   let W = bant && gen ? gen * (2.5 * b) / bant : YZ_W * b;      // hedef: metin satırı ≈ 2,5 mm (≈ 8,5-9 pt)
   W = Math.max(50, Math.min(170, W));
@@ -12249,7 +12252,7 @@ function yzKagitHtml(y, coz) {
   const ad = String((BEN && (BEN.ad || BEN.takma_ad)) || ""), okul = BEN && BEN.okul ? okulEtiket(BEN.okul, BEN.il, BEN.ilce) : "", sube = (BEN && BEN.okul_sinif) || (SINIF && SINIF.ad) || "";
   const duz = typeof duzeyAd === "function" ? duzeyAd(BEN.duzey || (SINIF && SINIF.seviye)) : "";
   const tr = y.tarih ? new Date(String(y.tarih).slice(0, 10) + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "";
-  const L = []; (y.kapsam || []).forEach(k => (k.sorular || []).forEach(n => L.push({ kod: k.kod, no: n, puan: auPuan(k.kod, n), sira: L.length + 1 })));
+  const L = []; (y.kapsam || []).forEach(k => (k.sorular || []).forEach(n => L.push({ kod: k.kod, no: n, puan: auPuan(k.kod, n), yer: auYerlesim(k.kod, n), sira: L.length + 1 })));
   const top = L.reduce((a, x) => a + x.puan, 0);
   const ust = `<div class="yz-ust"><h1>${kac(okul ? okul + " · " : "")}${kac(y.ad)}</h1><table class="yz-t">
     <tr><td><b>Ders:</b> Matematik</td><td><b>Dönem / Yazılı:</b> ${y.donem}. dönem ${y.yazili_no}. yazılı</td></tr>
