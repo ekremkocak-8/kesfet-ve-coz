@@ -12211,18 +12211,37 @@ const yzCss = `.yz-k{font:10pt/1.35 Arial,Helvetica,sans-serif;color:#000}.yz-us
 .yz-cev{flex:1;margin-top:1.5mm;border:1px solid #889;background-color:#fff;background-image:linear-gradient(#c3ccd6 1px,transparent 1px),linear-gradient(90deg,#c3ccd6 1px,transparent 1px);background-size:5mm 5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .yz-sf{break-before:page;page-break-before:always}.yz-cz{break-inside:avoid;page-break-inside:avoid;margin:0 0 3mm;padding:2mm 3mm;border:1px solid #999}
 .yz-cz img{max-height:40mm;max-width:100%}.yz-cz .yz-ce{margin-top:1mm}.yz-cz .yz-cm{margin-top:1mm;font-size:10pt}`;
-const YZ_OLCU = {};   // "kod-no" → görsel en/boy oranı
-const YZ_W = 83;       // hücre iç genişliği (mm): sayfa 174 mm, iki sütun
+const YZ_OLCU = {}, YZ_GEN = {}, YZ_BANT = {};   // "kod-no" → en/boy oranı, doğal genişlik (px), metin satırı yüksekliği (px)
+const YZ_W = 83;       // yarım sütun iç genişliği (mm); sayfa 174 mm
 const yzBoyut = () => { const v = parseFloat(depo.al("yz_boyut", "1")); return v >= 0.6 && v <= 1 ? v : 1; };
 const yzOr = x => YZ_OLCU[`${x.kod}-${x.no}`] || 1.4;
-const yzImgH = (x, b) => Math.min(72, (YZ_W * b) / yzOr(x));          // çok uzun görseller 72 mm'de kesilir (genişlik buna göre küçülür)
-const yzImgW = (x, b) => Math.min(YZ_W * b, yzImgH(x, b) * yzOr(x));
+// Her görselin yazı boyutu farklı çıkıyor (kimi kart dar+iri yazılı, kimi geniş+ufak yazılı). Görseldeki metin satırının
+// yüksekliğini ölçüp hepsini aynı yazı boyutuna (≈9 pt) getiriyoruz; ölçülemezse eski yöntem (sütun genişliği).
+function yzMetinBandi(img) {
+  try { const mw = 700, k = Math.min(1, mw / img.naturalWidth), w = Math.max(1, Math.round(img.naturalWidth * k)), hh = Math.max(1, Math.round(img.naturalHeight * k));
+    const c = document.createElement("canvas"); c.width = w; c.height = hh; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, w, hh); const d = g.getImageData(0, 0, w, hh).data;
+    const x0 = Math.round(w * 0.07), x1 = Math.round(w * 0.93), kz = [];
+    for (let y = 0; y < hh; y++) { let n = 0; for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; if (d[i + 3] > 40 && d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11 < 105) n++; } kz.push(n); }
+    const R = []; for (let y = 0; y < hh;) { if (kz[y] > 0) { let y2 = y; while (y2 < hh && kz[y2] > 0) y2++; if (y2 - y >= 3) R.push(y2 - y); y = y2; } else y++; }
+    if (R.length > 3) R.shift();   // ilk bant: soru numarası rozeti
+    if (R.length < 2) return null; R.sort((a, b) => a - b); return R[Math.floor(R.length / 2)] / k; } catch (e) { return null; }
+}
+function yzGenislik(x, b) {   // görselin kağıttaki genişliği (mm)
+  const key = `${x.kod}-${x.no}`, bant = YZ_BANT[key], gen = YZ_GEN[key];
+  let W = bant && gen ? gen * (2.5 * b) / bant : YZ_W * b;      // hedef: metin satırı ≈ 2,5 mm (≈ 8,5-9 pt)
+  W = Math.max(50, Math.min(170, W));
+  const H = W / yzOr(x); if (H > 72) W = 72 * yzOr(x);           // çok uzun görseller 72 mm'de kesilir
+  return W;
+}
+const yzImgW = (x, b) => yzGenislik(x, b);
+const yzImgH = (x, b) => yzImgW(x, b) / yzOr(x);
 const yzCevH = x => Math.min(70, 28 + x.puan * 3);
 const yzBlokH = (x, b) => 7 + yzImgH(x, b) + 2 + yzCevH(x) + 3;
-function yzSayfala(L, b) {   // her satırda yan yana 2 soru; görseller aynı genişlikte (okunur boyut), cevap alanı kalan yeri doldurur
-  const sat = []; for (let i = 0; i < L.length; i += 2) { const o = L.slice(i, i + 2); sat.push({ o, h: Math.max(...o.map(x => yzBlokH(x, b))) }); }
+function yzSayfala(L, b) {   // iki görselin genişlikleri toplamı satıra sığıyorsa yan yana (hücre genişliği görsel genişliğiyle orantılı), sığmıyorsa tek satır
+  const sat = []; for (let i = 0; i < L.length;) { const x = L[i], n = L[i + 1], wx = yzImgW(x, b);
+    if (n && wx + yzImgW(n, b) + 10 <= 174) { const wn = yzImgW(n, b), t = wx + wn + 10; sat.push({ o: [x, n], pc: [(wx + 5) / t * 100, (wn + 5) / t * 100], h: Math.max(yzBlokH(x, b), yzBlokH(n, b)) }); i += 2; }
+    else { sat.push({ o: [x], pc: [100], h: yzBlokH(x, b) }); i++; } }
   const S = [[]]; let kalan = 259 - 36; sat.forEach(s => { if (s.h > kalan + 0.01 && S[S.length - 1].length) { S.push([]); kalan = 259; } S[S.length - 1].push(s); kalan -= s.h; });
-  // her sayfa tam dolsun: kalan boşluk satırlara orantılı dağıtılır (cevap alanları büyür); en çok 1,7 kat, böylece az soruluk son sayfa şişmez
   S.forEach((P, i) => { const kul = (i === 0 ? 259 - 36 : 259) - 0.5, top = P.reduce((t, r) => t + r.h, 0), f = Math.min(kul / top, 1.7); if (f > 1) P.forEach(r => { r.h *= f; }); });
   return S;
 }
@@ -12237,8 +12256,8 @@ function yzKagitHtml(y, coz) {
     <tr><td><b>Adı soyadı:</b> ${kac(ad)}</td><td><b>Okul numarası:</b> ${kac(String((BEN && BEN.numara) || ""))}</td></tr>
     <tr><td><b>Sınıf / Şube:</b> ${kac(sube || duz || "")}</td><td><b>Tarih:</b> ${kac(tr)}</td></tr>
     <tr><td><b>Süre:</b> ${y.sure_dk} dk · ${L.length} soru · ${top} puan</td><td><b>Aldığı puan:</b> ……………</td></tr></table></div>`;
-  const bo = yzBoyut(), hucre = x => `<div class="yz-h"><div class="yz-sb"><span>${x.sira}. Soru</span><span>(${x.puan} puan)</span></div><img src="${kac(auResmi(x.kod, x.no))}" alt="${x.sira}. soru" style="width:${yzImgW(x, bo).toFixed(1)}mm;height:${yzImgH(x, bo).toFixed(1)}mm"><div class="yz-cev"></div></div>`;
-  const sayfalar = yzSayfala(L, bo).map((P, i) => `<div class="yz-sayfa">${i === 0 ? ust : ""}${P.map(s => `<div class="yz-sat" style="height:${s.h.toFixed(1)}mm">${s.o.map(hucre).join("")}</div>`).join("")}</div>`).join("");
+  const bo = yzBoyut(), hucre = (x, pc) => `<div class="yz-h" style="width:${pc.toFixed(2)}%"><div class="yz-sb"><span>${x.sira}. Soru</span><span>(${x.puan} puan)</span></div><img src="${kac(auResmi(x.kod, x.no))}" alt="${x.sira}. soru" style="width:${yzImgW(x, bo).toFixed(1)}mm;height:${yzImgH(x, bo).toFixed(1)}mm"><div class="yz-cev"></div></div>`;
+  const sayfalar = yzSayfala(L, bo).map((P, i) => `<div class="yz-sayfa">${i === 0 ? ust : ""}${P.map(s => `<div class="yz-sat" style="height:${s.h.toFixed(1)}mm">${s.o.map((x, j) => hucre(x, s.pc[j])).join("")}</div>`).join("")}</div>`).join("");
   let cz = "";
   if (coz) cz = `<div class="yz-sf"><div class="yz-ust" style="height:auto"><h1>${kac(y.ad)} · Çözüm kağıdı</h1><table class="yz-t"><tr><td><b>Sınıf / Şube:</b> ${kac(sube || duz || "")}</td><td><b>Adı soyadı:</b> ${kac(ad)}</td></tr></table></div>`
     + L.map(x => { const z = coz[`${x.kod}-${x.no}`]; const f = AUK[x.kod];
@@ -12250,7 +12269,7 @@ async function yzHazirla(y, cozumIste) {
   const kodlar = [...new Set((y.kapsam || []).map(k => k.kod))];
   await Promise.all(kodlar.map(k => auPaket(k)));
   await Promise.all((y.kapsam || []).flatMap(k => (k.sorular || []).map(n => new Promise(r => { const key = `${k.kod}-${n}`; if (YZ_OLCU[key]) return r(); const i = new Image();
-    i.onload = () => { YZ_OLCU[key] = i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1; r(); }; i.onerror = () => r(); i.src = auResmi(k.kod, n); }))));
+    i.onload = () => { YZ_OLCU[key] = i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1; YZ_GEN[key] = i.naturalWidth; const bt = yzMetinBandi(i); if (bt) YZ_BANT[key] = bt; r(); }; i.onerror = () => r(); i.src = auResmi(k.kod, n); }))));
   let coz = null; if (cozumIste) coz = (await q(sb.rpc("yazili_cozumlerim", { p_yazili: y.id }))) || {};
   return coz;
 }
