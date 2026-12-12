@@ -12221,7 +12221,10 @@ const yzCevH = x => Math.min(70, 28 + x.puan * 3);
 const yzBlokH = (x, b) => 7 + yzImgH(x, b) + 2 + yzCevH(x) + 3;
 function yzSayfala(L, b) {   // her satırda yan yana 2 soru; görseller aynı genişlikte (okunur boyut), cevap alanı kalan yeri doldurur
   const sat = []; for (let i = 0; i < L.length; i += 2) { const o = L.slice(i, i + 2); sat.push({ o, h: Math.max(...o.map(x => yzBlokH(x, b))) }); }
-  const S = [[]]; let kalan = 259 - 36; sat.forEach(s => { if (s.h > kalan + 0.01 && S[S.length - 1].length) { S.push([]); kalan = 259; } S[S.length - 1].push(s); kalan -= s.h; }); return S;
+  const S = [[]]; let kalan = 259 - 36; sat.forEach(s => { if (s.h > kalan + 0.01 && S[S.length - 1].length) { S.push([]); kalan = 259; } S[S.length - 1].push(s); kalan -= s.h; });
+  // her sayfa tam dolsun: kalan boşluk satırlara orantılı dağıtılır (cevap alanları büyür); en çok 1,7 kat, böylece az soruluk son sayfa şişmez
+  S.forEach((P, i) => { const kul = (i === 0 ? 259 - 36 : 259) - 0.5, top = P.reduce((t, r) => t + r.h, 0), f = Math.min(kul / top, 1.7); if (f > 1) P.forEach(r => { r.h *= f; }); });
+  return S;
 }
 function yzKagitHtml(y, coz) {
   const ad = String((BEN && (BEN.ad || BEN.takma_ad)) || ""), okul = BEN && BEN.okul ? okulEtiket(BEN.okul, BEN.il, BEN.ilce) : "", sube = (BEN && BEN.okul_sinif) || (SINIF && SINIF.ad) || "";
