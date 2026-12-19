@@ -812,9 +812,9 @@ table.vt th,table.vt td{text-align:left;font-family:inherit}table.vt td{font-siz
 /* yıllık plan */
 .yplan-ogr h3{margin-bottom:4px}.plan-konular{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .plan-konu{border:1px solid var(--cizgi);background:var(--kagit);border-radius:999px;padding:6px 12px;font:600 13px var(--f-govde);color:var(--murekkep);cursor:pointer}
-.plan-konu.yok{cursor:default;opacity:.8}.plan-konu.geri{border-color:var(--zayif);background:var(--zayif2)}
-.plan-uyari{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--zayif2);display:flex;flex-direction:column;gap:2px}.plan-uyari b{color:var(--zayif)}.plan-uyari small{color:var(--soluk)}
-.plan-uyari.zayif{background:var(--orta2)}.plan-uyari.zayif b{color:var(--orta)}
+.plan-konu.yok{cursor:default;opacity:.8}.plan-konu.geri{border-color:var(--zayif);background:transparent}.plan-konu.yarim{border:1.5px dashed var(--zayif);background:transparent}.plan-konu .yarim-say{font-weight:500;color:var(--soluk);margin-left:2px}
+.plan-uyari{margin-top:10px;padding:10px 12px;border-radius:12px;background:transparent;border:1.5px solid var(--zayif);display:flex;flex-direction:column;gap:2px}.plan-uyari b{color:var(--zayif)}.plan-uyari small{color:var(--soluk)}
+.plan-uyari.zayif{background:transparent;border-color:var(--orta)}.plan-uyari.zayif b{color:var(--orta)}
 /* ===== Analizim (27.11.2026) · sade kart düzeni; yalnız .an / .an-* kapsamında ===== */
 .an{display:flex;flex-direction:column;gap:16px;margin-top:6px}
 .an-iki{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}.an-iki.an-gel{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:stretch}
@@ -8518,7 +8518,7 @@ function anPlanKartlari(oid) {
     const A = haftaGrup(w, D.sonra ? "Gelecek hafta işlenecek konular" : "Bu hafta sınıfında işlenen konular", D.sonra ? "Sıradaki" : "Şimdi", D.sonra ? "hafta-gelecek" : "hafta-bu");
     out.push(sn ? h("div", { class: "an-yan" }, A, haftaGrup(sn, "Gelecek hafta işlenecek konular", "Sıradaki", "hafta-gelecek")) : A);
   }
-  if (U.geride.length) out.push(kitapGrup({ no: "!", kucuk: "Plana göre", baslik: "Geride kalan konular", orta: [`${U.geride.length} konu`, "sınıfında işlendi, test çözmedin"], rk: temaRenk(U.geride[0]), acik: U.geride.length <= 3 }, U.geride.slice(0, 9).map(ogrKonuKartiAl)));
+  if (geriSay(U)) { const GL = [...U.yarim.map(x => x.f), ...U.geride]; out.push(kitapGrup({ no: "!", kucuk: "Plana göre", baslik: "Geride kalan konular", orta: [`${GL.length} konu`, "sınıfında işlendi, test çözmedin ya da yarım kaldı"], rk: temaRenk(GL[0]), acik: GL.length <= 3 }, GL.slice(0, 9).map(ogrKonuKartiAl))); }
   else if (!D.bitti) out.push(h("p", { class: "an-iyi" }, "✓ Plana göre geride kaldığın konu yok."));
   if (U.zayif.length) out.push(kitapGrup({ no: "↻", kucuk: "Öneri", baslik: "Tekrar iyi olur", orta: [`${U.zayif.length} konu`], rk: temaRenk(U.zayif[0].f), acik: false }, U.zayif.slice(0, 6).map(({ f }) => ogrKonuKartiAl(f))));
   return out;
@@ -11541,11 +11541,16 @@ function ypHaftalar(yer, p) {
 }
 
 // öğrencinin geride kaldığı konular: planda geçmiş, portalda içeriği olan ama hiç çözülmemiş (ya da %50'nin altında) konular
+function geriKonuDugme(f, yk) { return h("button", { type: "button", class: "plan-konu " + (yk ? "yarim" : "geri"), title: yk ? `${yk.c}/${yk.t} test çözüldü` : "Henüz test çözülmedi", on: { click: () => konuDetay(f) } }, h("span", { class: "sayi" }, f.kod), " ", f.ad, yk ? h("span", { class: "yarim-say" }, ` · ${yk.c}/${yk.t} test`) : null); }
+function geriSay(U) { return U.geride.length + (U.yarim || []).length; }
 function ogrPlanUyari(oid) {
   if (!SINIF) return null; if (ROL === "ogr" && !okulAcik()) return null; const p = yplanBul(+SINIF.seviye || 0); if (!p) return null;   // 14.11.2026: Math.min(8, …) kalkti, 9-12 sinifa 8. sinif plani gosteriyordu
-  const D = yplanDurum(p), K = VERI.filter(f => VB(f) && !f.ek), geride = [], zayif = [];
-  K.forEach(f => { if (!planVar(D.gecmis, f.kod)) return; const A = konuAnaliz(f, oid); if (!A.n) geride.push(f); else if (A.p < 50) zayif.push({ f, p: A.p }); });
-  return { p, D, geride, zayif };
+  const D = yplanDurum(p), K = VERI.filter(f => VB(f) && !f.ek), geride = [], zayif = [], yarim = [];
+  K.forEach(f => { if (!planVar(D.gecmis, f.kod)) return; const A = konuAnaliz(f, oid);
+    if (!A.n) geride.push(f);
+    else { const t = TEST.filter(x => x.f === f).length, c = A.T.length;   // yarım kalan: konunun testlerinin yarısından azı çözülmüş
+      if (t > 1 && c / t < 0.5) yarim.push({ f, c, t }); else if (A.p < 50) zayif.push({ f, p: A.p }); } });
+  return { p, D, geride, zayif, yarim };
 }
 // 30.11.2026: Portal tanıtımı — portal/tanitim.json ({"videolar":[{"id","baslik","aciklama","url","sure"}]}); izleme bu cihazda (pviz_) saklanır
 let TANITIM = null;
@@ -11584,8 +11589,8 @@ function anaPlanBlok(oid) {
   if (w) { const sn = !D.sonra ? hf.find(x => x.no === w.no + 1) : null;
     const A = kutuAd(planHaftaGrup(w, D.sonra ? "Gelecek hafta işlenecek konular" : "Bu hafta sınıfında işlenen konular", D.sonra ? "Sıradaki" : "Şimdi", D.sonra ? "hafta-gelecek" : "hafta-bu"), D.sonra ? "gelecek" : "yplan");
     out.push(sn ? h("div", { class: "an-yan" }, A, kutuAd(planHaftaGrup(sn, "Gelecek hafta işlenecek konular", "Sıradaki", "hafta-gelecek"), "gelecek")) : A); }
-  if (U.geride.length) out.push(kutuAd(h("div", { class: "plan-uyari", style: "margin-top:12px" }, h("b", {}, `⚠ ${U.geride.length} konuda geride kaldın`), h("small", {}, "Bu konular sınıfında işlendi ama sen henüz test çözmedin."),
-    h("div", { class: "plan-konular" }, ...U.geride.slice(0, 4).map(f => h("button", { type: "button", class: "plan-konu geri", on: { click: () => konuDetay(f) } }, h("span", { class: "sayi" }, f.kod), " ", f.ad)))), "yplan"));
+  if (geriSay(U)) out.push(kutuAd(h("div", { class: "plan-uyari", style: "margin-top:12px" }, h("b", {}, `⚠ ${geriSay(U)} konuda geride kaldın`), h("small", {}, "Bu konular sınıfında işlendi; henüz test çözmedin ya da yarım kaldı."),
+    h("div", { class: "plan-konular" }, ...U.yarim.slice(0, 4).map(y => geriKonuDugme(y.f, y)), ...U.geride.slice(0, Math.max(0, 4 - U.yarim.length)).map(f => geriKonuDugme(f)))), "yplan"));
   else out.push(kutuAd(h("p", { class: "plan-iyi" }, "✓ Plana göre geride kaldığın konu yok."), "yplan"));
   return out; }
 function ogrPlanKarti(oid, tam) {
@@ -11597,8 +11602,8 @@ function ogrPlanKarti(oid, tam) {
   else if (w && w.tur === "tatil") k.append(h("h3", {}, `🌴 ${D.sonra ? "Gelecek hafta" : "Bu hafta"} tatil`), h("p", { class: "not" }, `${haftaAralik(w)}${w.not ? " · " + w.not : ""}. Geride kaldığın konu varsa tatil iyi bir fırsat.`));
   else if (w) k.append(h("h3", {}, `📅 ${D.sonra ? "Gelecek hafta" : "Bu hafta"} sınıfında işlenen konu`), h("p", { class: "not", style: "margin:0 0 8px" }, `${w.no}. hafta · ${haftaAralik(w)}${w.tema ? " · " + w.tema : ""}`),
     ...[h("div", { class: "plan-konular" }, ...(w.konular || []).map(konuBtn)), w.not ? h("p", { class: "not" }, w.not) : null].filter(Boolean));
-  if (U.geride.length) k.append(h("div", { class: "plan-uyari" }, h("b", {}, `⚠ ${U.geride.length} konuda geride kaldın`), h("small", {}, "Bu konular sınıfında işlendi ama sen henüz test çözmedin."),
-    h("div", { class: "plan-konular" }, ...U.geride.slice(0, tam ? 20 : 4).map(f => h("button", { type: "button", class: "plan-konu geri", on: { click: () => konuDetay(f) } }, h("span", { class: "sayi" }, f.kod), " ", f.ad)))));
+  if (geriSay(U)) { const lim = tam ? 20 : 4; k.append(h("div", { class: "plan-uyari" }, h("b", {}, `⚠ ${geriSay(U)} konuda geride kaldın`), h("small", {}, "Bu konular sınıfında işlendi; henüz test çözmedin ya da yarım kaldı."),
+    h("div", { class: "plan-konular" }, ...U.yarim.slice(0, lim).map(y => geriKonuDugme(y.f, y)), ...U.geride.slice(0, Math.max(0, lim - U.yarim.length)).map(f => geriKonuDugme(f))))); }
   else if (!D.bitti) k.append(h("p", { class: "plan-iyi" }, "✓ Plana göre geride kaldığın konu yok."));
   if (tam && U.zayif.length) k.append(h("div", { class: "plan-uyari zayif" }, h("b", {}, `↻ ${U.zayif.length} geçmiş konuda tekrar iyi olur`), h("div", { class: "plan-konular" }, ...U.zayif.slice(0, 8).map(({ f, p }) => h("button", { type: "button", class: "plan-konu", on: { click: () => konuDetay(f) } }, h("span", { class: "sayi" }, f.kod), ` ${f.ad} · %${p}`)))));
   return k;
@@ -12175,7 +12180,7 @@ async function rozetHesapla() {
     const n = Date.now(), bugunCanli = CANLI.filter(c => !c.iptal && (canliDurum(c) === "simdi" || (canliDurum(c) !== "bitti" && new Date(c.baslangic).getTime() - n < 864e5))).length;
     const izlenmedi = DERSLER.filter(d => d.yayinda && (!d.tarih || d.tarih <= bugun()) && !IZLEME.some(z => z.ders_id === d.id)).length;
     const U = ogrPlanUyari(BEN.id);
-    ROZET_EK = { dersler: bugunCanli + izlenmedi, gelisim: U ? U.geride.length : 0, yazili: 0 };
+    ROZET_EK = { dersler: bugunCanli + izlenmedi, gelisim: U ? geriSay(U) : 0, yazili: 0 };
     try { const r = await sb.from("belgeler").select("id,olusturma,sinif,kitle,yayinda"); const gordu = depo.al("yazili_gordu", ""), sv = Math.min(12, Math.max(1, aktifSeviye()));
       ROZET_EK.yazili = (r.data || []).filter(b => b.sinif === sv && b.kitle === "herkes" && b.yayinda && (!gordu || b.olusturma > gordu)).length; } catch (e) {}
   } catch (e) {}
