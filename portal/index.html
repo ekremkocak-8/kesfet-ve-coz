@@ -4279,8 +4279,9 @@ function videoOynatici(v, kap, basla) {
     yer.after(videoKontrol(yer, () => P, () => { const t = durum.zaman(); if (ek) ek.remove(); yer.nextElementSibling && yer.nextElementSibling.remove(); yer.remove(); videoOynatici(v, kap, t); }));
     if (ek) yer.nextElementSibling.after(ek);
     // video içi pekiştirme etkinlikleri: oynarken etkinliğin saniyesi geçilince video durur, etkinlik açılır (ileri sarınca açılmaz; düğmeden açılabilir)
-    const E = KVETK[v.id] || [], acildi = new Set(); let onceki = null, acik = false;
-    if (E.length) { const izle = setInterval(() => { if (!yer.isConnected) { clearInterval(izle); return; } if (acik) return;
+    // 16.12.2026: etkinlik listesi video açıldıktan sonra gelse de yakalansın diye her turda yeniden okunur
+    const acildi = new Set(); let onceki = null, acik = false;
+    { const izle = setInterval(() => { if (!yer.isConnected) { clearInterval(izle); return; } if (acik) return; const E = KVETK[v.id] || []; if (!E.length) return;
         try { if (!P.getPlayerState || P.getPlayerState() !== 1) { onceki = null; return; } const t = P.getCurrentTime();
           if (onceki != null && t > onceki && t - onceki < 2.5) { const e = E.find(x => !acildi.has(x.id) && onceki < x.sn && t >= x.sn);
             if (e) { acildi.add(e.id); acik = true; kvEtkAc(e, yer, () => P, () => { acik = false; onceki = null; if (ek && ek._ciz) ek._ciz(); }); } }
@@ -5156,8 +5157,8 @@ let KVIDEO = {}, KVIZ = new Set();
 let KV_YENI = false, KV_OZET = false;
 // video içi pekiştirme etkinlikleri (58_video_etkinlik.sql): videonun belli saniyesinde video durur, etkinlik açılır, kapanınca kaldığı yerden sürer
 let KVETK = {}, KVETK_SONUC = {}, KVETK_VAR = false; const KVETK_HTML = {};
-async function kvEtkYukle() { KVETK = {}; KVETK_SONUC = {};
-  try { const L = await q(sb.from("konu_video_etkinlik").select("id,video_id,sn,baslik,sira").order("sn")); L.forEach(e => (KVETK[e.video_id] = KVETK[e.video_id] || []).push(e)); KVETK_VAR = true; } catch (e) { KVETK_VAR = false; return; }
+async function kvEtkYukle() {   // 16.12.2026: tablo bitmeden boş kalmasın diye yeni nesne doldurulup tek seferde atanır
+  try { const L = await q(sb.from("konu_video_etkinlik").select("id,video_id,sn,baslik,sira").order("sn")); const Y = {}; L.forEach(e => (Y[e.video_id] = Y[e.video_id] || []).push(e)); KVETK = Y; KVETK_SONUC = {}; KVETK_VAR = true; } catch (e) { KVETK_VAR = false; return; }
   if (ROL === "ogr" && BEN) try { (await q(sb.from("konu_video_etkinlik_sonuc").select("etkinlik_id,dogru,toplam").eq("ogrenci_id", BEN.id))).forEach(r => KVETK_SONUC[r.etkinlik_id] = r); } catch (e) {} }
 async function kvEtkSayfa(e) { if (KVETK_HTML[e.id]) return KVETK_HTML[e.id];
   const r = await q(sb.from("konu_video_etkinlik").select("html").eq("id", e.id).single());
@@ -11746,7 +11747,7 @@ function bunnyOyn(v, hedef, b, ilk, ev) {
   pj.on("play", () => { st = 1; });
   pj.on("pause", () => { st = 2; try { ev.onStateChange({ data: 2 }); } catch (e) {} });
   pj.on("ended", () => { st = 0; try { ev.onStateChange({ data: 0 }); } catch (e) {} });
-  pj.on("timeupdate", o => { if (o && typeof o.seconds === "number") { t = o.seconds; if (o.duration) dur = o.duration; } });
+  pj.on("timeupdate", o => { if (o && typeof o.seconds === "number") { if (o.seconds > t + 0.05 && st !== 0) st = 1; t = o.seconds; if (o.duration) dur = o.duration; } });   // 16.12.2026: "play" sinyali kaçarsa ilerleyen saniye oynuyor sayılır
   return P;
 }
 // ---- Bunny API ----
