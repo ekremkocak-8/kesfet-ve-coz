@@ -3300,6 +3300,7 @@ async function optikAc(tid, ilk, ops) {
   // İşaretlenen cevaplar taslağa yazıldığı için çıkmak bir şey kaybettirmez.
   ic.append(h("div", { class: "don-serit" }, h("button", { class: "btn ana don-dug", type: "button",
     on: { click: () => { if (TUS) removeEventListener("keydown", TUS); if (ROL === "ogr" && x.f) testleriAc(x.f); else { SAYFA = "kitap"; uygulama(); } } } }, "← Testler")));
+  { const ob = optikBar(optikTestT(tid, x, bitti, tekrar)); if (ob) ic.append(ob); }
   const serit = h("div", { class: "no-serit", role: "navigation", "aria-label": "Sorular" });
   const sol = h("section", { class: "kart soru-kart tahta-tam", "aria-live": "polite" });
   const sag = h("aside", { class: "optik yan-optik", "aria-label": "Optik form" });
@@ -3695,10 +3696,10 @@ async function programTest(i, don) {
   const n = +i.soru_sayisi || 0, SC = "ABCDE".slice(0, Math.min(5, Math.max(2, +i.secenek || 5))).split(""), tk = `ptaslak_${i.id}`, ogr = ROL === "ogr";
   let C = (depo.al(tk, null) || []).slice(0, n); while (C.length < n) C.push("");
   ic.append(bas(i.baslik, `${(PROGRAM_TUR[i.program] || {}).ad || ""} · ${i.bolum} · ${n} soru`, h("button", { class: "btn", type: "button", on: { click: () => { if (don) return don(); SAYFA = "kitap"; uygulama(); } } }, don ? "← Konu sayfası" : "← Kitaplığım")));
-  { const ob = optikBar(i, n, SC, ogr, don); if (ob) ic.append(ob); }
   const yukleniyor = h("p", { class: "not" }, "Hazırlanıyor…"); ic.append(yukleniyor);
   let tekerTeker = false; try { await soruPaketi(i.id); if (soruResmi(i.id, 1)) tekerTeker = true; } catch (e) {}
   yukleniyor.remove();
+  { const ob = optikBar(optikProgramT(i, n, SC, ogr, don, tekerTeker)); if (ob) ic.append(ob); }
   if (tekerTeker && n) return programTestSoruSoru(i, don, n, SC, C, tk, ogr, ic);
   return programTestSayfaSayfa(i, don, n, SC, C, tk, ogr, ic);
 }
@@ -4704,22 +4705,24 @@ const OPT_CSS_IC = `.op-mk{position:absolute;background:#000}.op-b{position:abso
 const OPT_CSS = `@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;background:#e8e8e8;font:9pt "Nunito Sans","Segoe UI",Arial,sans-serif;color:#111}.op-p{position:relative;width:210mm;height:297mm;overflow:hidden;background:#fff;margin:0 auto}
 ${OPT_CSS_IC}
 .yazdir{position:fixed;right:14px;bottom:14px;padding:10px 16px;border:0;border-radius:8px;background:#0b5c63;color:#fff;font:700 13px sans-serif;cursor:pointer}@media print{body{background:#fff}.yazdir{display:none}.op-p{margin:0}}`;
-function optikFormHtml(i, n, SC) {
-  const kk = Math.ceil(n / OPT.satir), P = [];
+// T (test tanımı): { id, baslik, bolum, n, SC:["A",..], sorular:[{t,n}]|null, pdfYol:string|null, okuyabilir:bool, sayfa:"test"|"kitap", don:()=>void, gonder:async cv=>sonuç }
+const optikKod = T => `KVC1|${T.id}|${T.n}|${T.SC.length}`;
+function optikFormHtml(T) {
+  const n = T.n, SC = T.SC, kk = Math.ceil(n / OPT.satir), P = [];
   OPT.mk.forEach(m => P.push(`<div class="op-mk" style="left:${m.x - m.s / 2}mm;top:${m.y - m.s / 2}mm;width:${m.s}mm;height:${m.s}mm"></div>`));
   for (let c = 0; c < kk; c++) for (let k = 0; k < SC.length; k++) { const p = optikKonum(c * OPT.satir, k); P.push(`<div class="op-hf" style="left:${p.x}mm;top:${OPT.y0 - 8}mm">${SC[k]}</div>`); }
   for (let q = 0; q < n; q++) { const p0 = optikKonum(q, 0); P.push(`<div class="op-no" style="left:${p0.x - 11.5}mm;top:${p0.y}mm">${q + 1}</div>`);
     for (let k = 0; k < SC.length; k++) { const p = optikKonum(q, k); P.push(`<div class="op-b" style="left:${p.x}mm;top:${p.y}mm"></div>`); } }
-  const qr = (() => { try { const q_ = qrcode(0, "M"); q_.addData(`KVC1|${i.id}|${n}|${SC.length}`); q_.make(); return q_.createSvgTag({ scalable: true, margin: 0 }); } catch (e) { return ""; } })();
-  return `${P.join("")}<div class="op-t"><h1>${kac(i.baslik)}</h1><small>Keşfet ve Çöz · Optik form · ${n} soru</small></div>
+  const qr = (() => { try { const q_ = qrcode(0, "M"); q_.addData(optikKod(T)); q_.make(); return q_.createSvgTag({ scalable: true, margin: 0 }); } catch (e) { return ""; } })();
+  return `${P.join("")}<div class="op-t"><h1>${kac(T.baslik)}</h1><small>Keşfet ve Çöz · Optik form · ${n} soru</small></div>
     <div class="op-kim"><div>Ad soyad:</div><div>Sınıf / şube:  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Tarih:</div></div>
     <div class="op-qr">${qr}</div><div class="op-qk">Test karekodu</div>
     <div class="op-not">Her soru için yalnız bir baloncuğu kurşun kalemle tam doldurun. Yanlış işaretlediyseniz iyice silin. Formu bükmeyin ve köşedeki siyah işaretlere dokunmayın.</div>`;
 }
-async function optikYazdir(i, n, SC) {
+async function optikYazdir(T) {
   const w = window.open("", "_blank"); if (!w) { bilgi("<p>Tarayıcı yeni pencereyi engelledi. Açılır pencerelere izin verip tekrar deneyin.</p>"); return; }
   try { await qrYukle(); } catch (e) { /* karekodsuz da yazdırılır */ }
-  w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${kac(i.baslik)} · optik form</title><style>${OPT_CSS}</style></head><body><div class="op-p">${optikFormHtml(i, n, SC)}</div><button class="yazdir" onclick="print()">Yazdır (ölçek %100)</button></body></html>`); w.document.close();
+  w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${kac(T.baslik)} · optik form</title><style>${OPT_CSS}</style></head><body><div class="op-p">${optikFormHtml(T)}</div><button class="yazdir" onclick="print()">Yazdır (ölçek %100)</button></body></html>`); w.document.close();
 }
 // fotoğraf -> gri piksel dizisi (en uzun kenar 1500 px)
 function optikResim(dosya) {
@@ -4735,60 +4738,82 @@ function optikKarekod(imgData) {
   if (!JSQR_HAZIR) JSQR_HAZIR = new Promise(ok => { if (window.jsQR) return ok(true); const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"; s.onload = () => ok(!!window.jsQR); s.onerror = () => ok(false); document.head.append(s); setTimeout(() => ok(!!window.jsQR), 6000); });
   return JSQR_HAZIR.then(var_ => { if (!var_ || !window.jsQR) return null; try { const r = window.jsQR(imgData.data, imgData.width, imgData.height); return r && r.data || null; } catch (e) { return null; } });
 }
-function optikBar(i, n, SC, ogr, don) {
-  if (!n) return null; const optikVar = n <= optikKapasite();
+function optikBar(T) {
+  if (!T || !T.n) return null; const optikVar = T.n <= optikKapasite();
   return h("div", { class: "kart", style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0" },
     h("b", {}, "Kâğıtta çöz"), h("span", { class: "not" }, "Kitapçığı yazdır, optik formu işaretle, telefonla okut."),
-    h("button", { class: "btn", type: "button", on: { click: () => programKitapcikYazdir(i, n, SC) } }, "📄 Soru kitapçığını yazdır"),
-    optikVar ? h("button", { class: "btn", type: "button", on: { click: () => optikYazdir(i, n, SC) } }, "🖨 Yalnız optik formu yazdır") : null,
-    optikVar && ogr ? h("button", { class: "btn ana", type: "button", on: { click: () => optikOku(i, n, SC, don) } }, "📷 Optiği oku") : null);
+    h("button", { class: "btn", type: "button", on: { click: () => programKitapcikYazdir(T) } }, "📄 Soru kitapçığını yazdır"),
+    optikVar ? h("button", { class: "btn", type: "button", on: { click: () => optikYazdir(T) } }, "🖨 Yalnız optik formu yazdır") : null,
+    optikVar && T.okuyabilir ? h("button", { class: "btn ana", type: "button", on: { click: () => optikOku(T) } }, "📷 Optiği oku") : null);
 }
 // Soru kitapçığı: yazılı kâğıdıyla aynı A4/PDF düzeni (üstte ad soyad, okul no, sınıf; alt bilgi). Öğrenci ve öğretmen yazdırabilir; son sayfa optik form.
 // Soruların tek tek görseli varsa sınav kitapçığı düzeniyle (sayfaDuzeni) dizilir; yoksa kitapçık PDF'inin sayfaları A4'e tam basılır.
-async function programKitapcikYazdir(i, n, SC) {
-  const ogr = ROL === "ogr" && BEN, ad = ogr ? String(BEN.ad || BEN.takma_ad || "") : "", no = ogr ? String(BEN.numara || "") : "", sube = ogr ? String(BEN.okul_sinif || (SINIF && SINIF.ad) || "") : "";
-  let tek = false; try { await soruPaketi(i.id); tek = !!soruResmi(i.id, 1); } catch (e) {}
-  const alt = `Keşfet ve Çöz · ${i.baslik}${ad ? " · " + ad : ""}`;
-  const optik = async () => { if (!(n && n <= optikKapasite())) return ""; try { await qrYukle(); } catch (e) {} return `<style>${OPT_CSS_IC}</style><section class="a4" style="padding:0">${optikFormHtml(i, n, SC)}</section>`; };
-  if (tek && n) return baskiSecenek(`${i.baslik} · soru kitapçığı`, async adet => {
-    const L = await Promise.all(Array.from({ length: n }, (_, k) => soruBaski(i.id, k + 1, k + 1)));
-    const ilk = `<div class="bas"><div><div class="m">KEŞFET VE ÇÖZ · SORU KİTAPÇIĞI</div><h1>${kac(i.baslik)}</h1><div>${n} soru${i.bolum ? " · " + kac(i.bolum) : ""}</div></div></div>
+async function programKitapcikYazdir(T) {
+  const ogr = ROL === "ogr" && BEN, ad = ogr ? String(BEN.ad || BEN.takma_ad || "") : "", no = ogr ? String(BEN.numara || "") : "", sube = ogr ? String(BEN.okul_sinif || (SINIF && SINIF.ad) || "") : "", n = T.n;
+  const alt = `Keşfet ve Çöz · ${T.baslik}${ad ? " · " + ad : ""}`;
+  const optik = async () => { if (!(n && n <= optikKapasite())) return ""; try { await qrYukle(); } catch (e) {} return `<style>${OPT_CSS_IC}</style><section class="a4" style="padding:0">${optikFormHtml(T)}</section>`; };
+  if (T.sorular && T.sorular.length) return baskiSecenek(`${T.baslik} · soru kitapçığı`, async adet => {
+    const L = await Promise.all(T.sorular.map((e, k) => soruBaski(e.t, e.n, k + 1)));
+    const ilk = `<div class="bas"><div><div class="m">KEŞFET VE ÇÖZ · SORU KİTAPÇIĞI</div><h1>${kac(T.baslik)}</h1><div>${n} soru${T.bolum ? " · " + kac(T.bolum) : ""}</div></div></div>
       <div class="kim"><span>Ad Soyad: ${kac(ad)}</span><span>Okul no: ${kac(no)}</span><span>Sınıf: ${kac(sube)}</span></div>`;
-    a4Ac(`${i.baslik} · soru kitapçığı`, (await sayfaDuzeni(L, { adet, ilkUst: ilk, ust: `<div class="ust2"><span>${kac(i.baslik)}</span><span>${kac(ad)}</span></div>`, alt })) + await optik()); });
-  if (!i.yol) { bilgi("<p>Bu testin soru kitapçığı henüz yüklenmedi.</p>"); return; }
+    a4Ac(`${T.baslik} · soru kitapçığı`, (await sayfaDuzeni(L, { adet, ilkUst: ilk, ust: `<div class="ust2"><span>${kac(T.baslik)}</span><span>${kac(ad)}</span></div>`, alt })) + await optik()); });
+  if (!T.pdfYol) { bilgi("<p>Bu testin soru kitapçığı henüz yüklenmedi.</p>"); return; }
   const w = window.open("", "_blank"); if (!w) { bilgi("<p>Tarayıcı yeni pencereyi engelledi. Açılır pencerelere izin verip tekrar deneyin.</p>"); return; }
   w.document.write("<!doctype html><meta charset=utf-8><title>Hazırlanıyor…</title><p style='font:15px sans-serif;padding:20px'>Kitapçık hazırlanıyor, lütfen bekleyin…</p>");
-  try { const P = await pdfAc(await icerikAdres(i.yol), `prog:${i.id}:${i.yol}`), pn = P.pdf.numPages, S = [];
+  try { const P = await pdfAc(await icerikAdres(T.pdfYol), `prog:${T.id}:${T.pdfYol}`), pn = P.pdf.numPages, S = [];
     for (let j = 1; j <= pn; j++) { const rs = await pdfSayfaResmi(P, j, false); S.push(`<section class="a4" style="padding:8mm"><img src="${rs}" alt="${j}. sayfa" style="display:block;width:100%;height:calc(297mm - 24mm);object-fit:contain;object-position:top"><div class="a4-alt">${kac(alt)} · sayfa ${j}/${pn}</div></section>`); }
-    w.document.open(); w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${kac(i.baslik)} · soru kitapçığı</title><style>${A4_CSS}${A4_CSS2}</style></head><body>${S.join("")}${await optik()}<button class="yazdir" onclick="print()">Yazdır / PDF olarak kaydet</button></body></html>`); w.document.close(); }
+    w.document.open(); w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${kac(T.baslik)} · soru kitapçığı</title><style>${A4_CSS}${A4_CSS2}</style></head><body>${S.join("")}${await optik()}<button class="yazdir" onclick="print()">Yazdır / PDF olarak kaydet</button></body></html>`); w.document.close(); }
   catch (e) { w.close(); bilgi(`<p>Kitapçık hazırlanamadı: ${kac(hataMetni(e))}</p>`); }
 }
-function optikOku(i, n, SC, don) {
-  SAYFA = "kitap"; uygulama(); const ic = $(".ic"); ic.innerHTML = ""; scrollTo(0, 0);
-  ic.append(bas("Optik okuyucu", `${i.baslik} · ${n} soru`, h("button", { class: "btn", type: "button", on: { click: () => programTest(i, don) } }, "← Teste dön")));
+function optikOku(T) {
+  if (TUS) { removeEventListener("keydown", TUS); TUS = null; } document.body.classList.remove("odak");
+  SAYFA = T.sayfa || "kitap"; uygulama(); const ic = $(".ic"); ic.innerHTML = ""; scrollTo(0, 0);
+  ic.append(bas("Optik okuyucu", `${T.baslik} · ${T.n} soru`, h("button", { class: "btn", type: "button", on: { click: () => T.don() } }, "← Teste dön")));
   const kutu = h("div"), dosya = h("input", { type: "file", accept: "image/*", style: "display:none" });
   const dug = h("label", { class: "btn ana", style: "cursor:pointer;display:inline-block" }, "📷 Fotoğraf çek / seç", dosya);
   ic.append(h("div", { class: "kart" }, h("p", {}, "İşaretlediğin optik formu düz bir yüzeye koy. Dört köşedeki siyah işaretler ve tüm baloncuklar fotoğrafta görünsün; gölge düşmesin, ışık düzgün olsun. Fotoğraf cihazından çıkmaz, okuma bu sayfada yapılır."), dug), kutu);
   dosya.onchange = async () => { const f = dosya.files && dosya.files[0]; if (!f) return; kutu.innerHTML = ""; const dur = h("p", { class: "not" }, "Okunuyor…"); kutu.append(dur);
-    try { const R = await optikResim(f); await new Promise(r => setTimeout(r, 30)); const S = optikCozumle(R.gri, R.w, R.h, n, SC.length);
+    try { const R = await optikResim(f); await new Promise(r => setTimeout(r, 30)); const S = optikCozumle(R.gri, R.w, R.h, T.n, T.SC.length);
       if (!S.ok) { dur.textContent = S.hata; return; }
-      const kod = await optikKarekod(R.imgData), bek = `KVC1|${i.id}|${n}|${SC.length}`;
-      if (kod && /^KVC1\|/.test(kod) && kod !== bek) { dur.textContent = "Bu form başka bir teste ait görünüyor. Doğru formu seçip tekrar dene."; return; }
-      dur.remove(); optikOnay(i, n, SC, don, S, kutu); }
+      const kod = await optikKarekod(R.imgData);
+      if (kod && /^KVC1\|/.test(kod) && kod !== optikKod(T)) { dur.textContent = "Bu form başka bir teste ait görünüyor. Doğru formu seçip tekrar dene."; return; }
+      dur.remove(); optikOnay(T, S, kutu); }
     catch (e) { dur.textContent = "Fotoğraf okunamadı: " + hataMetni(e); } };
 }
-function optikOnay(i, n, SC, don, S, kutu) {
-  const C = S.cevap.slice(), D = S.durum.slice(), ozet = h("p", {}), izg = h("div", { class: "optik", style: "padding:8px" }), gonder = h("button", { class: "btn kirmizi", type: "button" }, "Cevapları gönder");
+function optikOnay(T, S, kutu) {
+  const n = T.n, SC = T.SC, C = S.cevap.slice(), D = S.durum.slice(), ozet = h("p", {}), izg = h("div", { class: "optik", style: "padding:8px" }), gonder = h("button", { class: "btn kirmizi", type: "button" }, "Cevapları gönder");
   const say = () => { const bos = C.filter(x => !x).length, bel = D.filter((d, k) => d === "coklu" && !C[k]).length; ozet.textContent = `${n - bos} soru okundu · ${bos - bel} boş${bel ? ` · ${bel} soruda birden çok işaret var (kırmızı)` : ""}. Yanlış okunanı düzeltebilirsin.`; };
   const ciz = () => { izg.innerHTML = ""; for (let k = 0; k < n; k++) { const satir = h("div", { class: "popt-s" + (D[k] === "coklu" && !C[k] ? " yanlis" : !C[k] ? " bos" : "") }, h("b", { class: "sayi" }, String(k + 1)));
       SC.forEach(c => { const b = h("button", { type: "button", class: "popt-k" + (C[k] === c ? " sec" : ""), "aria-pressed": String(C[k] === c), "aria-label": `${k + 1}. soru ${c} şıkkı` }, c); b.onclick = () => { C[k] = C[k] === c ? "" : c; D[k] = "ok"; ciz(); }; satir.append(b); }); izg.append(satir); } say(); };
   gonder.onclick = async () => { const bos = C.filter(x => !x).length; if (bos && !gonder.dataset.emin) { gonder.dataset.emin = 1; gonder.textContent = `${bos} soru boş · yine de gönder`; return; }
     gonder.disabled = true; gonder.textContent = "Gönderiliyor…";
-    try { const cv = C.map(x => x || "-").join(""), r_ = await q(sb.rpc("program_test_gonder", { p_id: i.id, p_cevaplar: cv }));
-      (PROG.sonuc[i.id] = PROG.sonuc[i.id] || []).push({ ...r_, cevaplar: cv, tarih: new Date().toISOString() }); iz("test", `${i.baslik} · %${r_.yuzde} (optik)`); programTest(i, don); }
+    try { await T.gonder(C.map(x => x || "-").join("")); }
     catch (e) { gonder.disabled = false; gonder.textContent = "Cevapları gönder"; bilgi(`<h3>Gönderilemedi</h3><p>${kac(hataMetni(e))}</p>`); } };
   kutu.append(h("div", { class: "kart" }, h("h3", {}, "Okunan cevaplar"), ozet, izg, h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" }, gonder)));
   ciz();
+}
+// program testi (kitapçıklı testler) için tanım
+function optikProgramT(i, n, SC, ogr, don, tek) {
+  return { id: i.id, baslik: i.baslik, bolum: i.bolum || "", n, SC, sorular: tek ? Array.from({ length: n }, (_, k) => ({ t: i.id, n: k + 1 })) : null, pdfYol: i.yol || null, okuyabilir: !!ogr, sayfa: "kitap", don: () => programTest(i, don),
+    gonder: async cv => { const r_ = await q(sb.rpc("program_test_gonder", { p_id: i.id, p_cevaplar: cv }));
+      (PROG.sonuc[i.id] = PROG.sonuc[i.id] || []).push({ ...r_, cevaplar: cv, tarih: new Date().toISOString() }); iz("test", `${i.baslik} · %${r_.yuzde} (optik)`); programTest(i, don); return r_; } };
+}
+// normal test (portalın kendi testleri, optikAc) için tanım
+function optikTestT(tid, x, bitti, tekrar) {
+  const n = x.t.sorular.length, SC = "ABCDE".slice(0, Math.min(5, Math.max(2, x.t.secenek || 4))).split("");
+  return { id: tid, baslik: `${fAd(x.f)} · ${tlabel(x)}`, bolum: x.t.baslik && x.t.tip !== "B" ? x.t.baslik : "", n, SC, sorular: x.t.sorular.map(r => ({ t: tid, n: +r[0] })), pdfYol: null,
+    okuyabilir: ROL === "ogr" && (!bitti || tekrar), sayfa: "test", don: () => optikAc(tid, null, tekrar ? { tekrar: true } : {}),
+    gonder: async cv => {
+      if (tekrar) { const r = await q(sb.rpc("test_tekrar", { p_test: tid, p_cevaplar: cv })), ilkS = benimSonuc()[tid];
+        const rec = { test_id: tid, cevaplar: cv, isaret: r.isaret, dogru: r.dogru, yanlis: r.yanlis, bos: r.bos, yuzde: r.yuzde, tarih: new Date().toISOString() };
+        ((DENEME[BEN.id] = DENEME[BEN.id] || {})[tid] = DENEME[BEN.id][tid] || []).push(rec); try { localStorage.removeItem("kvcp_" + `${taslakAnahtar(tid)}_t`); } catch (e) {}
+        bilgi(`<h3 style="margin-bottom:8px">Tekrar çözüm kaydedildi</h3><p class="sayi" style="font-size:22px;margin:6px 0">${r.dogru} D · ${r.yanlis} Y · ${r.bos} B · %${r.yuzde}</p><p>İlk denemen %${ilkS ? ilkS.yuzde : "–"} idi. İlk sonucun değişmedi; öğretmenin ilk denemeni görür.</p>`);
+        optikAc(tid, null, { deneme: rec }); return r; }
+      const r = await q(sb.rpc("test_gonder", { p_test: tid, p_cevaplar: cv }));
+      ANAHTAR[tid] = r.anahtar; SONUC[BEN.id][tid] = { test_id: tid, cevaplar: cv, isaret: r.isaret, dogru: r.dogru, yanlis: r.yanlis, bos: r.bos, yuzde: r.yuzde, tarih: new Date().toISOString() };
+      setTimeout(() => { try { basamakSenkron(); } catch (e) {} }, 0); bulutSil(taslakAnahtar(tid)); try { localStorage.removeItem("kvcp_" + `sonra_${tid}`); } catch (e) {}
+      bilgi(`<h3 style="margin-bottom:8px">Test gönderildi</h3><p class="sayi" style="font-size:22px;margin:6px 0">${r.dogru} D · ${r.yanlis} Y · ${r.bos} B · %${r.yuzde}</p><p>Şimdi soruları tek tek inceleyebilir, yanlış yaptıklarının çözümünü görebilirsin.</p>` + oneriHtml(tid, r.yuzde));
+      optikAc(tid); (r.yuzde === 100 ? odulKontrol() : Promise.resolve()).then(oyunKontrol); return r; } };
 }
 // </optik-ui>
 
