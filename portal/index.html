@@ -3230,8 +3230,8 @@ karne(ic) {
   const zayif = E.map(([k, v]) => [k, Math.round(100 * v.d / v.n), v]).filter(x => x[1] < 75).sort((a, b) => a[1] - b[1]);
   if (zayif.length) { const o = h("div", { class: "kart" }, h("h3", {}, "Öneriler"));
     zayif.forEach(([kod, p, v]) => { const f = VERI.find(x => x.kod === kod); const enz = Object.entries(v.s).sort((a, b) => a[1].d / a[1].n - b[1].d / b[1].n)[0];
-      o.append(h("div", { class: "oneri", style: "margin-top:8px" }, h("b", {}, `${kod} ${f.ad} · %${p}`), `En çok ${surecAd(enz[0], f)} sorularında zorlanıyorsun. Konu anlatımının bu bölümünü tekrar oku, sonra keşif ve pekiştirme etkinliklerini yap.`,
-        h("div", { class: "baglar", style: "margin-top:8px" }, h("button", { type: "button", class: "b-konu", on: { click: () => konuOku(f) } }, "Konu anlatımı" + krediEtiket("konu", f.kod)), etkBtn(f, "kesif", "Keşif"), etkBtn(f, "pek", "Pekiştirme"), vidBtn(f), atoBtn(f)))); });
+      o.append(h("div", { class: "oneri", style: "margin-top:8px" }, h("b", {}, `${kod} ${f.ad} · %${p}`), `En çok ${surecAd(enz[0], f)} sorularında zorlanıyorsun. Konu anlatımının bu bölümünü yeniden okuyabilir, sonra pekiştirme etkinliklerini yapabilirsin.`,
+        h("div", { class: "baglar", style: "margin-top:8px" }, h("button", { type: "button", class: "b-konu", on: { click: () => konuOku(f) } }, "Konu anlatımı" + krediEtiket("konu", f.kod)), etkBtn(f, "kesif", ETK_AD.kesif), vidBtn(f), atoBtn(f)))); });
     ic.append(o); }
 },
 };
@@ -4338,8 +4338,8 @@ function konuYoluSayfa(ic) {
       const d = y === n ? "bitti" : y ? "yarim" : "yok"; say(d, (n - y) * 5); kilitEtk += kil; etkN += n; etkB += y;
       R.push(adim({ ad: a === b ? `${ad} ${a}` : `${ad} ${a}–${b}`, alt: `${y}/${n} etkinlik`, durum: d, yuzde: Math.round(100 * y / n), kilit: kil && d !== "bitti" ? krediFiyat("etkinlik") : 0, kilitAd: "kredi / etkinlik", eylem: () => etkinlikAc(f.kod, tur, a + Math.min(y, n - 1)) })); }
     return R; };
-  const A3 = [...parca("kesif", "Keşif etkinlikleri"), ...parca("pek", "Pekiştirme etkinlikleri")];
-  if (A3.length) gruplar.push(["etkinlik", `${G.length ? 3 : 2} · Keşif ve pekiştirme`, A3]);
+  const A3 = [...parca("kesif", "Pekiştirme etkinlikleri")];
+  if (A3.length) gruplar.push(["etkinlik", `${G.length ? 3 : 2} · Pekiştirme`, A3]);
   // 17.11.2026 merdiven: iki soru bankalı birimlerde (lise, TYT, KPSS, ALES) İlk Adım Test k ile Standart Test k aynı konudur.
   // Soru bankası testleri ayrı bir "merdiven" grubunda konu konu durur; portal her satırda sıradaki testi önerir:
   // İlk Adım %70 ve üstü → Standart; İlk Adım %70 altı → İlk Adım'ı tekrar; Standart %50 altı → İlk Adım'a dön.
@@ -4894,7 +4894,7 @@ const O2_TUR = { video: "Video", test: "Test", etkinlik: "Etkinlik", sinav: "Sı
 function o2OgeAd(e) {
   if (e.tur === "video") { const v = Object.values(KVIDEO).flat().find(x => x.id === e.kod); return v ? `${v.cikti_kod} · ${v.baslik}${v.anlatici ? ` (${v.anlatici})` : ""} · en az %${e.min || 90}` : "Video"; }
   if (e.tur === "test") return `${TID[e.kod] ? `${fAd(TID[e.kod].f)} · ${tad(TID[e.kod].t)}` : e.kod}${e.min ? ` · en az %${e.min}` : " · bitir"}`;
-  if (e.tur === "etkinlik") { const [k, t] = e.kod.split("|"); return `${k} · ${t === "kesif" ? "Keşif" : "Pekiştirme"} ${e.a}–${e.b}`; }
+  if (e.tur === "etkinlik") { const [k, t] = e.kod.split("|"); return `${k} · ${ETK_AD[t] || "Etkinlik"} ${e.a}–${e.b}`; }
   if (e.tur === "sinav") { const s = SINAVLAR.find(x => x.id === e.kod); return s ? `Sınav · ${s.baslik}` : "Sınav"; }
   return e.tur;
 }
@@ -4911,7 +4911,7 @@ async function ogtCokluSayfa(ic, gomulu) {
   await Promise.all([a3Yukle(), kvideoYukle()]); if (!a3Kurulu(ic)) return;
   const yeni = h("div"); ic.append(h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { yeni.innerHTML = ""; yeni.append(o2Form()); } } }, "+ Yeni çoklu ödev")), yeni);
   const k = h("section", { class: "kart" }, h("h3", {}, `${SINIF.ad} · çoklu ödevler`)); ic.append(k);
-  if (!ODEV2.length) k.append(bosEkran("☷", "Henüz çoklu ödev yok", "Örneğin: bir konu videosu (%90 izlensin) + keşif 1–5 + bir test (en az 60 puan)."));
+  if (!ODEV2.length) k.append(bosEkran("☷", "Henüz çoklu ödev yok", "Örneğin: bir konu videosu (%90 izlensin) + pekiştirme 1–5 + bir test (en az 60 puan)."));
   ODEV2.forEach(d => { const T = ODEV2_TESLIM[d.id] || {}, n = Object.keys(T).length;
     const ayr = h("div", { class: "o2-ayr o2-kapali" });
     k.append(h("div", { class: "satir" }, h("div", { class: "ad" }, d.baslik, h("small", {}, `${d.ogeler.length} öğe${d.son_gun ? ` · son gün ${gun(d.son_gun)}` : ""} · ${n}/${OGR.length} teslim`)),
@@ -4940,7 +4940,7 @@ function o2Form() {
       ayar.append(h("label", {}, "Video", v), h("label", {}, "En az % izlensin", m), h("button", { class: "btn ana", type: "button", on: { click: () => { O.push({ tur: "video", kod: v.value, min: +m.value || 90 }); ciz(); } } }, "Ekle")); }
     if (tur.value === "test") { const t = h("select", {}, ...(f ? f.testler : []).map(x => h("option", { value: `${f.kod}-${x.tip}${x.no}` }, tad(x)))), kos = h("select", {}, h("option", { value: "0" }, "Bitirsin"), h("option", { value: "60" }, "En az 60 puan"), h("option", { value: "70" }, "En az 70 puan"), h("option", { value: "80" }, "En az 80 puan"));
       ayar.append(h("label", {}, "Test", t), h("label", {}, "Koşul", kos), h("button", { class: "btn ana", type: "button", on: { click: () => { if (t.value) { O.push({ tur: "test", kod: t.value, min: +kos.value }); ciz(); } } } }, "Ekle")); }
-    if (tur.value === "etkinlik") { const tt = h("select", {}, h("option", { value: "kesif" }, `Keşif (${f ? f.etk.kesif.length : 0})`), h("option", { value: "pek" }, `Pekiştirme (${f ? f.etk.pek.length : 0})`)), a = h("input", { type: "number", min: "1", value: "1", style: "width:70px" }), b = h("input", { type: "number", min: "1", value: "5", style: "width:70px" });
+    if (tur.value === "etkinlik") { const tt = h("select", {}, h("option", { value: "kesif" }, `${ETK_AD.kesif} (${f ? f.etk.kesif.length : 0})`)), a = h("input", { type: "number", min: "1", value: "1", style: "width:70px" }), b = h("input", { type: "number", min: "1", value: "5", style: "width:70px" });
       ayar.append(h("label", {}, "Tür", tt), h("label", {}, "İlk", a), h("label", {}, "Son", b), h("button", { class: "btn ana", type: "button", on: { click: () => { const m = f ? f.etk[tt.value].length : 0, x = Math.max(1, +a.value || 1), y = Math.min(m, Math.max(x, +b.value || x)); if (!m) return; O.push({ tur: "etkinlik", kod: `${f.kod}|${tt.value}`, a: x, b: y }); ciz(); } } }, "Ekle")); }
     if (tur.value === "sinav") { const S = SINAVLAR.filter(s => s.yayinda); if (!S.length) { ayar.append(h("span", { class: "not" }, "Yayında sınav yok. Önce Sınav ve yaprak sayfasından bir sınav yayınlayın.")); return; }
       const s = h("select", {}, ...S.map(x => h("option", { value: x.id }, x.baslik))); ayar.append(h("label", {}, "Sınav", s), h("button", { class: "btn ana", type: "button", on: { click: () => { O.push({ tur: "sinav", kod: s.value }); ciz(); } } }, "Ekle")); } };
@@ -5020,6 +5020,7 @@ async function depoSayfa(yol, eski, ne) {
     if (eski) { try { const r = await fetch(eski, { method: "HEAD", cache: "no-store" }); if (r.ok) return ETK_URL[yol] = eski + "?"; } catch (e) {} }
     throw new Error(ROL === "yon" ? `Bu ${ne} özel depoda yok. Ayarlar → İçerikleri özel depoya taşı → “_ozel_icerik klasörünü seç” ile yükleyin.` : `Bu ${ne} şu an açılamıyor. Biraz sonra yeniden dene; sürerse öğretmenine haber ver.`); }
   let t = yaziTipiYolu(await d.data.text());
+  if (/(^|\/)kesif\.html$/.test(yol)) t = etkAdCevir(t);
   t = t.replace(/history\.replaceState\(/g, "(function(){try{return history.replaceState.apply(history,arguments)}catch(e){}})(");
   // 22.11.2026 (Ekrem KOÇAK: "pekiştirme etkinlikleri çok küçük"): geniş çerçevede yönerge ve görsel solda, etkinlik sağda; sığdırma ölçeği büyür
   if (/pekistirme\.html$/.test(yol)) t = t.replace(/<\/head>/i, `<style id="kvc-genis">@media (min-aspect-ratio: 5/4) and (min-width: 900px){
@@ -5031,6 +5032,16 @@ html.ek-mod .pk-kart:has(> .ic) > .yon-ek{display:flex;justify-content:center}
 html.ek-mod .pk-kart:has(> .ic) > .yon-ek :is(svg,img){width:min(100%,420px);height:auto}}</style></head>`);
   return ETK_URL[yol] = URL.createObjectURL(new Blob([t], { type: "text/html" }));
 }
+// 19.12.2026 (Ekrem KOÇAK): eski pekiştirme etkinlikleri (iç anahtar "pek") artık yalnız video içinde kullanılır; konu yolu, ödev,
+// çalışma programı ve raporlarda görünmez. Eski keşif etkinlikleri (iç anahtar "kesif") "Pekiştirme" adıyla görünür. Yeni beş adımlı
+// etkinlikler "Keşfetme" adını alacak. İç anahtarlar ve öğrenci kayıtları değişmez; eski ödevler ve kitap karekodları açılmaya devam eder.
+const ETK_AD = { kesif: "Pekiştirme", pek: "Eski pekiştirme" };
+function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } }); }
+// eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
+const etkAdCevir = t => t.replace(/Keşfetme Etkinli/g, "Pekiştirme Etkinli").replace(/keşfetme etkinli/g, "pekiştirme etkinli").replace(/KEŞFETME ETKİNLİ/g, "PEKİŞTİRME ETKİNLİ")
+  .replace(/Keşif Atölyesi/g, "Pekiştirme Etkinlikleri").replace(/Keşif atölyesi/g, "Pekiştirme etkinlikleri").replace(/keşif atölyeleri/g, "pekiştirme etkinlikleri").replace(/KEŞİF ATÖLYESİ/g, "PEKİŞTİRME ETKİNLİKLERİ")
+  .replace(/Keşif etkinli/g, "Pekiştirme etkinli").replace(/keşif etkinli/g, "pekiştirme etkinli");
+const etkListe = (f, tur) => tur === "pek" ? (f.etkPekEski || (f.etk && f.etk.pek) || []) : ((f.etk && f.etk[tur]) || []);
 const etkAdres = (f, tur) => depoSayfa(`etkinlik/${f.kod}/${tur === "kesif" ? "kesif" : "pekistirme"}.html`, tur === "kesif" ? f.kesif : f.pek, "etkinlik");
 // atölyeler: konuya bağlı tek sayfalık etkileşimli çalışmalar (özel depoda: atolye/<ad>.html)
 // 05.12.2026 (Ekrem KOÇAK: "adetten ziyade işe yarayanları tutalım"): 7.4.2–7.4.4'te Cisimler Atölyesi eklendi; yerini tuttuğu
@@ -5354,13 +5365,14 @@ async function etkYeniSekme(f, tur, no, dug) {
 }
 async function etkinlikAc(kod, tur, no) {
   if (TUS) { removeEventListener("keydown", TUS); TUS = null; }
-  const f = VERI.find(x => x.kod === kod), L = f.etk[tur], E = ETKK[BEN.id] = ETKK[BEN.id] || {};
+  const f = VERI.find(x => x.kod === kod), L = etkListe(f, tur), E = ETKK[BEN.id] = ETKK[BEN.id] || {};
   if (!no) { no = L.findIndex((_, i) => !E[`${kod}|${tur}|${i + 1}`]) + 1 || 1; }
   SAYFA = "kitap"; uygulama(); const ic = $(".ic"); ic.innerHTML = ""; scrollTo(0, 0);
-  const ad = tur === "kesif" ? "Keşfetme" : "Pekiştirme";
+  const ad = ETK_AD[tur] || "Etkinlik";
   ic.append(bas(`${f.kod} ${f.ad}`, `${ad} etkinlikleri`, h("button", { class: "btn yol-ust-dug", type: "button", on: { click: () => { SAYFA = "kitap"; uygulama(); } } }, "← Kitaplığım")));
   const sekme = h("div", { class: "sekme", role: "tablist", style: "max-width:420px;background:var(--cizgi)" });
-  [["kesif", "Keşfetme"], ["pek", "Pekiştirme"]].forEach(([t, a]) => sekme.append(h("button", { type: "button", role: "tab", "aria-selected": String(t === tur), on: { click: () => etkinlikAc(kod, t) } }, `${a} (${f.etk[t].length})`)));
+  const sekT = ["kesif", "pek"].filter(t => t === tur || etkListe(f, t).length && t !== "pek"); if (sekT.length < 2) sekme.hidden = true;
+  sekT.forEach(t => sekme.append(h("button", { type: "button", role: "tab", "aria-selected": String(t === tur), on: { click: () => etkinlikAc(kod, t) } }, `${ETK_AD[t]} (${etkListe(f, t).length})`)));
   const liste = h("nav", { class: "kart etk-liste", "aria-label": `${ad} etkinlikleri` }), ana = h("section", { class: "etk-ana" });
   ic.append(sekme, h("div", { class: "etk-duzen" }, liste, ana));
   const anahtar = j => `${kod}|${tur}|${j}`;
@@ -5494,8 +5506,8 @@ analiz(ic) {
   ts.onchange = ciz; ciz();
 },
 etkinlik(ic, gomulu) {
-  if (gomulu) ic.append(h("p", { class: "not", style: "margin-top:0" }, "Öğrencilerin tamamladığı keşfetme ve pekiştirme etkinlikleri. Bir konu seçerek etkinlik etkinlik ayrıntıya bakabilirsiniz."));
-  else ic.append(bas("Etkinlikler", "Öğrencilerin tamamladığı keşfetme ve pekiştirme etkinlikleri"));
+  if (gomulu) ic.append(h("p", { class: "not", style: "margin-top:0" }, "Öğrencilerin tamamladığı pekiştirme etkinlikleri. Bir konu seçerek etkinlik etkinlik ayrıntıya bakabilirsiniz."));
+  else ic.append(bas("Etkinlikler", "Öğrencilerin tamamladığı pekiştirme etkinlikleri"));
   if (!OGR.length) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Bu sınıfta öğrenci yok."))); return; }
   const sec = h("select", { "aria-label": "Konu seç" }); sec.append(h("option", { value: "" }, "Bütün konular (özet)")); VERI.forEach(f => VB(f) && f.etk.kesif.length + f.etk.pek.length && sec.append(h("option", { value: f.kod }, `${f.kod} ${f.ad}`)));
   if (![...sec.options].some(o => o.value === depo.al("etk_konu", ""))) depo.yaz("etk_konu", "");
@@ -5506,14 +5518,14 @@ etkinlik(ic, gomulu) {
       if (!K.length) { alan.append(h("p", { class: "ekran-yok" }, "Henüz etkinlik bitiren öğrenci yok.")); return; }
       t.append(h("thead", {}, h("tr", {}, h("th", {}, "Öğrenci"), K.map(f => h("th", { title: f.ad }, f.kod)))));
       const tb = h("tbody"); OGR.forEach(o => tb.append(h("tr", {}, h("td", {}, `${o.numara} · ${o.takma_ad}`), K.map(f => { const e = etkSay(o.id, f); return hucre(e.k + e.p, e.n); })))); t.append(tb); }
-    else { const f = VERI.find(x => x.kod === sec.value); const kol = [...f.etk.kesif.map((a, i) => ["kesif", i + 1, "K" + (i + 1), a]), ...f.etk.pek.map((a, i) => ["pek", i + 1, "P" + (i + 1), a])];
+    else { const f = VERI.find(x => x.kod === sec.value); const kol = [...f.etk.kesif.map((a, i) => ["kesif", i + 1, "P" + (i + 1), a]), ...f.etk.pek.map((a, i) => ["pek", i + 1, "E" + (i + 1), a])];
       t.append(h("thead", {}, h("tr", {}, h("th", {}, "Öğrenci"), kol.map(([, , k, a]) => h("th", { title: a }, k)), h("th", {}, "Toplam"))));
       const tb = h("tbody"); OGR.forEach(o => { const E = ETKK[o.id] || {}; let say = 0;
         tb.append(h("tr", {}, h("td", {}, `${o.numara} · ${o.takma_ad}`), kol.map(([tur, no]) => { const v = E[`${f.kod}|${tur}|${no}`]; if (v) say++; return h("td", {}, h("span", { class: "hucre", style: v ? "background:var(--iyi2);color:var(--iyi)" : "color:var(--soluk)" }, v ? "✓" : "·")); }), h("td", {}, h("b", { class: "sayi" }, `${say}/${kol.length}`)))); });
       t.append(tb); }
     alan.append(t); };
   sec.onchange = ciz; ciz();
-  ic.append(h("p", { class: "not" }, "K: keşfetme, P: pekiştirme etkinliği. Başlığın üstünde durunca etkinliğin adı görünür."));
+  ic.append(h("p", { class: "not" }, "P: pekiştirme etkinliği. Başlığın üstünde durunca etkinliğin adı görünür."));
 },
 ogrenci(ic) {
   ic.append(bas("Öğrenciler", `${SINIF.ad} · öğrenci girişte sınıfını (${SINIF.seviye || 7}), numarasını ve şifresini yazar · sınıf kodu `, h("button", { class: "btn", type: "button", on: { click: () => indir(`${SINIF.ad}_sifreler.csv`, [["Sınıf", "Numara", "Takma ad", "Şifre", "Sınıf kodu (yedek)"], ...OGR.map(o => [SINIF.seviye || 7, o.numara, o.takma_ad, o.pin, SINIF.kod])]) } }, "Şifre listesini indir")));
@@ -6511,7 +6523,7 @@ async function ekranBaglanti(url, kod = null) {
   const yol = siteYolu(yolTam);
   for (const f of VERI) {
     for (const [tur, u] of [["kesif", f.kesif], ["pek", f.pek]]) { if (!u || siteYolu(u) !== yol) continue;
-      const no = +(P.get(tur === "kesif" ? "e" : "p") || P.get("e") || P.get("p") || 1), L = (f.etk && f.etk[tur]) || [], ad = `${tur === "kesif" ? "Keşfetme" : "Pekiştirme"} ${no}${L[no - 1] ? " · " + L[no - 1] : ""}`;
+      const no = +(P.get(tur === "kesif" ? "e" : "p") || P.get("e") || P.get("p") || 1), L = etkListe(f, tur), ad = `${ETK_AD[tur]} ${no}${L[no - 1] ? " · " + L[no - 1] : ""}`;
       if (ROL === "ogr" && !(await krediAc("etkinlik", `${f.kod}|${tur}|${no}`, ad))) return;
       const kat = okuyucuKatman(ad); kat.append(h("h3", { style: "margin:0" }, `${f.kod} · ${ad}`), etkCerceve(f, tur, no, ad)); return; }
     for (const [ad, u] of [["cozum.html", f.cozum], ["sb-cozum.html", f.sbcozum]]) { if (!u || siteYolu(u) !== yol) continue;
@@ -7028,7 +7040,7 @@ function gbHedef(r) {
   const f = gbKonu(r.cikti_kod), k = r.cikti_kod ? `${f && !f.ek ? f.kod + " " : ""}${f ? f.ad : r.cikti_kod}` : "";
   if (r.tur === "soru") { const x = TID[r.test_id]; return `${k} · ${x ? tlabel(x) : r.test_id} · ${r.no}. soru`; }
   if (r.tur === "acik") return `${k} · açık uçlu ${r.no}. soru`;
-  if (r.tur === "etkinlik") { const L = f && f.etk && f.etk[r.alt]; return `${k} · ${r.alt === "pek" ? "Pekiştirme" : "Keşfetme"} ${r.no}${L && L[r.no - 1] ? " · " + L[r.no - 1] : ""}`; }
+  if (r.tur === "etkinlik") { const L = f && etkListe(f, r.alt); return `${k} · ${ETK_AD[r.alt] || "Etkinlik"} ${r.no}${L && L[r.no - 1] ? " · " + L[r.no - 1] : ""}`; }
   if (r.tur === "konu") return `${k} · konu anlatımı${r.no ? ` · ${r.no}. sayfa` : ""}`;
   if (r.tur === "kavram") { const g = VERI.find(x => kavramKimlik(x) === r.alt); return `Kavram haritası · ${g ? g.tema : r.alt || k}`; }
   return k ? `${k} · genel` : "Genel";
@@ -7076,7 +7088,7 @@ function gbAc(on = {}, sonra) {
       if (st.no && [...nS.options].some(o => +o.value === +st.no)) nS.value = st.no; st.no = +nS.value; nS.onchange = () => st.no = +nS.value; ayr.append(sec("Soru", nS));
     } else if (st.tur === "etkinlik") {
       const aS = h("select", { "aria-label": "Etkinlik türü" }), nS = h("select", { "aria-label": "Etkinlik" });
-      [["kesif", "Keşfetme"], ["pek", "Pekiştirme"]].forEach(([k, a]) => f.etk && f.etk[k] && f.etk[k].length && aS.append(h("option", { value: k }, a)));
+      [["kesif", ETK_AD.kesif], ["pek", ETK_AD.pek]].forEach(([k, a]) => etkListe(f, k).length && aS.append(h("option", { value: k }, a)));
       if (!aS.options.length) { ayr.append(h("p", { class: "not" }, "Bu konunun etkinliği yok.")); return; }
       if ([...aS.options].some(o => o.value === st.alt)) aS.value = st.alt; st.alt = aS.value;
       const nDol = () => { nS.innerHTML = ""; f.etk[aS.value].forEach((a, j) => nS.append(h("option", { value: j + 1 }, `${j + 1}. ${a}`))); if (st.no && [...nS.options].some(o => +o.value === +st.no)) nS.value = st.no; st.no = +nS.value; };
@@ -7261,7 +7273,7 @@ function gbRaporAgac(S) {
 }
 const gbOzetMetin = L => { const p = L.filter(r => r.puan), s = L.filter(r => GB_SORUN.has(r.kategori)).length, b = L.filter(r => r.kategori === "begendim").length;
   return [`${L.length} bildirim`, p.length ? `★ ${(p.reduce((a, r) => a + r.puan, 0) / p.length).toFixed(1).replace(".", ",")} (${p.length} puan)` : "", s ? `${s} hata` : "", b ? `${b} beğeni` : ""].filter(Boolean).join(" · "); };
-const gbOgeAd = (b, a, f) => { if (TID[a]) return tlabel(TID[a]) + (TID[a].t.baslik && TID[a].t.tip !== "E" && TID[a].t.tip !== "B" ? " · " + TID[a].t.baslik : ""); if (b === "etkinlik") return a === "pek" ? "Pekiştirme etkinlikleri" : "Keşfetme etkinlikleri"; return ""; };
+const gbOgeAd = (b, a, f) => { if (TID[a]) return tlabel(TID[a]) + (TID[a].t.baslik && TID[a].t.tip !== "E" && TID[a].t.tip !== "B" ? " · " + TID[a].t.baslik : ""); if (b === "etkinlik") return `${ETK_AD[a] || "Etkinlik"} etkinlikleri`; return ""; };
 const gbNoAd = (b, a, n, f) => !n ? (b === "konu" ? "Genel" : "") : b === "konu" ? `${n}. sayfa` : b === "etkinlik" ? `${n}. etkinlik${f.etk && f.etk[a] && f.etk[a][n - 1] ? " · " + f.etk[a][n - 1] : ""}` : `${n}. soru`;
 const gbSatirMd = (r, SA) => `  - **${GB_KAT[r.kategori]}**${r.puan ? ` ${gbYildiz(r.puan)}` : ""} — ${GB_ROL[r.rol]}${r.ad ? " " + r.ad : ""}${SA[r.sinif_id] ? " (" + SA[r.sinif_id] + ")" : ""}, ${gun(r.olusturma)} · _${GB_DURUM[r.durum][0]}_${r.cizim ? " · ✏ görsel üzerinde işaretli" : ""} · \`${r.id.slice(0, 8)}\`${r.metin ? `\n    > ${r.metin.replace(/\n+/g, " ")}` : ""}${r.yanit ? `\n    Yanıt: ${r.yanit}` : ""}`;
 function gbRaporMd(S, SA = {}, baslik = "") {
@@ -7666,15 +7678,15 @@ async icerik(ic) {
   }
   function etkIncele(f) {
     if (!f.etk) { alan.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Bu konunun etkinliği yok."))); return; }
-    let tur = depo.al("yon_etk_tur", "kesif"), no = 1; if (!(f.etk[tur] || []).length) tur = "kesif";
+    let tur = depo.al("yon_etk_tur", "kesif"), no = 1; if (!etkListe(f, tur).length) tur = "kesif";
     const liste = h("nav", { class: "kart etk-liste" }), ana = h("section", { class: "etk-ana" }); alan.append(h("div", { class: "etk-duzen" }, liste, ana));
-    const tc = () => { const L = f.etk[tur] || []; liste.innerHTML = "";
-      const sk = h("div", { class: "sekme", style: "background:var(--cizgi);margin-bottom:8px" }); [["kesif", "Keşfetme"], ["pek", "Pekiştirme"]].forEach(([t, a]) => sk.append(h("button", { type: "button", "aria-selected": String(t === tur), on: { click: () => { tur = t; no = 1; depo.yaz("yon_etk_tur", t); tc(); } } }, a)));
+    const tc = () => { const L = etkListe(f, tur); liste.innerHTML = "";
+      const sk = h("div", { class: "sekme", style: "background:var(--cizgi);margin-bottom:8px" }); [["kesif", ETK_AD.kesif], ["pek", "Eski pekiştirme (video içi)"]].forEach(([t, a]) => sk.append(h("button", { type: "button", "aria-selected": String(t === tur), on: { click: () => { tur = t; no = 1; depo.yaz("yon_etk_tur", t); tc(); } } }, a)));
       liste.append(sk);
       L.forEach((a, k) => { const G = YGB.filter(r => r.tur === "etkinlik" && r.cikti_kod === f.kod && r.alt === tur && r.no === k + 1);
         liste.append(h("button", { type: "button", class: "etk-sat" + (k + 1 === no ? " su" : ""), on: { click: () => { no = k + 1; tc(); } } }, h("span", { class: "etk-no" + (G.some(r => GB_SORUN.has(r.kategori)) ? " gb-sorun" : G.length ? " ok" : "") }, String(k + 1)), h("span", {}, a))); });
       ana.innerHTML = ""; if (!L.length) { ana.append(h("p", { class: "ekran-yok" }, "Bu türde etkinlik yok.")); return; }
-      ana.append(h("div", { class: "etk-ust" }, h("b", {}, `${tur === "kesif" ? "Keşfetme" : "Pekiştirme"} ${no} · ${L[no - 1]}`), h("button", { class: "btn gb-kucuk", type: "button", on: { click: e => etkYeniSekme(f, tur, no, e.currentTarget) } }, "Yeni sekmede aç ↗")),
+      ana.append(h("div", { class: "etk-ust" }, h("b", {}, `${ETK_AD[tur]} ${no} · ${L[no - 1]}`), h("button", { class: "btn gb-kucuk", type: "button", on: { click: e => etkYeniSekme(f, tur, no, e.currentTarget) } }, "Yeni sekmede aç ↗")),
         etkCerceve(f, tur, no, L[no - 1]), gbKutu(YGB.filter(r => r.tur === "etkinlik" && r.cikti_kod === f.kod && r.alt === tur && r.no === no), { brans: fBrans(f), cikti_kod: f.kod, tur: "etkinlik", alt: tur, no })); };
     tc();
   }
@@ -7975,15 +7987,15 @@ function planDurum(p, oid) {
 function gorevAd(x) {
   if (PGOREV.has(x.t)) { if (x.ad) return x.ad; const i = PROG.L.find(v => v.id === x.r); return i ? i.baslik : "Program görevi"; }
   if (x.t === "konu") return x.r === "kitap" ? "Konu anlatımını kitaptan oku" : "Konu anlatımını oku";
-  if (x.t === "kesif") return `Keşif etkinlikleri ${x.r.replace("-", "–")}`;
-  if (x.t === "pek") return `Pekiştirme etkinlikleri ${x.r.replace("-", "–")}`;
+  if (x.t === "kesif") return `Pekiştirme etkinlikleri ${x.r.replace("-", "–")}`;
+  if (x.t === "pek") return `Eski pekiştirme etkinlikleri ${x.r.replace("-", "–")}`;
   if (x.t === "test") return TID[x.r] ? tad(TID[x.r].t) : x.r;
   if (x.t === "au") return `Açık uçlu sorular ${x.r.replace("-", "–")}`;
   if (x.t === "tekrar") return x.r === "2" ? "Büyük tekrar: konuyu özetle, yanlışlarına bak" : "Tekrar: yanlış yaptığın soruları yeniden çöz";
   return x.ad || "Görev";
 }
 const GOREV_RENK = { konu: "mavi", kesif: "yesil", pek: "turuncu", test: "kirmizi", au: "mor", tekrar: "turkuaz", pfoy: "mavi", ptest: "kirmizi", pvideo: "turkuaz", pbelge: "mor" };
-const GOREV_ETIKET = { konu: "Konu", kesif: "Keşif", pek: "Pekiştirme", test: "Test", au: "Açık uçlu", tekrar: "Tekrar", pfoy: "Föy", ptest: "Test", pvideo: "Video", pbelge: "Belge" };
+const GOREV_ETIKET = { konu: "Konu", kesif: "Pekiştirme", pek: "Eski pekiştirme", test: "Test", au: "Açık uçlu", tekrar: "Tekrar", pfoy: "Föy", ptest: "Test", pvideo: "Video", pbelge: "Belge" };
 // program görevleri (olimpiyat, TYT, AYT, KPSS, ALES): k = bölüm adı, r = içerik kimliği
 const PGOREV = new Set(["pfoy", "ptest", "pvideo", "pbelge"]);
 const progIcerik = (pr, o) => { const d = programDuzey(o); return PROG.L.filter(i => i.program === pr && i.yayinda !== false && (i.duzey == null || +i.duzey === d)); };
@@ -8292,7 +8304,7 @@ function planSihirbazi(ic, hedef, tur, tamam, vazgec) {
     const notlar = [];
     if (r.sigmayan.length) notlar.push(`Süre yetmediği için ${r.sigmayan.length} görev dışarıda kaldı (önce ek testler ve açık uçlular çıkarıldı). Günlük süreyi artırabilir ya da konu azaltabilirsin.`);
     if (r.C && r.T / r.C < 0.5 && r.gorevler.length) notlar.push("Süren bol: görevler günlere hafif hafif dağıtıldı. Daha hızlı bitirmek istersen bitiş tarihini öne al.");
-    if (W.hedefler.has("hizli")) notlar.push("Hızlı tamamlama: yalnız konu anlatımı, keşif ve fasikül testleri; ek testler ve açık uçlular çıkarıldı.");
+    if (W.hedefler.has("hizli")) notlar.push("Hızlı tamamlama: yalnız konu anlatımı, pekiştirme etkinlikleri ve fasikül testleri; ek testler ve açık uçlular çıkarıldı.");
     if (W.hedefler.has("soru") && !W.hedefler.has("ogrenme")) notlar.push("Soru çözme: %50 ve üstündeki konularda etkinlikler çıkarıldı, bütün testler öncelikli.");
     if (W.kaynak === "kitap") notlar.push("Basılı kitapla: konu anlatımı görevlerini kitaptan okursun, testlerin cevaplarını portala girersin.");
     notlar.push("Bir konu bitince 7 gün ve 21 gün sonrasına tekrar görevi eklenir.");
@@ -8484,7 +8496,7 @@ function konuDetay(f) {
       h("details", { class: "plan-detay" }, h("summary", {}, `Çözdüğün testler (${A.T.length})`), t)); }
   const kapat = () => $("#dlgKapat").click();
   kap.append(h("div", { class: "baglar", style: "margin-top:12px" }, h("button", { type: "button", class: "b-konu", on: { click: () => { kapat(); konuOku(f); } } }, "Konu anlatımı" + krediEtiket("konu", f.kod)),
-    h("button", { type: "button", class: "b-kesif", on: { click: () => { kapat(); etkinlikAc(f.kod, "kesif"); } } }, "Keşif"), h("button", { type: "button", class: "b-pek", on: { click: () => { kapat(); etkinlikAc(f.kod, "pek"); } } }, "Pekiştirme"),
+    h("button", { type: "button", class: "b-kesif", on: { click: () => { kapat(); etkinlikAc(f.kod, "kesif"); } } }, ETK_AD.kesif),
     h("button", { type: "button", class: "b-test", on: { click: () => { kapat(); testleriAc(f); } } }, "Testler")));
   $("#dlgIc").append(kap); const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
 }
@@ -11107,6 +11119,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 93, tarih: "2026-12-19", baslik: "Etkinlik adları değişti", maddeler: ["Konuların eski keşif etkinlikleri artık \"Pekiştirme etkinlikleri\" adıyla görünüyor.", "Eski pekiştirme etkinlikleri yalnız video içinde kullanılıyor; konu yolunda, ödevlerde, çalışma programında ve raporlarda görünmüyor. Yönetici incelemesinde \"Eski pekiştirme (video içi)\" sekmesinde duruyor.", "Önceden verilmiş ödevler, çalışma programı görevleri ve kitap karekodları açılmaya devam ediyor; öğrenci kayıtları değişmedi.", "Yeni beş adımlı etkinlikler \"Keşfetme etkinlikleri\" adıyla eklenecek."] },
   { no: 92, tarih: "2026-12-05", baslik: "Öğrenci eklerken tüm okullar", maddeler: ["Yeni öğrenci, toplu yükleme ve sınıf değiştirme: il → ilçe → okul (MEB listesindeki bütün okullar), sınıf düzeyi ve şube seçilir; sınıf yoksa kendiliğinden açılır.", "Okul listede yoksa seçicideki “yeni okul ekle” ile eklenir. Supabase’te 110_yon_okul_sinifi.sql çalıştırılmalı."] },
   { no: 91, tarih: "2026-12-05", baslik: "Öğretmen menüsü düzeltmeleri", maddeler: ["Rehberlik köşesi öğretmen menüsünde (Özel İçerikler altında) açıldı.", "Kullanılmayan Hızlı İşlem sayfası ve ana sayfa kartı koddan kaldırıldı.", "Video ve yazılı sayfaların adları ayrışsın diye netleştirildi: Derslerim (video), Soru çözüm videoları, Yazılı ve PDF sorular."] },
   { no: 90, tarih: "2026-12-04", baslik: "Menüler sadeleşti", maddeler: ["Öğrenci: Çalışma (Kitaplığım, Soru havuzu, Hızlı okuma, Terim defterim), Ödev ve yazılı, Rehberlik (ayrı madde), Planım (Programım, Yıllık plan), Duyuru ve mesajlar; Portal tanıtımı Hesabım’a taşındı.", "Öğretmen: Hızlı İşlem menüden kalktı; Soru analizi Ödev ve sınav grubuna, çalışma programı ve yıllık plan Plan grubuna geçti.", "Yönetici: İletişim ve talepler, Video, Rehberlik (program + köşe), Sistem (ayarlar, sınav takvimi, güncellemeler, yapılacaklar) grupları; sınıf kartındaki ikinci “öğrenci ekle” kutusu kaldırıldı."] },
@@ -12406,6 +12419,7 @@ OGRS.yazilihaz = ic => yaziliHazirlaSayfa(ic);
   try { const r = await fetch("veri_ek.json?v=" + Date.now(), { cache: "no-store" }); if (r.ok) { const E = await r.json(); (E.konular || []).forEach(e => { if (e && e.kod && !VERI.some(f => f.kod === e.kod)) {
       // 26.11.2026: ek konuların testleri de katalog dizinlerine eklenir (önceden TID'de yoktu; test açılmıyordu)
       const fi = VERI.push(e) - 1; AUK[e.kod] = e; (e.testler || []).forEach(t => { const x = { id: `${e.kod}-${t.tip}${t.no}`, f: e, t, fi }; TEST.push(x); TID[x.id] = x; }); } }); } } catch (e) {}
+  etkPekGizle();
   try { const { data } = await sb.auth.getSession(); if (data.session && KURTARMA) parolaYenileEkrani(); else if (data.session) await yukle(); else giris(); } catch (e) { giris(hataMetni(e)); } })();
 
 </script>
