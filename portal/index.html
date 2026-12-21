@@ -4776,14 +4776,15 @@ async function programKitapcikYazdir(T) {
   const alt = `Keşfet ve Çöz · ${T.baslik}${ad ? " · " + ad : ""}`, bas_ = `${T.baslik} · soru kitapçığı`;
   const optik = async () => { if (!(n && n <= optikKapasite())) return ""; try { await qrYukle(); } catch (e) {} return `<style>${OPT_CSS_IC}</style><section class="a4" style="padding:0">${optikFormHtml(T)}</section>`; };
   const belge = govde => optikDoc(bas_, A4_CSS + A4_CSS2, govde);
-  if (T.sorular && T.sorular.length) return baskiSecenek(bas_, async adet => {
+  if (T.sorular && T.sorular.length) return baskiSecenek(bas_, async (adet, coz) => {
     if (!(await baskiHak(T))) return;
     const B = optikBaski(bas_);
     try { const L = await Promise.all(T.sorular.map((e, k) => soruBaski(e.t, e.n, k + 1)));
       const ilk = `<div class="bas"><div><div class="m">KEŞFET VE ÇÖZ · SORU KİTAPÇIĞI</div><h1>${kac(T.baslik)}</h1><div>${n} soru${T.bolum ? " · " + kac(T.bolum) : ""}</div></div></div>
         <div class="kim"><span>Ad Soyad: ${kac(ad)}</span><span>Okul no: ${kac(no)}</span><span>Sınıf: ${kac(sube)}</span></div>`;
-      B.goster(belge((await sayfaDuzeni(L, { adet, ilkUst: ilk, ust: `<div class="ust2"><span>${kac(T.baslik)}</span><span>${kac(ad)}</span></div>`, alt })) + await optik())); }
-    catch (e) { B.hata("Kitapçık hazırlanamadı: " + hataMetni(e)); } });
+      const sayfa = coz ? (await sayfaDuzeniKart(L, { sirali: true, izgara: true, ilkUst: ilk, ilkYuk: 40, logo: await logoVeri(), baslik: T.baslik, kisa: `${n} soru`, alt })).html : await sayfaDuzeni(L, { adet, ilkUst: ilk, ust: `<div class="ust2"><span>${kac(T.baslik)}</span><span>${kac(ad)}</span></div>`, alt });
+      B.goster(belge(sayfa + await optik())); }
+    catch (e) { B.hata("Kitapçık hazırlanamadı: " + hataMetni(e)); } }, { coz: true });
   if (!T.pdfYol) { bilgi("<p>Bu testin soru kitapçığı henüz yüklenmedi.</p>"); return; }
   if (!(await baskiHak(T))) return;
   const B = optikBaski(bas_);
@@ -5003,7 +5004,7 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:3p
 const A4_CSS2 = `.kb-ust{display:flex;gap:4mm;align-items:center;border-bottom:2px solid #1f3a6e;padding-bottom:2.5mm}.kb-ust img.logo{height:15mm;width:auto;flex:none}.kb-ust h1{font-size:17px;margin:1px 0}.kb-ust .kb-alt{font-size:10.5px;color:#444}
 .kb-mini{display:flex;align-items:center;gap:2.5mm;height:9mm;box-sizing:border-box;border-bottom:1px solid #bbb;font-size:10px;color:#555}.kb-mini img{height:6mm;width:auto}.kb-mini span{margin-left:auto}
 .kq{position:absolute;display:flex;gap:1.5mm;align-items:flex-start}.kq b{width:5.5mm;flex:none;font-size:12px}.kq-ic{flex:1;min-width:0}.kq img{display:block;height:auto}
-.kcap{margin-top:1.2mm;font-size:8.5px;line-height:1.3;color:#666;border-top:1px dotted #bbb;padding-top:.8mm}.kcoz{margin-top:1.5mm;border:1px dashed #d6d6d6;border-radius:2mm;font-size:8px;color:#c4c4c4;padding:.8mm 1.5mm;box-sizing:border-box}.kcap .nd{background:#e8eef7;border-radius:3px;padding:0 4px;color:#1f3a6e;font-weight:700;margin-left:2mm}`;
+.kcap{margin-top:1.2mm;font-size:8.5px;line-height:1.3;color:#666;border-top:1px dotted #bbb;padding-top:.8mm}.kcoz.kgr{border:.3mm solid #7d93b8;border-radius:0;padding:0;overflow:hidden}.kcoz.kgr svg{display:block}.kcoz{margin-top:1.5mm;border:1px dashed #d6d6d6;border-radius:2mm;font-size:8px;color:#c4c4c4;padding:.8mm 1.5mm;box-sizing:border-box}.kcap .nd{background:#e8eef7;border-radius:3px;padding:0 4px;color:#1f3a6e;font-weight:700;margin-left:2mm}`;
 let LOGO_VERI = null;
 async function logoVeri() { if (LOGO_VERI !== null) return LOGO_VERI; LOGO_VERI = "";
   try { const r = await fetch("../logo.png"); if (r.ok) { const b = await r.blob(); LOGO_VERI = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ok(""); fr.readAsDataURL(b); }); } } catch (e) {}
@@ -5054,7 +5055,7 @@ async function sayfaDuzeniBant(L, o) {
 // ---------- kart düzeni (06.12.2026): hata kitapçığı. Satır tabanlı: dikey sorular ikili satırda yan yana, yatay (geniş) sorular tam genişlikte tek satırda.
 // Her sorunun altında kaynak satırı (konu · test · soru no · hata nedeni) bulunur. Sıra, kullanıcının seçtiği sıralamaya (konu / eski→yeni / yeni→eski) uyar.
 async function sayfaDuzeniKart(L, o) {
-  const PAY = 12, GEN = 210 - 2 * PAY, YUK = 297 - 2 * PAY, ARA = 8, NO = 7, KOL = (GEN - ARA) / 2, ILK = o.ilkYuk || 44, UST2 = 10, ALT = 7, BOS = 4, CAP = 6, PENCERE = 8, COZ = 14, COZ_MAX = 55;   // COZ: her sorunun altında en az bırakılan çözüm alanı (mm)
+  const PAY = 12, GEN = 210 - 2 * PAY, YUK = 297 - 2 * PAY, ARA = 8, NO = 7, KOL = (GEN - ARA) / 2, ILK = o.ilkYuk || 44, UST2 = 10, ALT = 7, BOS = 4, CAP = o.izgara ? 1 : 6, PENCERE = o.sirali ? 1 : 8, COZ = o.izgara ? 22 : 14, COZ_MAX = o.izgara ? 70 : 55;   // o.sirali: soru sırası değişmez (cevap anahtarı/optik); o.izgara: kareli çözüm alanı, kaynak satırı yok   // COZ: her sorunun altında en az bırakılan çözüm alanı (mm)
   const O = (await Promise.all(L.map(x => resimOlcu(x.src)))).map((v, i) => [v[0] * (L[i].olcek || 1), v[1] * (L[i].olcek || 1)]);
   const H1 = YUK - ILK - ALT, H2 = YUK - UST2 - ALT, f = (KOL - NO) / 600, genis = O.map(v => v[0] * f > KOL - NO + 3);
   const Wm = i => Math.min(O[i][0] * f, genis[i] ? GEN - NO : KOL - NO), Hm = i => Math.min(O[i][1] * Wm(i) / Math.max(O[i][0], 1), H1 - CAP - BOS - 2), hh = i => Hm(i) + CAP + COZ + BOS;
@@ -5064,7 +5065,7 @@ async function sayfaDuzeniKart(L, o) {
     for (;;) {
       let sec = null;
       for (const a of kalan.slice(0, PENCERE)) {
-        let row; if (genis[a]) row = [a]; else { const b = kalan.slice(0, PENCERE + 2).find(x => x !== a && !genis[x] && kalan.indexOf(x) > kalan.indexOf(a)); row = b != null ? [a, b] : [a]; }
+        let row; if (genis[a]) row = [a]; else { const b = (o.sirali ? kalan.slice(1, 2) : kalan.slice(0, PENCERE + 2)).find(x => x !== a && !genis[x] && kalan.indexOf(x) > kalan.indexOf(a)); row = b != null ? [a, b] : [a]; }
         const rh = Math.max(...row.map(hh)); if (used + rh <= H + 1e-6) { sec = { items: row, y: used, h: rh }; break; } }
       if (!sec) break; rows.push(sec); used += sec.h; kalan = kalan.filter(x => !sec.items.includes(x));
     }
@@ -5075,7 +5076,7 @@ async function sayfaDuzeniKart(L, o) {
   sayfalar.forEach(p => { const toplam = p.rows.reduce((a, r) => a + r.h, 0), pay = Math.min(Math.max(0, p.H - toplam) / p.rows.length, COZ_MAX); let y = 0; p.rows.forEach(r => { r.h += pay; r.y = y; y += r.h; }); });
   const sira = []; let n = 0; const no = {}, satirH = {};
   sayfalar.forEach(p => p.rows.forEach(r => r.items.forEach(i => { no[i] = ++n; sira.push(i); satirH[i] = r.h; })));
-  const kutu = (i, sol, ust, gen) => `<div class="kq" style="left:${sol.toFixed(2)}mm;top:${ust.toFixed(2)}mm;width:${gen}mm"><b>${no[i]}.</b><div class="kq-ic">${L[i].src ? `<img src="${L[i].src}" alt="" style="width:${Wm(i).toFixed(2)}mm">` : `<em>(görsel yok)</em>`}<div class="kcap">${L[i].meta || ""}</div><div class="kcoz" style="height:${Math.max(COZ, satirH[i] - BOS - Hm(i) - CAP).toFixed(2)}mm">Çözüm</div></div></div>`;
+  const kutu = (i, sol, ust, gen) => `<div class="kq" style="left:${sol.toFixed(2)}mm;top:${ust.toFixed(2)}mm;width:${gen}mm"><b>${no[i]}.</b><div class="kq-ic">${L[i].src ? `<img src="${L[i].src}" alt="" style="width:${Wm(i).toFixed(2)}mm">` : `<em>(görsel yok)</em>`}${o.izgara ? "" : `<div class="kcap">${L[i].meta || ""}</div>`}${o.izgara ? `<div class="kcoz kgr" style="height:${Math.max(COZ, satirH[i] - BOS - Hm(i) - CAP).toFixed(2)}mm"><svg width="100%" height="100%" aria-hidden="true"><defs><pattern id="kg${i}" width="18.9" height="18.9" patternUnits="userSpaceOnUse"><path d="M18.9 0H0V18.9" fill="none" stroke="#bccadf" stroke-width=".6"/></pattern></defs><rect width="100%" height="100%" fill="url(#kg${i})"/></svg></div>` : `<div class="kcoz" style="height:${Math.max(COZ, satirH[i] - BOS - Hm(i) - CAP).toFixed(2)}mm">Çözüm</div>`}</div></div>`;
   const html = sayfalar.map((p, j) => { const parca = [];
     p.rows.forEach((r, k) => {
       if (r.items.length === 1 && genis[r.items[0]]) parca.push(kutu(r.items[0], 0, r.y, GEN));
@@ -5088,11 +5089,11 @@ async function sayfaDuzeniKart(L, o) {
     <div class="a4-alt">${kac(o.alt || "")} · sayfa ${j + 1}/${sayfalar.length}</div></section>`; }).join("");
   return { html, sira };
 }
-function baskiSecenek(baslik, calis) {
-  $("#dlgIc").innerHTML = ""; const s = h("select", { "aria-label": "Sayfa başına soru" }, ...BASKI_ADET.map(([n, a]) => h("option", { value: n }, a))); s.value = String(depo.al("baski_adet", 4));
-  $("#dlgIc").append(h("div", { style: "display:flex;flex-direction:column;gap:10px;width:min(420px,80vw)" }, h("h3", { style: "margin:0" }, baslik), h("label", {}, "Sayfa düzeni", s),
+function baskiSecenek(baslik, calis, secenek) {
+    $("#dlgIc").innerHTML = ""; const s = h("select", { "aria-label": "Sayfa başına soru" }, ...BASKI_ADET.map(([n, a]) => h("option", { value: n }, a))); s.value = String(depo.al("baski_adet", 4));
+  $("#dlgIc").append(h("div", { style: "display:flex;flex-direction:column;gap:10px;width:min(420px,80vw)" }, h("h3", { style: "margin:0" }, baslik), h("label", {}, "Sayfa düzeni", s), secenek && secenek.coz ? h("p", { class: "not", style: "margin:0" }, "Her sorunun altına kareli çözüm alanı bırakılır; soru sırası değişmez.") : "",
     h("p", { class: "not", style: "margin:0" }, "Sorular A4 sayfada iki sütuna, sabit yerlere yerleşir; hepsi aynı ölçekte basılır (aynı punto). Uzun bir soru iki yer kaplar."),
-    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { depo.yaz("baski_adet", +s.value); $("#dlg").close(); calis(+s.value); } } }, "Önizle ve yazdır"))));
+    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { depo.yaz("baski_adet", +s.value); $("#dlg").close(); calis(+s.value, !!(secenek && secenek.coz)); } } }, "Önizle ve yazdır"))));
   const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
 }
 async function sinavYazdir(s, k) { baskiSecenek(`${s.baslik} · ${k} kitapçığı`, async adet => {
@@ -5331,6 +5332,7 @@ const KESFETME = {
   "7.1.6": [["fideler-nasil-dizilir", "Fideler nasıl dizilir?"]],
   "7.1.7": [["kermeste-corba-yeter-mi", "Kermeste çorba yeter mi?"]],
   "7.2.1": [["kolilerde-kac-kitap-var", "Kolilerde kaç kitap var?"]],
+  "7.2.2": [["bir-paket-kac-kilogram", "Bir paket kaç kilogram?"]],
 };
 function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } if (f.etk && KESFETME[f.kod]) f.etk.kesfetme = KESFETME[f.kod].map(x => x[1]); }); }
 // eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
@@ -11418,6 +11420,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 101, tarih: "2026-12-21", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.2.2 konusuna \"Bir paket kaç kilogram?\" keşfetme etkinliği eklendi. Öğrenci iki kefeli teraziyi dengede tutarak eşitliğin korunumunu keşfeder ve denklem çözer."] },
   { no: 100, tarih: "2026-12-21", baslik: "Yeni keşfetme etkinliği ve soru kutusu", maddeler: ["7.2.1 konusuna \"Kolilerde kaç kitap var?\" keşfetme etkinliği eklendi. Öğrenci değer vererek denk ifadeleri bulur, alan modeliyle dağılma özelliğini keşfeder.", "Keşfetme etkinliklerinde asıl soru tek kutuda toplanıyor, çevresi silikleşiyor; yeni soru 3 saniye sonra geliyor, eski sorular silinmiyor."] },
   { no: 99, tarih: "2026-12-21", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.1.7 konusuna \"Kermeste çorba yeter mi?\" keşfetme etkinliği eklendi. Öğrenci tarifi büyütürken çift sayı doğrusunda dikey ve yatay ilişkiyi keşfeder, yüzde problemini aynı stratejiyle çözer."] },
   { no: 98, tarih: "2026-12-21", baslik: "Keşfetme etkinliklerinde Merak süresi", maddeler: ["Merak adımında öğrenci önce yönergeyi okuyup \"Yönergeyi anladım\" düğmesine basıyor; sağ üst köşede 20 saniyelik süre başlıyor. Süre bitince \"Fark ettin mi?\" penceresi açılıyor: öğrenci denemeye devam edebilir ya da sonraki adıma geçebilir.", "Koyu temada tablolar ve sayı doğruları okunur hâle getirildi; yönerge ve geri bildirim yazıları büyütüldü."] },
