@@ -4722,7 +4722,7 @@ function optikFormHtml(T) {
 // Yazdırma önizlemesi aynı sayfanın içinde (iframe) açılır: telefonda açılır pencere engeli ve yeni pencere sorunu olmaz.
 // "Yeni sekmede aç" yedeği: tarayıcının kendi yazdır/paylaş menüsünü kullanmak isteyenler için.
 function optikDoc(baslik, css, govde) {
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${kac(baslik)}</title><style>${css}</style></head><body>${govde}<button class="yazdir" onclick="print()">Yazdır / PDF olarak kaydet</button>
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${kac(baslik)}</title><style>${css}</style></head><body>${filigranHtml()}${govde}<button class="yazdir" onclick="print()">Yazdır / PDF olarak kaydet</button>
 <script>if(top!==self){document.querySelectorAll(".yazdir").forEach(function(b){b.remove()})}
 var z=function(){document.body.style.zoom=Math.min(1,(innerWidth-8)/(210*3.7795+16))};z();addEventListener("resize",z);addEventListener("beforeprint",function(){document.body.style.zoom=1});addEventListener("afterprint",z);<\/script></body></html>`;
 }
@@ -4764,12 +4764,20 @@ function optikBar(T) {
 }
 // Soru kitapçığı: yazılı kâğıdıyla aynı A4/PDF düzeni (üstte ad soyad, okul no, sınıf; alt bilgi). Öğrenci ve öğretmen yazdırabilir; son sayfa optik form.
 // Soruların tek tek görseli varsa sınav kitapçığı düzeniyle (sayfaDuzeni) dizilir; yoksa kitapçık PDF'inin sayfaları A4'e tam basılır.
+// Baskı hakkı: sunucuda (baski_kaydet) sayılır. Öğretmen aynı testi en fazla 2 kez yazdırabilir; öğrenci/yönetici sınırsız (sınır baski_ayar tablosundan değişir).
+// SQL (285) henüz çalıştırılmadıysa ya da ağ hatası varsa yazdırma engellenmez.
+async function baskiHak(T) {
+  try { const r = await q(sb.rpc("baski_kaydet", { p_anahtar: String(T.id || T.baslik), p_baslik: T.baslik })); if (r && r.ok === false) { bilgi(`<p>Bu testin kitapçığını en fazla ${r.sinir} kez yazdırabilirsiniz; hakkınız doldu (${r.kullanilan}/${r.sinir}). Ek baskı için yönetici ile iletişime geçin.</p>`); return false; } }
+  catch (e) { /* kayıt altyapısı yoksa engelleme */ }
+  return true;
+}
 async function programKitapcikYazdir(T) {
   const ogr = ROL === "ogr" && BEN, ad = ogr ? String(BEN.ad || BEN.takma_ad || "") : "", no = ogr ? String(BEN.numara || "") : "", sube = ogr ? String(BEN.okul_sinif || (SINIF && SINIF.ad) || "") : "", n = T.n;
   const alt = `Keşfet ve Çöz · ${T.baslik}${ad ? " · " + ad : ""}`, bas_ = `${T.baslik} · soru kitapçığı`;
   const optik = async () => { if (!(n && n <= optikKapasite())) return ""; try { await qrYukle(); } catch (e) {} return `<style>${OPT_CSS_IC}</style><section class="a4" style="padding:0">${optikFormHtml(T)}</section>`; };
   const belge = govde => optikDoc(bas_, A4_CSS + A4_CSS2, govde);
   if (T.sorular && T.sorular.length) return baskiSecenek(bas_, async adet => {
+    if (!(await baskiHak(T))) return;
     const B = optikBaski(bas_);
     try { const L = await Promise.all(T.sorular.map((e, k) => soruBaski(e.t, e.n, k + 1)));
       const ilk = `<div class="bas"><div><div class="m">KEŞFET VE ÇÖZ · SORU KİTAPÇIĞI</div><h1>${kac(T.baslik)}</h1><div>${n} soru${T.bolum ? " · " + kac(T.bolum) : ""}</div></div></div>
@@ -4777,6 +4785,7 @@ async function programKitapcikYazdir(T) {
       B.goster(belge((await sayfaDuzeni(L, { adet, ilkUst: ilk, ust: `<div class="ust2"><span>${kac(T.baslik)}</span><span>${kac(ad)}</span></div>`, alt })) + await optik())); }
     catch (e) { B.hata("Kitapçık hazırlanamadı: " + hataMetni(e)); } });
   if (!T.pdfYol) { bilgi("<p>Bu testin soru kitapçığı henüz yüklenmedi.</p>"); return; }
+  if (!(await baskiHak(T))) return;
   const B = optikBaski(bas_);
   try { const P = await pdfAc(await icerikAdres(T.pdfYol), `prog:${T.id}:${T.pdfYol}`), pn = P.pdf.numPages, S = [];
     for (let j = 1; j <= pn; j++) { const rs = await pdfSayfaResmi(P, j, false); S.push(`<section class="a4" style="padding:8mm"><img src="${rs}" alt="${j}. sayfa" style="display:block;width:100%;height:calc(297mm - 24mm);object-fit:contain;object-position:top"><div class="a4-alt">${kac(alt)} · sayfa ${j}/${pn}</div></section>`); }
@@ -4999,8 +5008,15 @@ let LOGO_VERI = null;
 async function logoVeri() { if (LOGO_VERI !== null) return LOGO_VERI; LOGO_VERI = "";
   try { const r = await fetch("../logo.png"); if (r.ok) { const b = await r.blob(); LOGO_VERI = await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ok(""); fr.readAsDataURL(b); }); } } catch (e) {}
   return LOGO_VERI; }
+// Filigran: basılan her sayfada öğrencinin adı, okul numarası ve basım tarihi silik biçimde görünür (kâğıt başkasına verilse kaynağı bellidir).
+// Sayfa başına tekrar etmesi için position:fixed kullanılır; arka plan grafiği ayarı kapalı olsa da yazı olduğu için basılır.
+function filigranHtml() {
+  const ogr = typeof ROL !== "undefined" && ROL === "ogr" && BEN, ad = ogr ? String(BEN.ad || BEN.takma_ad || "") : "", no = ogr && BEN.numara ? String(BEN.numara) : "";
+  const t = new Date().toLocaleDateString("tr-TR"), m = kac([ad, no, t].filter(Boolean).join(" · ") || "Keşfet ve Çöz");
+  return `<style>.filigran{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:50}.filigran>div{position:absolute;left:-30mm;top:-30mm;width:270mm;height:360mm;display:flex;flex-direction:column;justify-content:space-around;transform:rotate(-30deg)}.filigran span{display:block;white-space:nowrap;text-align:center;font:700 15pt Arial,sans-serif;color:rgba(0,0,0,.085);letter-spacing:.5pt}@media screen{body{position:relative}.filigran{position:absolute}}</style><div class="filigran" aria-hidden="true"><div>${Array(9).fill(`<span>${m} &nbsp;&nbsp;&nbsp; ${m} &nbsp;&nbsp;&nbsp; ${m}</span>`).join("")}</div></div>`;
+}
 function a4Ac(baslik, govde) { const w = window.open("", "_blank"); if (!w) { bilgi("<p>Tarayıcı yeni pencereyi engelledi. Açılır pencerelere izin verip tekrar deneyin.</p>"); return; }
-  w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${kac(baslik)}</title><style>${A4_CSS}${A4_CSS2}</style></head><body>${govde}<button class="yazdir" onclick="print()">Yazdır / PDF olarak kaydet</button></body></html>`); w.document.close(); }
+  w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${kac(baslik)}</title><style>${A4_CSS}${A4_CSS2}</style></head><body>${filigranHtml()}${govde}<button class="yazdir" onclick="print()">Yazdır / PDF olarak kaydet</button></body></html>`); w.document.close(); }
 // ---------- bant düzeni (29.11.2026): hata kitapçığı / kişisel ödev. Sorular serbestçe yerleşir (numaralar yerleşim sırasına göre verilir, cevap anahtarı buna göre dizilir).
 // Sayfa, üst üste "bant"lardan oluşur: geniş soru tam genişlik bir bant, normal sorular iki sütunlu bant. Boşluk kalmaması için sığan en büyük soru seçilir.
 async function sayfaDuzeniBant(L, o) {
