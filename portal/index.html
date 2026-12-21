@@ -12574,13 +12574,22 @@ function yzSirala(L, b) {
   R.forEach((x, i) => { x.sira = i + 1; }); return R;
 }
 function yzGenislik(x, b) {   // görselin kağıttaki genişliği (mm)
-  if (x.yer === "d") return 82 * b;                      // standart dar kart: yazı boyutu kaynakta sabit → yarım sütun
-  if (x.yer === "g") { const Wg = 170 * b, Hg = Wg / yzOr(x); return Hg > 95 ? 95 * yzOr(x) : Wg; }   // standart geniş kart: tam satır
   const key = `${x.kod}-${x.no}`, bant = YZ_BANT[key], gen = YZ_GEN[key];
-  let W = bant && gen ? gen * (2.5 * b) / bant : YZ_W * b;      // hedef: metin satırı ≈ 2,5 mm (≈ 8,5-9 pt)
+  if (!(bant && gen)) {   // metin ölçülemediyse eski varsayılanlar
+    if (x.yer === "d") return 82 * b;
+    if (x.yer === "g") { const Wg = 170 * b, Hg = Wg / yzOr(x); return Hg > 95 ? 95 * yzOr(x) : Wg; }
+  }
+  let W = bant && gen ? gen * (2.7 * b) / bant : YZ_W * b;      // hedef: tüm kartlarda metin satırı aynı (≈ 2,7 mm ≈ "(10 puan)" yazısının punto'su)
   W = Math.max(50, Math.min(170, W));
   const H = W / yzOr(x); if (H > 72) W = 72 * yzOr(x);           // çok uzun görseller 72 mm'de kesilir
   return W;
+}
+// Toplam her zaman 100: kartların ağırlığı (kaynaktaki puan) korunur, tam sayıya yuvarlanır, artan puanlar en büyük kesirli paya göre dağıtılır
+function yzPuanDagit(L) {
+  const T = L.reduce((a, x) => a + (x.puan || 10), 0); if (!L.length || !T) return;
+  const ham = L.map(x => 100 * (x.puan || 10) / T), taban = ham.map(Math.floor); let kalan = 100 - taban.reduce((a, v) => a + v, 0);
+  ham.map((v, i) => [v - Math.floor(v), i]).sort((p, q) => q[0] - p[0] || q[1] - p[1]).forEach(([, i]) => { if (kalan > 0) { taban[i]++; kalan--; } });
+  L.forEach((x, i) => { x.puan = taban[i]; });
 }
 const yzImgW = (x, b) => yzGenislik(x, b);
 const yzImgH = (x, b) => yzImgW(x, b) / yzOr(x);
@@ -12599,6 +12608,7 @@ function yzKagitHtml(y, coz) {
   const duz = typeof duzeyAd === "function" ? duzeyAd(BEN.duzey || (SINIF && SINIF.seviye)) : "";
   const tr = y.tarih ? new Date(String(y.tarih).slice(0, 10) + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "";
   const L = []; (y.kapsam || []).forEach(k => (k.sorular || []).forEach(n => L.push({ kod: k.kod, no: n, puan: auPuan(k.kod, n), yer: auYerlesim(k.kod, n), sira: L.length + 1 })));
+  yzPuanDagit(L);   // cevap alanı yüksekliği de yeni puana göre
   const bo = yzBoyut(); L.splice(0, L.length, ...yzSirala(L.slice(), bo));
   const top = L.reduce((a, x) => a + x.puan, 0);
   const ust = `<div class="yz-ust"><h1>${kac(okul ? okul + " · " : "")}${kac(y.ad)}</h1><table class="yz-t">
@@ -12648,7 +12658,7 @@ async function yaziliHazirlaSayfa(ic) {
   const no = h("select", {}, h("option", { value: "1" }, "1. yazılı"), h("option", { value: "2" }, "2. yazılı"), h("option", { value: "3" }, "3. yazılı"));
   const tarih = h("input", { type: "date", min: bugun(), "aria-label": "Yazılı tarihi" }), sure = h("input", { type: "number", min: "10", max: "180", value: "40", style: "width:80px" });
   const ozet = h("p", { class: "yz-ozet", role: "status" }), durum = h("p", { class: "not", role: "status" });
-  const guncelle = () => { const n = Object.values(secim).reduce((a, s) => a + s.length, 0), p = Object.entries(secim).reduce((a, [kod, s]) => a + s.reduce((b, x) => b + auPuan(kod, x), 0), 0); ozet.textContent = n ? `Toplam ${n} soru · ${p} puan` : "Henüz soru seçmedin."; };
+  const guncelle = () => { const n = Object.values(secim).reduce((a, s) => a + s.length, 0), p = Object.entries(secim).reduce((a, [kod, s]) => a + s.reduce((b, x) => b + auPuan(kod, x), 0), 0); ozet.textContent = n ? `Toplam ${n} soru · kâğıt 100 puan üzerinden hazırlanır` : "Henüz soru seçmedin."; };
   const kart = h("section", { class: "kart" }, h("h3", {}, "Yeni yazılı hazırla"),
     h("div", { class: "yz-form" }, h("label", {}, "Yazılının adı", ad), h("label", {}, "Dönem", donem), h("label", {}, "Yazılı", no), h("label", {}, "Yazılı tarihi", tarih), h("label", {}, "Süre (dk)", sure)),
     h("p", { class: "not", style: "margin:4px 0 10px" }, "Tarihi girersen yazılın ana sayfadaki takvimde de görünür."));
