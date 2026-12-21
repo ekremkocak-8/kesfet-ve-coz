@@ -12544,14 +12544,14 @@ function yzRozetKes(img) {
 function yzCozumKes(src) {
   try { const c = src instanceof HTMLCanvasElement ? src : yzBeyaz(src), w = c.width, hh = c.height, d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, hh).data;
     const x0 = Math.round(w * 0.07), x1 = Math.round(w * 0.93), rng = x1 - x0, koyu = new Array(hh).fill(0), acik = new Array(hh).fill(0);
-    for (let y = 0; y < hh; y++) { let k = 0, a = 0; for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; if (d[i + 3] < 40) continue; const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; if (l < 105) k++; else if (l < 246) a++; } koyu[y] = k; acik[y] = a; }
+    for (let y = 0; y < hh; y++) { let k = 0, a = 0; for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; if (d[i + 3] < 40) continue; const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; if (l < 105) k++; else if (l < 253) a++; } koyu[y] = k; acik[y] = a; }
     // çerçeve çizgisi: satırın neredeyse tamamı koyu; alttaki çerçeve satırını bul
     let bb = -1; for (let y = hh - 1; y > hh * 0.5; y--) if (koyu[y] >= rng * 0.85) { bb = y; break; }
     if (bb < 0) return null;
     let son = -1; for (let y = bb - 1; y >= 0; y--) { if (koyu[y] >= rng * 0.85) continue; if (koyu[y] > 0) { son = y; break; } }   // metin/şekil bitişi (çerçeve çizgileri sayılmaz)
     if (son < 0 || son < hh * 0.12) return null;
     let kare = 0, ilk = -1; for (let y = son + 1; y < bb; y++) if (acik[y] + koyu[y] >= rng * 0.9) { kare++; if (ilk < 0) ilk = y; }   // kutu çizgileri: genişliğin ~tamamı boyunca
-    if (kare < 4 || bb - son < w * 0.12) return null;   // kareli kutu yok: dokunma
+    if (kare < 2 || bb - son < w * 0.12) return null;   // kareli kutu yok: dokunma
     const pay = Math.round(w * 0.012), kes = Math.min(ilk - 3, son + Math.round(w * 0.03)); void pay, alt = Math.min(hh - kes, hh - (bb - Math.round(w * 0.02))), o = document.createElement("canvas"); o.width = w; o.height = kes + alt; const g = o.getContext("2d");
     g.fillStyle = "#fff"; g.fillRect(0, 0, w, o.height); g.drawImage(c, 0, 0, w, kes, 0, 0, w, kes); g.drawImage(c, 0, hh - alt, w, alt, 0, kes, w, alt); return o; } catch (e) { return null; }
 }
