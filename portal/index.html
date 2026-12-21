@@ -12538,6 +12538,24 @@ function yzRozetKes(img) {
     const c0 = Math.max(yb, st - 10), c1 = Math.min(hh - 1, en + 5), o = document.createElement("canvas"); o.width = w; o.height = hh - (c1 - c0); const g = o.getContext("2d");
     g.drawImage(c, 0, 0, w, c0, 0, 0, w, c0); g.drawImage(c, 0, c1, w, hh - c1, 0, c0, w, hh - c1); return o; } catch (e) { return null; }
 }
+// <yz-cozum-kes>
+// Eski biçimli kartlarda soru metninin altında "Çözüm" yazılı kareli bir kutu vardır. Yazılıda sayfanın kendi kareli alanı bulunduğundan
+// (iki ayrı kareli alan olmasın diye) bu kutu görselden kesilir; kartın alt çerçevesi korunur. Kutu yoksa (yeni biçim) null döner ve görsele dokunulmaz.
+function yzCozumKes(src) {
+  try { const c = src instanceof HTMLCanvasElement ? src : yzBeyaz(src), w = c.width, hh = c.height, d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, hh).data;
+    const x0 = Math.round(w * 0.07), x1 = Math.round(w * 0.93), rng = x1 - x0, koyu = new Array(hh).fill(0), acik = new Array(hh).fill(0);
+    for (let y = 0; y < hh; y++) { let k = 0, a = 0; for (let x = x0; x < x1; x++) { const i = (y * w + x) * 4; if (d[i + 3] < 40) continue; const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; if (l < 105) k++; else if (l < 246) a++; } koyu[y] = k; acik[y] = a; }
+    // çerçeve çizgisi: satırın neredeyse tamamı koyu; alttaki çerçeve satırını bul
+    let bb = -1; for (let y = hh - 1; y > hh * 0.5; y--) if (koyu[y] >= rng * 0.85) { bb = y; break; }
+    if (bb < 0) return null;
+    let son = -1; for (let y = bb - 1; y >= 0; y--) { if (koyu[y] >= rng * 0.85) continue; if (koyu[y] > 0) { son = y; break; } }   // metin/şekil bitişi (çerçeve çizgileri sayılmaz)
+    if (son < 0 || son < hh * 0.12) return null;
+    let kare = 0, ilk = -1; for (let y = son + 1; y < bb; y++) if (acik[y] + koyu[y] >= rng * 0.9) { kare++; if (ilk < 0) ilk = y; }   // kutu çizgileri: genişliğin ~tamamı boyunca
+    if (kare < 4 || bb - son < w * 0.12) return null;   // kareli kutu yok: dokunma
+    const pay = Math.round(w * 0.012), kes = Math.min(ilk - 3, son + Math.round(w * 0.03)); void pay, alt = Math.min(hh - kes, hh - (bb - Math.round(w * 0.02))), o = document.createElement("canvas"); o.width = w; o.height = kes + alt; const g = o.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, w, o.height); g.drawImage(c, 0, 0, w, kes, 0, 0, w, kes); g.drawImage(c, 0, hh - alt, w, alt, 0, kes, w, alt); return o; } catch (e) { return null; }
+}
+// </yz-cozum-kes>
 function yzMetinBandi(img, ilkAt) {
   try { const W0 = img.naturalWidth || img.width, H0 = img.naturalHeight || img.height, mw = 700, k = Math.min(1, mw / W0), w = Math.max(1, Math.round(W0 * k)), hh = Math.max(1, Math.round(H0 * k));
     const c = document.createElement("canvas"); c.width = w; c.height = hh; const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#fff"; g.fillRect(0, 0, w, hh); g.drawImage(img, 0, 0, w, hh); const d = g.getImageData(0, 0, w, hh).data;
@@ -12601,7 +12619,7 @@ async function yzHazirla(y, cozumIste) {
   const kodlar = [...new Set((y.kapsam || []).map(k => k.kod))];
   await Promise.all(kodlar.map(k => auPaket(k)));
   await Promise.all((y.kapsam || []).flatMap(k => (k.sorular || []).map(n => new Promise(r => { const key = `${k.kod}-${n}`; if (YZ_OLCU[key]) return r(); const i = new Image();
-    i.onload = () => { const t = yzRozetKes(i), kay = t || i; if (t) { try { YZ_TEMIZ[key] = t.toDataURL("image/png"); } catch (e) { } }
+    i.onload = () => { const t = yzRozetKes(i), t2 = yzCozumKes(t || i), son = t2 || t, kay = son || i; if (son) { try { YZ_TEMIZ[key] = son.toDataURL("image/png"); } catch (e) { } }
       const w = kay.naturalWidth || kay.width, hh = kay.naturalHeight || kay.height; YZ_OLCU[key] = hh ? w / hh : 1; YZ_GEN[key] = w; const bt = yzMetinBandi(kay, !t); if (bt) YZ_BANT[key] = bt; r(); }; i.onerror = () => r(); i.src = auResmi(k.kod, n); }))));
   let coz = null; if (cozumIste) coz = (await q(sb.rpc("yazili_cozumlerim", { p_yazili: y.id }))) || {};
   return coz;
