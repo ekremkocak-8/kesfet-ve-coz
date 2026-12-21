@@ -4697,7 +4697,7 @@ function optikCozumle(gri, w, h, n, sikSayisi) {
 // ---------- optik form yazdırma ve telefonla okuma ----------
 // Form: A4, dört köşe işareti + karekod (test kimliği; kişisel bilgi YOK) + baloncuklar. Okuma: fotoğraftan, tarayıcıda; görüntü sunucuya gitmez.
 // Cevaplar mevcut "program_test_gonder" ile gider ("ABC-D" biçimi; boş soru "-").
-const OPT_CSS_IC = `.op-mk{position:absolute;background:#000}.op-b{position:absolute;width:4.6mm;height:4.6mm;margin:-2.3mm 0 0 -2.3mm;border:.35mm solid #333;border-radius:50%;box-sizing:border-box}
+const OPT_CSS_IC = `.op-mk{position:absolute;box-sizing:content-box;width:0;height:0;border-style:solid;border-color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}.op-b,.op-b *{-webkit-print-color-adjust:exact;print-color-adjust:exact}.op-b{position:absolute;width:4.6mm;height:4.6mm;margin:-2.3mm 0 0 -2.3mm;border:.35mm solid #333;border-radius:50%;box-sizing:border-box}
 .op-no{position:absolute;width:8mm;margin:-1.7mm 0 0 0;text-align:right;font:600 8pt monospace;color:#333}.op-hf{position:absolute;margin-left:-2mm;width:4mm;text-align:center;font:700 8pt sans-serif;color:#333}
 .op-t{position:absolute;left:28mm;top:11mm;width:118mm}.op-t h1{margin:0 0 1mm;font-size:15pt}.op-t small{color:#555}.op-kim{position:absolute;left:28mm;top:34mm;width:118mm;font-size:9.5pt}.op-kim div{border-bottom:.3mm solid #666;margin-bottom:4.5mm;padding-bottom:.6mm;color:#444}
 .op-qr{position:absolute;left:150mm;top:22mm;width:35mm;height:35mm}.op-qr svg{width:35mm;height:35mm;display:block}.op-qk{position:absolute;left:150mm;top:58mm;width:35mm;text-align:center;font-size:6.5pt;color:#555}
@@ -4709,7 +4709,7 @@ ${OPT_CSS_IC}
 const optikKod = T => `KVC1|${T.id}|${T.n}|${T.SC.length}`;
 function optikFormHtml(T) {
   const n = T.n, SC = T.SC, kk = Math.ceil(n / OPT.satir), P = [];
-  OPT.mk.forEach(m => P.push(`<div class="op-mk" style="left:${m.x - m.s / 2}mm;top:${m.y - m.s / 2}mm;width:${m.s}mm;height:${m.s}mm"></div>`));
+  OPT.mk.forEach(m => P.push(`<div class="op-mk" style="left:${m.x - m.s / 2}mm;top:${m.y - m.s / 2}mm;border-width:${(m.s / 2).toFixed(2)}mm"></div>`));
   for (let c = 0; c < kk; c++) for (let k = 0; k < SC.length; k++) { const p = optikKonum(c * OPT.satir, k); P.push(`<div class="op-hf" style="left:${p.x}mm;top:${OPT.y0 - 8}mm">${SC[k]}</div>`); }
   for (let q = 0; q < n; q++) { const p0 = optikKonum(q, 0); P.push(`<div class="op-no" style="left:${p0.x - 11.5}mm;top:${p0.y}mm">${q + 1}</div>`);
     for (let k = 0; k < SC.length; k++) { const p = optikKonum(q, k); P.push(`<div class="op-b" style="left:${p.x}mm;top:${p.y}mm"></div>`); } }
