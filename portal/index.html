@@ -12097,7 +12097,7 @@ async function bunnyIste(yol, ops = {}) {
   const a = bunnyAyar(); if (!a.lib || !a.key) throw new Error("Önce Bunny kitaplık numarasını ve API anahtarını kaydedin.");
   const r = await fetch(`${BUNNY_API}/library/${a.lib}${yol}`, { method: ops.method || "GET", headers: { AccessKey: a.key, accept: "application/json", ...(ops.json ? { "content-type": "application/json" } : {}) }, body: ops.json ? JSON.stringify(ops.json) : undefined });
   const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
-  if (!r.ok) throw new Error(r.status === 401 ? "Bunny anahtarı kabul edilmedi (kitaplığın 'API' sekmesindeki Library API Key kullanılmalı)." : `Bunny ${r.status}: ${(j && (j.Message || j.message)) || t.slice(0, 120)}`);
+  if (!r.ok) throw new Error(r.status === 401 ? "Bunny anahtarı kabul edilmedi (kitaplığın 'API' sekmesindeki Library API Key kullanılmalı)." : `Bunny ${r.status}: ${(j && (j.Message || j.message)) || t.slice(0, 120)}${j && j.data && Array.isArray(j.data.errorList) && j.data.errorList.length ? " (" + j.data.errorList.join("; ").slice(0, 200) + ")" : ""}`);
   return j;
 }
 const BUNNY_DURUM = ["oluşturuldu", "yüklendi", "işleniyor", "kodlanıyor", "hazır", "HATA", "yükleme hatası", "altyazı bekliyor", "kapak bekliyor"];
@@ -12264,9 +12264,11 @@ async function yonVideoStudyo(ic) {
       const bid = r.bunnyId, kimlik = { lib: a.lib, id: bid };
       // altyazı: yeni yüklenen video Bunny'de işlenirken istek "400 Invalid request" ile reddedilebiliyor; video hazır olana kadar beklenip yeniden denenir (04.12.2026)
       let altyaziSonuc = "";
-      if (r.srt && !r.adim.altyazi) { r.yaz("Altyazı yükleniyor…"); const s = await r.srt.text(); const v = /\.vtt$/i.test(r.srt.name) ? s : srtVtt(s); let son = null;
+      // altyazı yükleme kapatıldı: kullanıcı kararı (22.12.2026), videolar Bunny'ye altyazısız gider; .srt dosyaları bilgisayarda kalır
+      const ALTYAZI_YUKLE = false;
+      if (ALTYAZI_YUKLE && r.srt && !r.adim.altyazi) { r.yaz("Altyazı yükleniyor…"); const s = await r.srt.text(); const v = /\.vtt$/i.test(r.srt.name) ? s : srtVtt(s); let son = null;
         for (let d = 0; d < 40 && !r.adim.altyazi; d++) {
-          try { await bunnyIste(`/videos/${bid}/captions/tr`, { method: "POST", json: { srclang: "tr", label: "Türkçe", captionsFile: b64(v) } }); r.adim.altyazi = true; break; } catch (e) { son = e; }
+          try { await bunnyIste(`/videos/${bid}/captions/tr`, { method: "POST", json: { label: "Türkçe", captionsFile: b64(v) } }); r.adim.altyazi = true; break; } catch (e) { son = e; }
           // Bunny'de daha önce yüklenmiş bir video kullanılıyorsa Türkçe altyazı zaten vardır ve yenisi "400 Invalid request" ile reddedilir: eskisi silinip hemen yeniden denenir (22.12.2026)
           if (!r._altyaziSilindi && /Bunny 400/.test((son && son.message) || "")) { r._altyaziSilindi = true; try { await bunnyIste(`/videos/${bid}/captions/tr`, { method: "DELETE" }); } catch (e) {} continue; }
           // video zaten hazırsa (durum 4) ya da yetki/plan hatası varsa beklemek işe yaramaz: hatayı hemen göster (22.12.2026)
