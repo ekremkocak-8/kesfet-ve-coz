@@ -12264,8 +12264,7 @@ async function yonVideoStudyo(ic) {
       const bid = r.bunnyId, kimlik = { lib: a.lib, id: bid };
       // altyazı: yeni yüklenen video Bunny'de işlenirken istek "400 Invalid request" ile reddedilebiliyor; video hazır olana kadar beklenip yeniden denenir (04.12.2026)
       let altyaziSonuc = "";
-      // altyazı yükleme kapatıldı: kullanıcı kararı (22.12.2026), videolar Bunny'ye altyazısız gider; .srt dosyaları bilgisayarda kalır
-      const ALTYAZI_YUKLE = false;
+      const ALTYAZI_YUKLE = true;   // 22.12.2026: 4.1.1 B1'deki 400 hatası .srt'deki bozuk bir zaman satırından çıktı, altyazı yükleme yeniden açık
       if (ALTYAZI_YUKLE && r.srt && !r.adim.altyazi) { r.yaz("Altyazı yükleniyor…"); const s = await r.srt.text(); const v = /\.vtt$/i.test(r.srt.name) ? s : srtVtt(s); let son = null;
         for (let d = 0; d < 40 && !r.adim.altyazi; d++) {
           try { await bunnyIste(`/videos/${bid}/captions/tr`, { method: "POST", json: { label: "Türkçe", captionsFile: b64(v) } }); r.adim.altyazi = true; break; } catch (e) { son = e; }
