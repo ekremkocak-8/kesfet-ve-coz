@@ -2670,7 +2670,7 @@ async function havuzSayfa(ic) {
           det.append(ic_); liste.append(det); }); };
       fk.onchange = ft.onchange = fo.onchange = fn.onchange = listele;
       alan.append(h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0 0 10px" }, fk, ft, fn, fo, say, h("span", { style: "flex:1" }), kitap),
-        h("p", { class: "not", style: "margin:0 0 8px" }, "Tekrar çözüp doğru bulduğun soru otomatik olarak Arşiv'e taşınır; istersen Arşiv'den geri alabilirsin. Hata kitapçığı, süzgeçteki soruları (konu, tür ve hata nedeni dahil) A4 sayfaya dizer, sonuna cevap anahtarı ekler."), liste)); listele(); return; }
+        h("p", { class: "not", style: "margin:0 0 8px" }, "Tekrar çözüp doğru bulduğun soru otomatik olarak Arşiv'e taşınır; istersen Arşiv'den geri alabilirsin. Hata kitapçığı, süzgeçteki soruları (konu, tür ve hata nedeni dahil) A4 sayfaya dizer, sonuna cevap anahtarı ekler."), liste)); listele(); dnHavuzKart(alan); return; }
     alan.append(h("div", { class: "kart" }, h("p", { class: "not" }, "Yükleniyor…")));
     let L; try { L = (await q(sb.rpc(sek === "zor" ? "zor_sorular" : "guzel_sorular", { p_seviye: SINIF && SINIF.seviye ? +SINIF.seviye : null }))) || []; }
     catch (e) { alan.innerHTML = ""; return alan.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, /zor_sorular|guzel_sorular|could not find|PGRST20[25]/i.test(String(e && e.message)) ? "Soru havuzu henüz açılmadı (51_soru_havuzu.sql)." : hataMetni(e)))); }
@@ -12760,7 +12760,7 @@ function yzDuzenle(y) {
 // deneme_ayar.veri = deneme.json; deneme_soru = soru (cevapsız) + SVG; cevap/çözüm yalnız sunucu işlevleriyle gelir.
 // Düzey, tema ve soru sayısı kodda sabit değildir; hepsi veriden okunur.
 const DN = { ayar: {}, soru: {}, hata: null }, DN_HARF = ["A", "B", "C", "D", "E"];
-let DN_SEC = null, DN_YENI_TUR = null;
+let DN_SEC = null, DN_YENI_TUR = null, DNH_NEDEN = {}; const DN_SURE_MAX = 55;   // öğrenci süreyi kendisi ayarlar, en çok 55 dk
 const dnDuzeyAd = d => d === "LGS" ? "LGS" : `${d}. Sınıf`;
 const dnBenimDuzey = () => SINIF && SINIF.seviye ? (+SINIF.seviye === 8 ? "LGS" : String(SINIF.seviye)) : null;
 const dnDuzeyNormal = d => { const m = String(d || "").match(/(\d+)/); return /lgs/i.test(String(d)) || (m && +m[1] === 8) ? "LGS" : m ? String(+m[1]) : null; };
@@ -12776,12 +12776,25 @@ const katexCssAdres = () => new URL(`lib/katex/katex.min.css?v=${SURUM}`, locati
 // "$…$" → KaTeX, "__…__" → altı çizili; formül satır sonunda bölünmez
 function dnMetin(s) {
   return String(s == null ? "" : s).split(/(\$[^$]+\$)/g).map(p => {
-    if (/^\$[^$]+\$$/.test(p)) { const tex = p.slice(1, -1); try { if (window.katex) return `<span class="dn-f">${window.katex.renderToString(tex, { throwOnError: false, strict: "ignore" })}</span>`; } catch (e) {} return `<span class="dn-f">${kac(tex)}</span>`; }
+    if (/^\$[^$]+\$$/.test(p)) { const tex = p.slice(1, -1); try { if (window.katex) return `<span class="dn-f">${window.katex.renderToString("\\displaystyle " + tex, { throwOnError: false, strict: "ignore" })}</span>`; } catch (e) {} return `<span class="dn-f">${kac(tex)}</span>`; }
     return kac(p).replace(/__([^_]+?)__/g, "<u>$1</u>");
   }).join("");
 }
 const dnHtml = (tag, s, cls) => { const e = h(tag, cls ? { class: cls } : {}); e.innerHTML = dnMetin(s); return e; };
-const dnSekilAdres = svg => svg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) : null;
+// şekil, kendi içindeki boş kenar payı kırpılarak gösterilir (metne yakın dursun); kırpılmış genişlik dnSekilEn ile alınır
+const DN_KIRP = new Map();
+function dnSvgKirp(svg) {
+  if (DN_KIRP.has(svg)) return DN_KIRP.get(svg); let r = { svg, en: null };
+  try { const d = new DOMParser().parseFromString(svg, "image/svg+xml"), el = d.documentElement; if (el.nodeName.toLowerCase() !== "svg") throw 0;
+    const kap = document.createElement("div"); kap.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden"; const im = document.importNode(el, true); kap.append(im); document.body.append(kap);
+    const bb = im.getBBox(); kap.remove();
+    if (bb.width > 4 && bb.height > 4) { const p_ = 6, x = bb.x - p_, y = bb.y - p_, w = bb.width + 2 * p_, hh = bb.height + 2 * p_;
+      el.setAttribute("viewBox", `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${hh.toFixed(1)}`); el.setAttribute("width", w.toFixed(1)); el.setAttribute("height", hh.toFixed(1));
+      r = { svg: new XMLSerializer().serializeToString(el), en: w }; } } catch (e) {}
+  DN_KIRP.set(svg, r); return r;
+}
+const dnSekilAdres = svg => svg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(dnSvgKirp(svg).svg) : null;
+const dnSekilEn = S => Math.round(dnSvgKirp(S.sekil_svg).en || S.sekil_en || 400);
 const DN_YAZI = `"Nunito Sans","Segoe UI",Arial,sans-serif`, DN_CSS = `.dn-f .katex{font-size:1.04em}.dn-f .katex .mathnormal,.dn-f .katex .mord,.dn-f .katex .mbin,.dn-f .katex .mrel,.dn-f .katex .mpunct,.dn-f .katex .mopen,.dn-f .katex .mclose,.dn-f .katex .mathrm,.dn-f .katex .textrm{font-family:${DN_YAZI};font-style:normal}.dn-f{white-space:nowrap}`;   // harf ve rakamlar dik, metnin yazı tipinde (DIZGI_KURALLARI 3)
 function dnStil() { if ($("#dnStil")) return; document.head.append(h("style", { id: "dnStil" }, DN_CSS + `
 .dn-yol{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.dn-yol button[aria-pressed=true]{background:var(--lacivert,#24466b);color:#fff}
@@ -12794,7 +12807,14 @@ function dnStil() { if ($("#dnStil")) return; document.head.append(h("style", { 
 .dn-ust{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;background:var(--zemin,#f6f5f1);padding:6px 0;z-index:2}.dn-sure{font:800 20px monospace}.dn-sure.az{color:#c0392b}
 .dn-ozet{display:flex;gap:12px;flex-wrap:wrap}.dn-ozet div{flex:1;min-width:90px;text-align:center;padding:10px;border-radius:10px;background:#f1f4f9}.dn-ozet b{display:block;font-size:24px}
 .dn-coz{margin-top:8px;padding:8px 10px;border-left:3px solid #2e8b57;background:#f4faf6}.dn-coz p{margin:4px 0}
-.dn-eksik{color:#c0392b}`)); }
+.dn-eksik{color:#c0392b}
+.dn-duzen{display:grid;grid-template-columns:var(--dn-sol,50%) minmax(0,1fr);gap:14px;align-items:start}.dn-duzen>div{min-width:0}
+.dn-duzen img.dn-sk,.dn-kart details img.dn-sk,details.dn-kart img.dn-sk{margin:8px 0 6px;max-width:100%;height:auto;display:block}.dn-sag{display:flex;flex-direction:column;gap:10px}.dn-sag .dn-sik{margin-top:0}
+.dn-pad{border:1.5px solid #9fb0cc;border-radius:10px;background-color:#fff;background-image:linear-gradient(#d6deeb 1px,transparent 1px),linear-gradient(90deg,#d6deeb 1px,transparent 1px);background-size:18px 18px;position:relative;min-height:300px;flex:1;touch-action:none;overflow:hidden}
+.dn-pad canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}.dn-pad-arac{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.dn-pad-arac button{min-width:34px;height:34px;border-radius:8px;border:1.5px solid #cfd6e3;background:#fff;cursor:pointer;font:600 13px sans-serif}
+.dn-pad-arac button[aria-pressed=true]{border-color:#24466b;background:#eef3fb}.dn-pad-arac .rk{width:26px;min-width:26px;height:26px;border-radius:50%}
+@media (max-width:760px){.dn-duzen{grid-template-columns:1fr}.dn-pad{min-height:260px}}
+.dn-neden{margin-top:10px}`)); }
 // ---- veri ----
 async function dnYukle(duzey, yeniden) {
   if (!duzey) return null; if (DN.ayar[duzey] && !yeniden) return DN.ayar[duzey];
@@ -12848,31 +12868,37 @@ function dnYeniKart(duzey, L) {
   const tekrarEt = kul.size ? h("label", { class: "yz-tekrar" }, tekrar, " Daha önce çıkan soruları da kat") : null;
   tekrar.addEventListener("change", () => ciz());
   let hazirla = null;   // () => { ad, tur, sorular, sure } | null
+  // süre: öğrenci kendisi ayarlar, en çok DN_SURE_MAX dakika (22.12.2026); öğretmende çıktı başlığına yazılır
+  const SMAX = ogr ? DN_SURE_MAX : 180, sure = h("input", { type: "number", min: "5", max: String(SMAX), value: "40", style: "width:80px", inputmode: "numeric", "aria-label": "Süre (dakika)" });
+  const sureVer = v => { if (!sure.dataset.el) sure.value = String(Math.max(5, Math.min(SMAX, v || 40))); };
+  const sureAl = () => Math.max(5, Math.min(SMAX, parseInt(sure.value, 10) || 40));
+  sure.addEventListener("input", () => sure.dataset.el = "1"); sure.addEventListener("change", () => sure.value = String(sureAl()));
+  const sureSatir = () => h("label", { style: "display:inline-flex;gap:8px;align-items:center;margin-top:10px" }, "Süre (dk)", sure, h("small", { class: "not" }, ogr ? `en çok ${DN_SURE_MAX} dakika` : ""));
   function ciz() { govde.innerHTML = ""; durum.textContent = ""; hazirla = null;
     if (DN_YENI_TUR === "lgs" && sablon) {
       const eksik = [], S = [];
       Object.entries(sablon.dagilim || {}).forEach(([no, n]) => { const hv = havuz(no); if (hv.length < n) eksik.push(`${dnTemaAd(duzey, no)}: ${n} soru gerekli, ${hv.length} var`); else S.push(...dnKaristir(hv).slice(0, n)); });
-      govde.append(h("p", { class: "not" }, `${sablon.soru || S.length} soru · ${sablon.sure_dk || 40} dakika · konu dağılımı LGS'deki gibidir.`));
+      govde.append(h("p", { class: "not" }, `${sablon.soru || S.length} soru · konu dağılımı LGS'deki gibidir. Önerilen süre ${sablon.sure_dk || 40} dakika.`)); sureVer(sablon.sure_dk || 40); govde.append(sureSatir());
       if (eksik.length) { govde.append(h("p", { class: "dn-eksik" }, "Bu deneme şu an kurulamıyor; şu temalarda yeterli kullanılmamış soru yok:"), h("ul", { class: "dn-eksik" }, ...eksik.map(t => h("li", {}, t)))); }
-      else hazirla = () => ({ ad: `${sablon.ad || "LGS denemesi"} · ${new Date().toLocaleDateString("tr-TR")}`, tur: "lgs", sorular: S.sort((a, b) => a.id.localeCompare(b.id, "tr", { numeric: true })).map(x => x.id), sure: sablon.sure_dk || 40 });
+      else hazirla = () => ({ ad: `${sablon.ad || "LGS denemesi"} · ${new Date().toLocaleDateString("tr-TR")}`, tur: "lgs", sorular: S.sort((a, b) => a.id.localeCompare(b.id, "tr", { numeric: true })).map(x => x.id), sure: sureAl() });
     } else if (DN_YENI_TUR === "hazir") {
       const s = h("select", { "aria-label": "Hazır deneme" }, ...hazir.map((x, i) => h("option", { value: String(i) }, `${x.ad} · ${(x.sorular || []).length} soru`)));
-      govde.append(h("label", { style: "display:flex;gap:8px;align-items:center" }, "Deneme", s));
+      const hs = () => { const x = hazir[+s.value]; sureVer(x.sure_dk || (x.sorular || []).length * 2); }; s.addEventListener("change", hs); hs();
+      govde.append(h("label", { style: "display:flex;gap:8px;align-items:center" }, "Deneme", s), sureSatir());
       hazirla = () => { const x = hazir[+s.value]; const yok = (x.sorular || []).filter(id => !(DN.soru[duzey] || {})[id]);
         if (yok.length) { durum.textContent = `Bu denemenin ${yok.length} sorusu henüz yüklenmemiş.`; return null; }
-        return { ad: x.ad, tur: "hazir", sorular: x.sorular.slice(), sure: x.sure_dk || Math.max(10, x.sorular.length * 2) }; };
+        return { ad: x.ad, tur: "hazir", sorular: x.sorular.slice(), sure: sureAl() }; };
     } else {
-      const gir = {}, sure = h("input", { type: "number", min: "5", max: "180", value: "20", style: "width:80px", "aria-label": "Süre" }), ozet = h("p", { class: "yz-ozet", role: "status" });
-      const say = () => { const n = Object.values(gir).reduce((a, g) => a + (+g.value || 0), 0); ozet.textContent = n ? `Toplam ${n} soru` : "Henüz soru seçmedin."; if (!sure.dataset.el) sure.value = String(Math.max(5, Math.min(180, n * 2 || 20))); };
-      sure.addEventListener("input", () => sure.dataset.el = "1");
+      const gir = {}, ozet = h("p", { class: "yz-ozet", role: "status" });
+      const say = () => { const n = Object.values(gir).reduce((a, g) => a + (+g.value || 0), 0); ozet.textContent = n ? `Toplam ${n} soru` : "Henüz soru seçmedin."; sureVer(n * 2 || 20); };
       (A.temalar || []).forEach(t => { const hv = havuz(t.no), tum = dnTemaSorulari(duzey, t.no).length; if (!tum) return;
         const g = h("input", { type: "number", min: "0", max: String(hv.length), value: "0", inputmode: "numeric", "aria-label": `${t.ad} soru sayısı` }); if (!hv.length) g.disabled = true; gir[t.no] = g;
         g.addEventListener("input", () => { const n = Math.max(0, Math.min(hv.length, parseInt(g.value, 10) || 0)); if (g.value !== "" && +g.value !== n) g.value = String(n); say(); });
         govde.append(h("div", { class: "dn-tema" }, h("span", {}, h("b", {}, t.ad), h("small", { class: "not" }, ` · ${hv.length} soru${tum - hv.length && !tekrar.checked ? ` (${tum - hv.length} soru önceki denemelerinde çıktı)` : ""}`)), g)); });
-      govde.append(h("label", { style: "display:inline-flex;gap:8px;align-items:center;margin-top:10px" }, "Süre (dk)", sure), ozet); say();
+      govde.append(sureSatir(), ozet); say();
       hazirla = () => { const S = []; Object.entries(gir).forEach(([no, g]) => { const n = +g.value || 0; if (n) S.push(...dnKaristir(havuz(no)).slice(0, n)); });
         if (!S.length) { durum.textContent = "En az bir temadan soru seçmelisin."; return null; }
-        S.sort((a, b) => a.id.localeCompare(b.id, "tr", { numeric: true })); return { ad: `${dnDuzeyAd(duzey)} denemesi · ${new Date().toLocaleDateString("tr-TR")}`, tur: "secim", sorular: S.map(x => x.id), sure: Math.max(5, Math.min(180, +sure.value || 20)) }; };
+        S.sort((a, b) => a.id.localeCompare(b.id, "tr", { numeric: true })); return { ad: `${dnDuzeyAd(duzey)} denemesi · ${new Date().toLocaleDateString("tr-TR")}`, tur: "secim", sorular: S.map(x => x.id), sure: sureAl() }; };
     }
     if (DN_YENI_TUR !== "hazir" && tekrarEt) govde.append(h("p", { class: "not", style: "margin:8px 0 0" }, "Önceki denemelerinde çıkan sorular yeni denemeye gelmez."), tekrarEt);
     dugmeler(); }
@@ -12892,6 +12918,30 @@ function dnYeniKart(duzey, L) {
   kart.append(sec, govde, alt); ciz(); return kart;
 }
 const dnNet = v => v == null ? "" : String(v).replace(".", ",");
+// soru tarafı normalde %50; metin uzunsa ya da şekil büyükse %70'e kadar genişler, kalan yer kareli çözüm alanınındır
+function dnSolOran(S) { const uz = [S.metin, S.kok, S.kok_sonrasi].join(" ").replace(/\$[^$]*\$/g, "xxxx").length, sb_ = S.sekil_svg ? (S.sekil_boy || 200) : 0;
+  return Math.round(Math.max(50, Math.min(70, 50 + Math.max(0, uz - 220) / 18 + Math.max(0, sb_ - 160) / 12))); }
+// kareli çözüm alanı: kalem, silgi, 3 renk, geri al, temizle; çizim deneme süresince soru başına saklanır
+const DN_CIZIM = {};
+function dnPad(anahtar) {
+  const L = DN_CIZIM[anahtar] = DN_CIZIM[anahtar] || [], alan = h("div", { class: "dn-pad" }), cv_ = h("canvas", { "aria-label": "Çözüm alanı" }); alan.append(cv_);
+  let arac = "kalem", renk = "#1f2d4d", cizgi = null; const g = cv_.getContext("2d");
+  const ciz = () => { const r = cv_.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; if (!r.width) return; cv_.width = r.width * dpr; cv_.height = r.height * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height);
+    L.forEach(c => { if (c.p.length < 1) return; g.globalCompositeOperation = c.s ? "destination-out" : "source-over"; g.strokeStyle = c.r; g.lineWidth = c.s ? 18 : 2.4; g.lineCap = g.lineJoin = "round"; g.beginPath();
+      c.p.forEach(([x, y], j) => j ? g.lineTo(x * r.width, y * r.width) : g.moveTo(x * r.width, y * r.width)); if (c.p.length === 1) g.lineTo(c.p[0][0] * r.width + .1, c.p[0][1] * r.width); g.stroke(); }); g.globalCompositeOperation = "source-over"; };
+  const nokta = e => { const r = cv_.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.width]; };
+  cv_.addEventListener("pointerdown", e => { e.preventDefault(); cv_.setPointerCapture(e.pointerId); cizgi = { r: renk, s: arac === "silgi", p: [nokta(e)] }; L.push(cizgi); ciz(); });
+  cv_.addEventListener("pointermove", e => { if (!cizgi) return; cizgi.p.push(nokta(e)); ciz(); });
+  const bit = () => { cizgi = null; }; cv_.addEventListener("pointerup", bit); cv_.addEventListener("pointercancel", bit);
+  const B = []; const dug = (ad, et, f, ek) => { const b = h("button", Object.assign({ type: "button", title: et, "aria-label": et }, ek || {}), ad); b.onclick = f; B.push(b); return b; };
+  const boya = () => B.forEach(b => { if (b.dataset.a) b.setAttribute("aria-pressed", String(b.dataset.a === arac && (!b.dataset.r || b.dataset.r === renk))); });
+  const ara = h("div", { class: "dn-pad-arac" }, h("small", { class: "not" }, "Çözüm alanı"),
+    ...[["#1f2d4d", "Koyu kalem"], ["#1d5fd1", "Mavi kalem"], ["#c0392b", "Kırmızı kalem"]].map(([rk, et]) => dug("", et, () => { arac = "kalem"; renk = rk; boya(); }, { class: "rk", style: `background:${rk}`, "data-a": "kalem", "data-r": rk })),
+    dug("✎", "Kalem", () => { arac = "kalem"; boya(); }, { "data-a": "kalem" }), dug("⌫", "Silgi", () => { arac = "silgi"; boya(); }, { "data-a": "silgi" }),
+    dug("↶", "Geri al", () => { L.pop(); ciz(); }), dug("Temizle", "Hepsini sil", () => { L.length = 0; ciz(); }));
+  boya(); try { new ResizeObserver(ciz).observe(alan); } catch (e) { setTimeout(ciz, 50); }
+  return h("div", { class: "dn-sag", style: "flex:1;gap:6px" }, ara, alan);
+}
 const dnKalanSn = r => Math.round((new Date(r.basladi).getTime() + r.sure_dk * 60000 - Date.now()) / 1000);
 // ---- denemeyi aç: çözme ya da sonuç ----
 async function dnAc(yer, r) {
@@ -12918,12 +12968,13 @@ function dnCoz(yer, r, geri) {
   const ciz = () => { kutu.innerHTML = ""; const S = (DN.soru[duzey] || {})[r.sorular[i]];
     nav.innerHTML = ""; r.sorular.forEach((_, k) => nav.append(h("button", { type: "button", class: (cv[k] !== "-" ? "isl" : "") + (k === i ? " su" : ""), "aria-label": `${k + 1}. soru${cv[k] !== "-" ? ", işaretli" : ""}`, on: { click: () => { i = k; ciz(); } } }, String(k + 1))));
     if (!S) { kutu.append(h("p", { class: "not" }, "Bu soru bulunamadı.")); return; }
-    const k = h("div", { class: "dn-kart dn-m" }, h("div", { class: "not", style: "margin-bottom:4px" }, `${i + 1}. soru · ${dnTemaAd(duzey, S.tema_no)}`), dnHtml("div", S.metin));
-    if (S.sekil_svg) k.append(h("img", { class: "dn-sk", src: dnSekilAdres(S.sekil_svg), alt: "Soru şekli", style: S.sekil_en ? `width:${Math.min(S.sekil_en, 520)}px` : null }));
-    k.append(dnHtml("div", S.kok, "dn-kok")); if (S.kok_sonrasi) k.append(dnHtml("div", S.kok_sonrasi));
+    const sol = h("div", {}, h("div", { class: "not", style: "margin-bottom:4px" }, `${i + 1}. soru · ${dnTemaAd(duzey, S.tema_no)}`), dnHtml("div", S.metin));
+    if (S.sekil_svg) sol.append(h("img", { class: "dn-sk", src: dnSekilAdres(S.sekil_svg), alt: "Soru şekli", style: `width:${Math.min(dnSekilEn(S), 560)}px` }));
+    sol.append(dnHtml("div", S.kok, "dn-kok")); if (S.kok_sonrasi) sol.append(dnHtml("div", S.kok_sonrasi));
     const sk = h("div", { class: "dn-sik", role: "radiogroup", "aria-label": "Şıklar" });
     SC.forEach(x => { const b = h("button", { type: "button", role: "radio", "aria-checked": String(cv[i] === x), "aria-pressed": String(cv[i] === x), on: { click: () => { cv[i] = cv[i] === x ? "-" : x; kaydet(); ciz(); } } }, h("b", {}, x)); const m = h("span"); m.innerHTML = dnMetin((S.siklar || {})[x]); b.append(m); sk.append(b); });
-    k.append(sk); kutu.append(k,
+    const k = h("div", { class: "dn-kart dn-m dn-duzen", style: `--dn-sol:${dnSolOran(S)}%` }, sol, h("div", { class: "dn-sag" }, sk, dnPad(`${r.id}:${i}`)));
+    kutu.append(k,
       h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" },
         h("button", { class: "btn", type: "button", disabled: i === 0 ? true : null, on: { click: () => { i--; ciz(); } } }, "← Önceki"),
         h("button", { class: "btn", type: "button", on: { click: () => { cv[i] = "-"; kaydet(); ciz(); } } }, "Boş bırak"),
@@ -12937,6 +12988,7 @@ function dnCoz(yer, r, geri) {
 async function dnSonuc(yer, r, geri) {
   const duzey = r.duzey, n = r.sorular.length, cv = (r.cevaplar || "").padEnd(n, "-"); let C = {};
   try { C = await q(sb.rpc("deneme_cozumlerim", { p_id: r.id })) || {}; } catch (e) {}
+  try { DNH_NEDEN = {}; ((await q(sb.rpc("deneme_havuzum"))) || []).forEach(x => DNH_NEDEN[x.soru] = x.neden); } catch (e) {}
   const lgs = duzey === "LGS";
   yer.append(h("div", { class: "baslik-satir" }, h("div", {}, h("h3", { style: "margin:0" }, r.ad), h("p", { class: "not", style: "margin:2px 0 0" }, `${tarihUzun(String(r.basladi).slice(0, 10))} · ${n} soru · ${r.sure_dk} dk`)), geri));
   yer.append(h("section", { class: "kart" }, h("div", { class: "dn-ozet" }, h("div", {}, h("b", {}, String(r.dogru)), "doğru"), h("div", {}, h("b", {}, String(r.yanlis)), "yanlış"), h("div", {}, h("b", {}, String(r.bos)), "boş"),
@@ -12951,12 +13003,50 @@ async function dnSonuc(yer, r, geri) {
   const sk = h("section", { class: "kart" }, h("h3", {}, "Soru soru çözüm"));
   r.sorular.forEach((id, k) => { const S = (DN.soru[duzey] || {})[id], c = C[id] || {}, ben = cv[k] === "-" ? null : cv[k]; if (!S) return;
     const d = h("details", { class: "dn-kart dn-m", style: "margin-bottom:8px" }, h("summary", {}, h("b", {}, `${k + 1}. soru`), ` · ${ben ? (ben === c.cevap ? "✔ doğru" : `✘ senin cevabın ${ben}`) : "boş"} · doğru cevap ${c.cevap || "?"}`));
-    d.append(dnHtml("div", S.metin)); if (S.sekil_svg) d.append(h("img", { class: "dn-sk", src: dnSekilAdres(S.sekil_svg), alt: "Soru şekli", style: S.sekil_en ? `width:${Math.min(S.sekil_en, 520)}px` : null }));
+    d.append(dnHtml("div", S.metin)); if (S.sekil_svg) d.append(h("img", { class: "dn-sk", src: dnSekilAdres(S.sekil_svg), alt: "Soru şekli", style: `width:${Math.min(dnSekilEn(S), 520)}px;margin:8px 0` }));
     d.append(dnHtml("div", S.kok, "dn-kok")); const sk2 = h("div", { class: "dn-sik" });
     DN_HARF.slice(0, dnSik(duzey)).forEach(x => { const b = h("button", { type: "button", tabindex: "-1", class: x === c.cevap ? "dogru" : x === ben ? "yanlis" : "" }, h("b", {}, x)); const m = h("span"); m.innerHTML = dnMetin((S.siklar || {})[x]); b.append(m); sk2.append(b); });
-    d.append(sk2); if ((c.cozum || []).length) { const z = h("div", { class: "dn-coz" }, h("b", {}, "Çözüm")); c.cozum.forEach(p => z.append(dnHtml("p", p))); d.append(z); }
+    d.append(sk2);
+    if (ben !== c.cevap) d.append(dnNedenSec(r.id, id, ben ? "Y" : "B", DNH_NEDEN[id]));
+    if ((c.cozum || []).length) { const z = h("div", { class: "dn-coz" }, h("b", {}, "Çözüm")); c.cozum.forEach(p => z.append(dnHtml("p", p))); d.append(z); }
     sk.append(d); });
   yer.append(sk);
+}
+// yanlış/boş soru: neden seçilince soru havuzuna (Hatalarım › Deneme hatalarım) girer; aynı nedene yeniden basınca çıkar
+function dnNedenSec(denemeId, soruId, d, secili) {
+  const kut = h("div", { class: "neden dn-neden", role: "group", "aria-label": "Bu soruyu neden kaçırdın?" }), durum = h("span", { class: "not", role: "status" }), B = [];
+  const L = d === "Y" ? NEDEN_YANLIS : NEDEN_BOS; let su = secili || "";
+  const boya = () => B.forEach(([c, b]) => { b.classList.toggle("sec", c === su); b.setAttribute("aria-pressed", String(c === su)); });
+  kut.append(h("div", { class: "neden-baslik" }, d === "Y" ? "Bu soruyu neden yanlış yaptın?" : "Bu soruyu neden boş bıraktın?"), h("small", { class: "not" }, "Nedeni seçince soru, soru havuzuna (Hatalarım) girer."));
+  const sat = h("div", { class: "neden-sec" });
+  L.forEach(([c, a]) => { const b = h("button", { type: "button", class: "neden-dug", "aria-pressed": "false", on: { click: async () => { const yeni = su === c ? "" : c;
+      try { await q(sb.rpc("deneme_havuza_ekle", { p_deneme: denemeId, p_soru: soruId, p_neden: yeni })); su = yeni; DNH_NEDEN[soruId] = yeni || undefined; boya(); durum.textContent = yeni ? "Soru havuzuna eklendi." : "Soru havuzundan çıkarıldı."; }
+      catch (e) { durum.textContent = /deneme_havuz/.test(String(e && e.message)) ? "Soru havuzu bağlantısı henüz kurulmadı (288_deneme_havuz.sql)." : hataMetni(e); } } } }, a); B.push([c, b]); sat.append(b); });
+  kut.append(sat, durum); boya(); return kut;
+}
+// ---- Soru havuzu › Hatalarım: deneme hataları (288_deneme_havuz.sql) ----
+async function dnHavuzKart(alan) {
+  if (ROL !== "ogr") return; let L = [];
+  try { L = (await q(sb.rpc("deneme_havuzum"))) || []; } catch (e) { return; }
+  if (!L.length) return; dnStil(); await katexYukle();
+  const duzeyler = [...new Set(L.map(x => x.duzey))]; await Promise.all(duzeyler.map(d => dnYukle(d).catch(() => null)));
+  const k = h("section", { class: "kart" }, h("h3", {}, "Deneme hatalarım")), arsiv = h("input", { type: "checkbox" }), liste = h("div", { class: "havuz-liste" });
+  k.append(h("p", { class: "not", style: "margin:0 0 8px" }, "Denemelerde yanlış ya da boş bırakıp nedenini seçtiğin sorular. Tekrar çözüp doğru bulunca Arşiv'e geçer."), h("label", { class: "yz-tekrar" }, arsiv, " Arşivi (öğrendiklerimi) göster"), liste);
+  const ciz = () => { liste.innerHTML = ""; const G = L.filter(x => arsiv.checked ? x.ogrendim : !x.ogrendim);
+    if (!G.length) { liste.append(h("p", { class: "not" }, arsiv.checked ? "Arşivde soru yok." : "Bütün deneme hatalarını öğrenmişsin.")); return; }
+    G.forEach(x => { const S = (DN.soru[x.duzey] || {})[x.soru]; if (!S) return; const SC = DN_HARF.slice(0, dnSik(x.duzey));
+      const d = h("details", { class: "dn-kart dn-m", style: "margin-bottom:8px" }, h("summary", {}, h("b", {}, dnTemaAd(x.duzey, x.tema_no)), ` · ${x.sen ? `senin cevabın ${x.sen}` : "boş bıraktın"} · ${NEDEN_KISA[x.neden] || x.neden}`));
+      d.append(dnHtml("div", S.metin)); if (S.sekil_svg) d.append(h("img", { class: "dn-sk", src: dnSekilAdres(S.sekil_svg), alt: "Soru şekli", style: `width:${Math.min(dnSekilEn(S), 520)}px;margin:8px 0` }));
+      d.append(dnHtml("div", S.kok, "dn-kok")); const sk = h("div", { class: "dn-sik" }), sonuc = h("div");
+      SC.forEach(c => { const b = h("button", { type: "button" }, h("b", {}, c)); const m = h("span"); m.innerHTML = dnMetin((S.siklar || {})[c]); b.append(m);
+        b.onclick = async () => { sk.querySelectorAll("button").forEach(z => { z.disabled = true; const h_ = z.firstChild.textContent; z.classList.toggle("dogru", h_ === x.cevap); z.classList.toggle("yanlis", h_ === c && c !== x.cevap); });
+          sonuc.innerHTML = ""; const z = h("div", { class: "dn-coz" }, h("b", {}, c === x.cevap ? "✔ Doğru! Soru Arşiv'e taşındı." : `✘ Doğru cevap ${x.cevap}.`)); (x.cozum || []).forEach(p_ => z.append(dnHtml("p", p_))); sonuc.append(z);
+          if (c === x.cevap && !x.ogrendim) { try { await q(sb.rpc("deneme_havuz_ogrendim", { p_soru: x.soru, p_deger: true })); x.ogrendim = true; } catch (e) {} } };
+        sk.append(b); });
+      d.append(sk, sonuc);
+      if (x.ogrendim) d.append(h("button", { class: "btn", type: "button", style: "margin-top:8px", on: { click: async () => { try { await q(sb.rpc("deneme_havuz_ogrendim", { p_soru: x.soru, p_deger: false })); x.ogrendim = false; ciz(); } catch (e) {} } } }, "Hatalarıma geri al"));
+      liste.append(d); }); };
+  arsiv.onchange = ciz; ciz(); alan.append(k);
 }
 // ---- PDF: soru kitapçığı (öğrenci: son sayfa optik form; öğretmen: isteğe bağlı çözümler) ----
 const DN_PDF_CSS = `@page{size:A4;margin:12mm 12mm 14mm}@page optik{margin:0}*{box-sizing:border-box}body{margin:0;background:#e8e8e8;font:10.5pt/1.45 "Nunito Sans","Segoe UI",Arial,sans-serif;color:#111}
@@ -12970,7 +13060,7 @@ ${DN_CSS}
 .yazdir{position:fixed;right:14px;bottom:14px;padding:10px 16px;border:0;border-radius:8px;background:#0b5c63;color:#fff;font:700 13px sans-serif;cursor:pointer}
 @media print{body{background:#fff}.dn-a4{width:auto;margin:0;padding:0}.yazdir{display:none}.op-p{margin:0}}`;
 function dnSoruHtml(S, no, SC, c) {
-  return `<div class="dn-q"><b>${no}.</b><div>${dnMetin(S.metin)}${S.sekil_svg ? `<img src="${dnSekilAdres(S.sekil_svg)}" alt="" style="width:${Math.min(88, (S.sekil_en || 400) / 400 * 80)}mm">` : ""}
+  return `<div class="dn-q"><b>${no}.</b><div>${dnMetin(S.metin)}${S.sekil_svg ? `<img src="${dnSekilAdres(S.sekil_svg)}" alt="" style="width:${Math.min(88, dnSekilEn(S) / 400 * 80)}mm">` : ""}
     <div class="k">${dnMetin(S.kok)}</div>${S.kok_sonrasi ? `<div>${dnMetin(S.kok_sonrasi)}</div>` : ""}
     <ol>${SC.map(x => `<li${c && c.cevap === x ? ' class="d"' : ""}><b>${x})</b> ${dnMetin((S.siklar || {})[x])}</li>`).join("")}</ol>
     ${c && (c.cozum || []).length ? `<div class="dn-cz"><b>Çözüm</b>${c.cozum.map(p => `<p>${dnMetin(p)}</p>`).join("")}</div>` : ""}</div></div>`;
@@ -13040,7 +13130,7 @@ async function dnSunum(duzey, D, cozum) {
   kapak.addText(D.ad, { x: 0.8, y: 2.4, w: W - 1.6, h: 1.2, fontFace: YAZI, fontSize: 40, bold: true, color: RENK });
   kapak.addText(`${dnDuzeyAd(duzey)} · ${D.sorular.length} soru${D.sure ? ` · ${D.sure} dakika` : ""}`, { x: 0.8, y: 3.6, w: W - 1.6, h: 0.6, fontFace: YAZI, fontSize: 20, color: "555555" });
   for (let k = 0; k < D.sorular.length; k++) { const S = (DN.soru[duzey] || {})[D.sorular[k]]; if (!S) continue;
-    const res = S.sekil_svg ? await svgPng(S.sekil_svg, S.sekil_en) : null, c = C[S.id] || null;
+    const res = S.sekil_svg ? await svgPng(S.sekil_svg, dnSekilEn(S)) : null, c = C[S.id] || null;
     const adimlar = [0, 1].concat(c ? [2] : []);
     for (const a of adimlar) { const sl = P.addSlide(); sl.background = { color: "FFFFFF" };
       sl.addText(`${k + 1}. Soru`, { x: 0.5, y: 0.25, w: 4, h: 0.5, fontFace: YAZI, fontSize: 18, bold: true, color: RENK });
