@@ -2796,7 +2796,7 @@ const MENU = {
   /* 09.12.2026: menü düzeni: Gelişimim telefonda ilk 4'e alındı; Duyuru ve bildirim adı öğretmenle aynı; Öğretmenlerim Hesabım'a; Hızlı okuma hazır olana kadar menüde yok (OGRS.okuma duruyor) */
   ogr: [["ana", "Ana sayfa", "ev", null, "mavi"],
         ["calisma", "Çalışma masası", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["terim", "Terim defterim"]], "mor"],
-        ["odevyazili", "Ödev ve yazılı", "odev", [["odevler", "Ödevlerim"], ["yazilihaz", "Yazılıya hazırlan"], ["yazili", "Yazılılar"]], "turuncu"],
+        ["odevyazili", "Ödev ve yazılı", "odev", [["odevler", "Ödevlerim"], ["yazilihaz", "Yazılıya hazırlan"], ["deneme", "Denemeler"], ["yazili", "Yazılılar"]], "turuncu"],
         ["gelisim", "Gelişimim", "karne", [["genel", "Özetim"], ["karne", "Analizim"], ["basari", "Başarılarım"]], "yesil"],
         ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimlerim"]], "pembe"],
         ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"]], "turkuaz"],
@@ -2805,7 +2805,7 @@ const MENU = {
         ["hesap", "Hesabım", "profil", [["profil", "Profilim"], ["ogretmen", "Öğretmenlerim"], ["kredi", "Kredilerim"], ["tanitim", "Portal tanıtımı"]], "gri"]],
   /* 09.12.2026: Soru analizi Sınıfım'a, Yazılılar Ödev ve sınav'a, Rehberlik ayrı düğme, "Derslerim (video)" adı Videolarım */
   ogt: [["ana", "Ana sayfa", "ev", null, "mavi"], ["sinifim", "Sınıfım", "tablo", [["tablo", "Sınıf tablosu"], ["takip", "Öğrenci takibi"], ["analiz", "Soru analizi"], ["ogrenci", "Öğrenciler"]], "mavi"],
-        ["odevler", "Ödev ve sınav", "odev", [["odev", "Ödev ver"], ["sinav", "Sınav ve yaprak"], ["acik", "Açık uçlu"], ["yazili", "Yazılılar"]], "turuncu"],
+        ["odevler", "Ödev ve sınav", "odev", [["odev", "Ödev ver"], ["sinav", "Sınav ve yaprak"], ["deneme", "Denemeler"], ["acik", "Açık uçlu"], ["yazili", "Yazılılar"]], "turuncu"],
         ["plan", "Plan", "tablo", [["program", "Çalışma programları"], ["yillik", "Yıllık plan"]], "yesil"],
         ["canlilar", "Dersler", "canli", [["canli", "Canlı ders planı"], ["tahta", "Online tahta"], ["simulasyon", "Simülasyonlar"], ["ders", "Videolarım"], ["video", "Soru çözüm videoları"]], "turkuaz"],
         ["kaynaklar", "Özel İçerikler", "kaynak", [["kaynak", "Dosyalarım"], ["evrak", "Evrak şablonları"]], "mor"], ["rehber", "Rehberlik", "oynat", null, "yesil"], ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimler"]], "pembe"], ["profil", "Profilim", "profil", null, "gri"]],
@@ -2818,7 +2818,7 @@ const MENU = {
         ["odemeler", "Kredi ve ödeme", "tablo", [["odul", "Hediye ve ödüller"], ["kredi", "Kredi hareketleri"], ["odeme", "Kartla ödemeler"]], "turuncu"],
         ["sistem", "Sistem", "ayar", [["ayar", "Ayarlar"], ["sinavtakvim", "Sınav takvimi"], ["guncellemeler", "Son güncellemeler"], ["yapilacak", "Yapılacaklar"]], "gri"],
         ["profil", "Profilim", "profil", null, "gri"]] };
-const menuAlt = (rol, m) => m[3] ? m[3].filter(x => !(rol === "ogr" && x[0] === "kredi" && !KREDI) && !(rol === "ogr" && ["havuz", "yazili", "yazilihaz"].includes(x[0]) && !okulAcik())) : null;
+const menuAlt = (rol, m) => m[3] ? m[3].filter(x => !(rol === "ogr" && x[0] === "kredi" && !KREDI) && !(rol === "ogr" && ["havuz", "yazili", "yazilihaz", "deneme"].includes(x[0]) && !okulAcik())) : null;
 const menuSayfalari = rol => MENU[rol].filter(menuGoster).flatMap(m => m[3] ? menuAlt(rol, m).map(x => x[0]) : [m[0]]);
 const menuVar = (rol, s) => !!s && menuSayfalari(rol).includes(s);
 const menuGrup = (rol, s) => MENU[rol].find(m => m[3] ? menuAlt(rol, m).some(x => x[0] === s) : m[0] === s);
@@ -3503,7 +3503,7 @@ const programlarim = o => { const L0 = o && Array.isArray(o.programlar) && o.pro
   return Object.keys(PROGRAM_TUR).filter(k => L.includes(k)); };
 const programDuzey = o => +(o && o.program_duzey) || ogrDuzey(o);
 const okulAcik = () => ROL !== "ogr" || typeof BEN === "undefined" || !BEN || programlarim(BEN).includes("okul");
-const menuGoster = m => !(ROL === "ogr" && ["havuz", "yazili", "yazilihaz"].includes(m[0]) && !okulAcik());
+const menuGoster = m => !(ROL === "ogr" && ["havuz", "yazili", "yazilihaz", "deneme"].includes(m[0]) && !okulAcik());
 let PROG = { L: [], sonuc: {}, yok: false };
 async function programYukle() {
   PROG = { L: [], sonuc: {}, yok: false };
@@ -6990,9 +6990,13 @@ function icerikTasimaKarti() {
     const progCalis = async () => { if (!PF.length) return; durum.after(pDur); kart.querySelectorAll(".tasi-dug").forEach(x => x.disabled = true);
       try { await programKlasorYukle(PF, t => pDur.textContent = t); } catch (e) { pDur.textContent = "Program içerikleri: " + hataMetni(e); }
       kart.querySelectorAll(".tasi-dug").forEach(x => x.disabled = false); };
+    // 22.12.2026: Matematik\<Düzey>\Deneme\ klasörleri veritabanına (deneme_yukle); "Hazır Denemeler" yüklenmez
+    const DF = F.filter(f => /(^|\/)Deneme\//.test((f.webkitRelativePath || "").replace(/\\/g, "/")));
+    if (DF.length) { const dd = h("p", { class: "not", role: "status" }); durum.after(dd); dd.textContent = "Denemeler okunuyor…";
+      denemeKlasorYukle(DF, t => dd.textContent = t).then(r => dd.textContent = r.length ? "Tamam: denemeler veritabanında · " + r.join(" · ") : "Deneme klasörlerinde deneme.json bulunamadı.", e => dd.textContent = "Denemeler yüklenemedi: " + hataMetni(e) + (/deneme_yukle/.test(String(e && e.message)) ? " (Supabase'te 287_denemeler.sql çalıştırıldı mı?)" : "")); }
     if (D.length) yukle("içerikler", D).then(progCalis);
     else if (PF.length) { durum.textContent = "Okul içeriği yok; program klasörü işleniyor."; progCalis(); }
-    else durum.textContent = birimModu ? "Birim klasörlerinde yüklenecek dosya bulunamadı." : "Seçilen klasörde yüklenecek içerik bulunamadı. “Matematik” ya da “_Öğrenci Sitesi › _ozel_icerik” klasörünü seçin."; };
+    else if (!DF.length) durum.textContent = birimModu ? "Birim klasörlerinde yüklenecek dosya bulunamadı." : "Seçilen klasörde yüklenecek içerik bulunamadı. “Matematik” ya da “_Öğrenci Sitesi › _ozel_icerik” klasörünü seçin."; };
   const dug = h("button", { class: "btn ana tasi-dug", type: "button", on: { click: () => inp.click() } }, "📁 Matematik ya da _ozel_icerik klasörünü seç ve yükle");
   const eskiDur = h("p", { class: "not", role: "status", "aria-live": "polite" });
   const eskiDug = h("button", { class: "btn tasi-dug", type: "button", on: { click: async e => { const b = e.currentTarget;
@@ -12750,6 +12754,330 @@ function yzDuzenle(y) {
   $("#dlgIc").innerHTML = ""; $("#dlgIc").append(h("h3", { style: "margin-bottom:8px" }, "Yazılıyı düzenle"), h("label", {}, "Adı", ad), h("label", {}, "Tarih", tarih), h("label", {}, "Süre (dk)", sure), h("div", { style: "margin-top:10px;display:flex;gap:8px;align-items:center" }, kay, durum));
   const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
 }
+// <deneme>
+// ---------- Denemeler (22.12.2026, Ekrem KOÇAK): Ödev ve yazılı › Denemeler (öğrenci), Ödev ve sınav › Denemeler (öğretmen) ----------
+// Havuz: Matematik\<Düzey>\Deneme\ → veritabanı (287_denemeler.sql). Açık uçlu havuzla (yazılı) karışmaz.
+// deneme_ayar.veri = deneme.json; deneme_soru = soru (cevapsız) + SVG; cevap/çözüm yalnız sunucu işlevleriyle gelir.
+// Düzey, tema ve soru sayısı kodda sabit değildir; hepsi veriden okunur.
+const DN = { ayar: {}, soru: {}, hata: null }, DN_HARF = ["A", "B", "C", "D", "E"];
+let DN_SEC = null, DN_YENI_TUR = null;
+const dnDuzeyAd = d => d === "LGS" ? "LGS" : `${d}. Sınıf`;
+const dnBenimDuzey = () => SINIF && SINIF.seviye ? (+SINIF.seviye === 8 ? "LGS" : String(SINIF.seviye)) : null;
+const dnDuzeyNormal = d => { const m = String(d || "").match(/(\d+)/); return /lgs/i.test(String(d)) || (m && +m[1] === 8) ? "LGS" : m ? String(+m[1]) : null; };
+// ---- KaTeX (lib/katex, MIT) ----
+let KATEX_HAZIR = null;
+function katexYukle() {
+  if (window.katex) return Promise.resolve(true);
+  if (!KATEX_HAZIR) KATEX_HAZIR = new Promise(ok => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `lib/katex/katex.min.css?v=${SURUM}`; document.head.append(l);
+    const s = document.createElement("script"); s.src = `lib/katex/katex.min.js?v=${SURUM}`; s.onload = () => ok(!!window.katex); s.onerror = () => { KATEX_HAZIR = null; ok(false); }; document.head.append(s); });
+  return KATEX_HAZIR;
+}
+const katexCssAdres = () => new URL(`lib/katex/katex.min.css?v=${SURUM}`, location.href).href;
+// "$…$" → KaTeX, "__…__" → altı çizili; formül satır sonunda bölünmez
+function dnMetin(s) {
+  return String(s == null ? "" : s).split(/(\$[^$]+\$)/g).map(p => {
+    if (/^\$[^$]+\$$/.test(p)) { const tex = p.slice(1, -1); try { if (window.katex) return `<span class="dn-f">${window.katex.renderToString(tex, { throwOnError: false, strict: "ignore" })}</span>`; } catch (e) {} return `<span class="dn-f">${kac(tex)}</span>`; }
+    return kac(p).replace(/__([^_]+?)__/g, "<u>$1</u>");
+  }).join("");
+}
+const dnHtml = (tag, s, cls) => { const e = h(tag, cls ? { class: cls } : {}); e.innerHTML = dnMetin(s); return e; };
+const dnSekilAdres = svg => svg ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) : null;
+const DN_YAZI = `"Nunito Sans","Segoe UI",Arial,sans-serif`, DN_CSS = `.dn-f .katex{font-size:1.04em}.dn-f .katex .mathnormal,.dn-f .katex .mord,.dn-f .katex .mbin,.dn-f .katex .mrel,.dn-f .katex .mpunct,.dn-f .katex .mopen,.dn-f .katex .mclose,.dn-f .katex .mathrm,.dn-f .katex .textrm{font-family:${DN_YAZI};font-style:normal}.dn-f{white-space:nowrap}`;   // harf ve rakamlar dik, metnin yazı tipinde (DIZGI_KURALLARI 3)
+function dnStil() { if ($("#dnStil")) return; document.head.append(h("style", { id: "dnStil" }, DN_CSS + `
+.dn-yol{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.dn-yol button[aria-pressed=true]{background:var(--lacivert,#24466b);color:#fff}
+.dn-tema{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:6px 0;border-bottom:1px solid #eee}.dn-tema input{width:70px}
+.dn-kart{border:1px solid #d9dee8;border-radius:12px;padding:14px;background:#fff}.dn-kart img.dn-sk{display:block;max-width:100%;height:auto;margin:10px auto}
+.dn-kok{font-weight:700;margin-top:8px}.dn-sik{display:grid;gap:8px;margin-top:12px}.dn-sik button{display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;border:1.5px solid #cfd6e3;border-radius:10px;background:#fff;font:inherit;cursor:pointer}
+.dn-sik button b{display:inline-flex;width:28px;height:28px;border-radius:50%;border:1.5px solid #8a98b3;align-items:center;justify-content:center;flex:none}.dn-sik button[aria-pressed=true]{border-color:#24466b;background:#eef3fb}.dn-sik button[aria-pressed=true] b{background:#24466b;color:#fff;border-color:#24466b}
+.dn-sik .dogru{border-color:#2e8b57;background:#ecf8f0}.dn-sik .yanlis{border-color:#c0392b;background:#fdeeee}
+.dn-nav{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.dn-nav button{width:34px;height:34px;border-radius:8px;border:1.5px solid #cfd6e3;background:#fff;font:700 13px sans-serif;cursor:pointer}.dn-nav .isl{background:#dfe9f7;border-color:#7d93b8}.dn-nav .su{outline:2.5px solid #24466b}
+.dn-ust{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;position:sticky;top:0;background:var(--zemin,#f6f5f1);padding:6px 0;z-index:2}.dn-sure{font:800 20px monospace}.dn-sure.az{color:#c0392b}
+.dn-ozet{display:flex;gap:12px;flex-wrap:wrap}.dn-ozet div{flex:1;min-width:90px;text-align:center;padding:10px;border-radius:10px;background:#f1f4f9}.dn-ozet b{display:block;font-size:24px}
+.dn-coz{margin-top:8px;padding:8px 10px;border-left:3px solid #2e8b57;background:#f4faf6}.dn-coz p{margin:4px 0}
+.dn-eksik{color:#c0392b}`)); }
+// ---- veri ----
+async function dnYukle(duzey, yeniden) {
+  if (!duzey) return null; if (DN.ayar[duzey] && !yeniden) return DN.ayar[duzey];
+  const [a, s] = await Promise.all([q(sb.from("deneme_ayar").select("veri").eq("duzey", duzey).maybeSingle()), q(sb.from("deneme_soru").select("id,tema_no,veri,sekil").eq("duzey", duzey))]);
+  DN.ayar[duzey] = a ? a.veri : { temalar: [], sablonlar: [], hazir_denemeler: [] }; DN.soru[duzey] = {};
+  (s || []).forEach(x => DN.soru[duzey][x.id] = Object.assign({}, x.veri, { id: x.id, tema_no: x.tema_no, sekil_svg: x.sekil }));
+  return DN.ayar[duzey];
+}
+const dnSorular = d => Object.values(DN.soru[d] || {});
+const dnTemaSorulari = (d, no) => dnSorular(d).filter(x => +x.tema_no === +no).sort((a, b) => a.id.localeCompare(b.id, "tr", { numeric: true }));
+const dnTemaAd = (d, no) => { const t = ((DN.ayar[d] || {}).temalar || []).find(x => +x.no === +no); return t ? t.ad : `Tema ${no}`; };
+const dnSik = d => ((DN.ayar[d] || {}).sik_sayisi || 4);
+const dnKaristir = A => { const B = A.slice(); for (let i = B.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [B[i], B[j]] = [B[j], B[i]]; } return B; };
+async function dnBenimDenemeler() { if (ROL !== "ogr") return []; return await q(sb.from("ogr_deneme").select("*").order("basladi", { ascending: false })) || []; }
+// ---- sayfa ----
+async function dnSayfa(ic) {
+  dnStil(); katexYukle();
+  const ogr = ROL === "ogr";
+  ic.append(bas("Denemeler", ogr ? "Çoktan seçmeli deneme çöz: süre tutulur, sonuç ve çözümler bitince açılır." : "Deneme kur; PDF ya da sunum olarak hazırla."));
+  const yer = h("div"); ic.append(yer); yer.append(h("p", { class: "not" }, "Yükleniyor…"));
+  let duzey = ogr ? dnBenimDuzey() : depo.al("dn_duzey", "LGS"), duzeyler = [];
+  try { if (!ogr) { duzeyler = ((await q(sb.from("deneme_ayar").select("duzey"))) || []).map(x => x.duzey).sort((a, b) => (a === "LGS" ? 99 : +a) - (b === "LGS" ? 99 : +b)); if (duzeyler.length && !duzeyler.includes(duzey)) duzey = duzeyler[0]; }
+    await Promise.all([dnYukle(duzey), katexYukle()]); }
+  catch (e) { yer.innerHTML = ""; yer.append(h("div", { class: "kart uyari-kart" }, h("p", { style: "margin:0" }, /deneme_/.test(String(e && e.message)) ? "Deneme bölümü henüz kurulmadı (Supabase'te 287_denemeler.sql çalıştırılmalı)." : hataMetni(e)))); return; }
+  yer.innerHTML = "";
+  if (!duzey) { yer.append(h("p", { class: "ekran-yok" }, "Sınıf düzeyin bulunamadı.")); return; }
+  if (!ogr) { const s = h("select", { "aria-label": "Düzey" }, ...(duzeyler.length ? duzeyler : [duzey]).map(d => h("option", { value: d }, dnDuzeyAd(d)))); s.value = duzey;
+    s.onchange = () => { depo.yaz("dn_duzey", s.value); uygulama(); }; yer.append(h("label", { style: "display:inline-flex;gap:8px;align-items:center;margin-bottom:10px" }, "Düzey", s)); }
+  if (!dnSorular(duzey).length) { yer.append(h("p", { class: "ekran-yok" }, `${dnDuzeyAd(duzey)} için henüz deneme sorusu yüklenmedi.`)); return; }
+  if (ogr) {
+    let L = []; try { L = await dnBenimDenemeler(); } catch (e) { yer.append(h("p", { class: "not" }, hataMetni(e))); }
+    if (DN_SEC) { const r = L.find(x => x.id === DN_SEC); if (r) return dnAc(yer, r); DN_SEC = null; }
+    if (L.length) { const k = h("section", { class: "kart" }, h("h3", {}, "Denemelerim"));
+      L.forEach(r => { const bitti = !!r.bitti, sonuc = bitti ? (r.duzey === "LGS" ? `${dnNet(r.net)} net` : `%${Math.round(100 * r.dogru / r.sorular.length)} başarı`) : "";
+        k.append(h("div", { class: "yz-sira" }, h("div", {}, h("b", {}, r.ad), h("small", { class: "not", style: "display:block" }, `${tarihUzun(String(r.basladi).slice(0, 10))} · ${r.sorular.length} soru · ${bitti ? "bitti · " + sonuc : dnKalanSn(r) > 0 ? "sürüyor" : "süresi doldu"}`)),
+          h("button", { class: "btn", type: "button", on: { click: () => { DN_SEC = r.id; uygulama(); } } }, bitti ? "Sonuç" : "Devam et"))); });
+      yer.append(k); }
+    yer.append(dnYeniKart(duzey, L));
+  } else yer.append(dnYeniKart(duzey, []));
+}
+// ---- yeni deneme: LGS denemesi / hazır deneme / kendin seç ----
+function dnYeniKart(duzey, L) {
+  const ogr = ROL === "ogr", A = DN.ayar[duzey] || {}, sablon = (A.sablonlar || [])[0] || null, hazir = A.hazir_denemeler || [];
+  const kul = new Set(L.flatMap(r => r.sorular || [])), tekrar = h("input", { type: "checkbox" }), durum = h("p", { class: "not", role: "status" });
+  const yollar = [sablon ? ["lgs", sablon.ad || "LGS denemesi"] : null, hazir.length ? ["hazir", "Hazır deneme"] : null, ["secim", "Kendin seç"]].filter(Boolean);
+  if (!yollar.some(y => y[0] === DN_YENI_TUR)) DN_YENI_TUR = yollar[0][0];
+  const kart = h("section", { class: "kart" }, h("h3", {}, ogr ? "Yeni deneme hazırla" : "Deneme kur"));
+  const sec = h("div", { class: "dn-yol", role: "group", "aria-label": "Deneme türü" }), govde = h("div");
+  yollar.forEach(([k, ad]) => sec.append(h("button", { class: "btn", type: "button", "aria-pressed": String(k === DN_YENI_TUR), on: { click: () => { DN_YENI_TUR = k; sec.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.textContent === ad))); ciz(); } } }, ad)));
+  const havuz = no => dnTemaSorulari(duzey, no).filter(x => tekrar.checked || !kul.has(x.id));
+  const tekrarEt = kul.size ? h("label", { class: "yz-tekrar" }, tekrar, " Daha önce çıkan soruları da kat") : null;
+  tekrar.addEventListener("change", () => ciz());
+  let hazirla = null;   // () => { ad, tur, sorular, sure } | null
+  function ciz() { govde.innerHTML = ""; durum.textContent = ""; hazirla = null;
+    if (DN_YENI_TUR === "lgs" && sablon) {
+      const eksik = [], S = [];
+      Object.entries(sablon.dagilim || {}).forEach(([no, n]) => { const hv = havuz(no); if (hv.length < n) eksik.push(`${dnTemaAd(duzey, no)}: ${n} soru gerekli, ${hv.length} var`); else S.push(...dnKaristir(hv).slice(0, n)); });
+      govde.append(h("p", { class: "not" }, `${sablon.soru || S.length} soru · ${sablon.sure_dk || 40} dakika · konu dağılımı LGS'deki gibidir.`));
+      if (eksik.length) { govde.append(h("p", { class: "dn-eksik" }, "Bu deneme şu an kurulamıyor; şu temalarda yeterli kullanılmamış soru yok:"), h("ul", { class: "dn-eksik" }, ...eksik.map(t => h("li", {}, t)))); }
+      else hazirla = () => ({ ad: `${sablon.ad || "LGS denemesi"} · ${new Date().toLocaleDateString("tr-TR")}`, tur: "lgs", sorular: S.sort((a, b) => a.id.localeCompare(b.id, "tr", { numeric: true })).map(x => x.id), sure: sablon.sure_dk || 40 });
+    } else if (DN_YENI_TUR === "hazir") {
+      const s = h("select", { "aria-label": "Hazır deneme" }, ...hazir.map((x, i) => h("option", { value: String(i) }, `${x.ad} · ${(x.sorular || []).length} soru`)));
+      govde.append(h("label", { style: "display:flex;gap:8px;align-items:center" }, "Deneme", s));
+      hazirla = () => { const x = hazir[+s.value]; const yok = (x.sorular || []).filter(id => !(DN.soru[duzey] || {})[id]);
+        if (yok.length) { durum.textContent = `Bu denemenin ${yok.length} sorusu henüz yüklenmemiş.`; return null; }
+        return { ad: x.ad, tur: "hazir", sorular: x.sorular.slice(), sure: x.sure_dk || Math.max(10, x.sorular.length * 2) }; };
+    } else {
+      const gir = {}, sure = h("input", { type: "number", min: "5", max: "180", value: "20", style: "width:80px", "aria-label": "Süre" }), ozet = h("p", { class: "yz-ozet", role: "status" });
+      const say = () => { const n = Object.values(gir).reduce((a, g) => a + (+g.value || 0), 0); ozet.textContent = n ? `Toplam ${n} soru` : "Henüz soru seçmedin."; if (!sure.dataset.el) sure.value = String(Math.max(5, Math.min(180, n * 2 || 20))); };
+      sure.addEventListener("input", () => sure.dataset.el = "1");
+      (A.temalar || []).forEach(t => { const hv = havuz(t.no), tum = dnTemaSorulari(duzey, t.no).length; if (!tum) return;
+        const g = h("input", { type: "number", min: "0", max: String(hv.length), value: "0", inputmode: "numeric", "aria-label": `${t.ad} soru sayısı` }); if (!hv.length) g.disabled = true; gir[t.no] = g;
+        g.addEventListener("input", () => { const n = Math.max(0, Math.min(hv.length, parseInt(g.value, 10) || 0)); if (g.value !== "" && +g.value !== n) g.value = String(n); say(); });
+        govde.append(h("div", { class: "dn-tema" }, h("span", {}, h("b", {}, t.ad), h("small", { class: "not" }, ` · ${hv.length} soru${tum - hv.length && !tekrar.checked ? ` (${tum - hv.length} soru önceki denemelerinde çıktı)` : ""}`)), g)); });
+      govde.append(h("label", { style: "display:inline-flex;gap:8px;align-items:center;margin-top:10px" }, "Süre (dk)", sure), ozet); say();
+      hazirla = () => { const S = []; Object.entries(gir).forEach(([no, g]) => { const n = +g.value || 0; if (n) S.push(...dnKaristir(havuz(no)).slice(0, n)); });
+        if (!S.length) { durum.textContent = "En az bir temadan soru seçmelisin."; return null; }
+        S.sort((a, b) => a.id.localeCompare(b.id, "tr", { numeric: true })); return { ad: `${dnDuzeyAd(duzey)} denemesi · ${new Date().toLocaleDateString("tr-TR")}`, tur: "secim", sorular: S.map(x => x.id), sure: Math.max(5, Math.min(180, +sure.value || 20)) }; };
+    }
+    if (DN_YENI_TUR !== "hazir" && tekrarEt) govde.append(h("p", { class: "not", style: "margin:8px 0 0" }, "Önceki denemelerinde çıkan sorular yeni denemeye gelmez."), tekrarEt);
+    dugmeler(); }
+  const alt = h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px" });
+  function dugmeler() { alt.innerHTML = "";
+    if (ogr) { const b = h("button", { class: "btn ana", type: "button" }, "Denemeyi başlat"); if (!hazirla) b.disabled = true;
+      b.onclick = async () => { const D = hazirla && hazirla(); if (!D) return; b.disabled = true; durum.textContent = "Hazırlanıyor…";
+        try { const id = await q(sb.rpc("deneme_baslat", { p_ad: D.ad, p_duzey: duzey, p_sorular: D.sorular, p_sure_dk: D.sure, p_tur: D.tur })); DN_SEC = id; uygulama(); }
+        catch (e) { b.disabled = false; durum.textContent = hataMetni(e); } };
+      alt.append(b, durum); return; }
+    const coz = h("input", { type: "checkbox" }), pdf = h("button", { class: "btn ana", type: "button" }, "📄 PDF hazırla"), sun = h("button", { class: "btn", type: "button" }, "🖥 Sunum hazırla");
+    if (!hazirla) pdf.disabled = sun.disabled = true;
+    pdf.onclick = () => { const D = hazirla && hazirla(); if (D) dnPdf(duzey, D, { cozum: coz.checked, optik: false }); };
+    sun.onclick = async () => { const D = hazirla && hazirla(); if (!D) return; sun.disabled = true; durum.textContent = "Sunum hazırlanıyor…";
+      try { await dnSunum(duzey, D, coz.checked); durum.textContent = "Sunum indirildi."; } catch (e) { durum.textContent = hataMetni(e); } sun.disabled = false; };
+    alt.append(pdf, sun, h("label", { style: "display:inline-flex;gap:6px;align-items:center" }, coz, "Çözümleri ekle"), durum); }
+  kart.append(sec, govde, alt); ciz(); return kart;
+}
+const dnNet = v => v == null ? "" : String(v).replace(".", ",");
+const dnKalanSn = r => Math.round((new Date(r.basladi).getTime() + r.sure_dk * 60000 - Date.now()) / 1000);
+// ---- denemeyi aç: çözme ya da sonuç ----
+async function dnAc(yer, r) {
+  const geri = h("button", { class: "btn", type: "button", on: { click: () => { DN_SEC = null; uygulama(); } } }, "← Denemelerim");
+  const duzey = r.duzey; await dnYukle(duzey);
+  if (!r.bitti && dnKalanSn(r) <= 0) {   // süre bitmiş: son ara kayıtla gönderilir
+    try { await q(sb.rpc("deneme_gonder", { p_id: r.id, p_cevaplar: r.cevaplar || "" })); } catch (e) {}
+    const y = await q(sb.from("ogr_deneme").select("*").eq("id", r.id).single()); r = y; }
+  if (r.bitti) return dnSonuc(yer, r, geri);
+  dnCoz(yer, r, geri);
+}
+function dnCoz(yer, r, geri) {
+  const duzey = r.duzey, n = r.sorular.length, SC = DN_HARF.slice(0, dnSik(duzey)), anah = `dn_cv_${r.id}`;
+  let cv = (depo.al(anah, null) || r.cevaplar || "").padEnd(n, "-").slice(0, n).split(""), i = 0, gonderildi = false, kayitZ = null;
+  const sure = h("span", { class: "dn-sure", "aria-live": "off" }), nav = h("div", { class: "dn-nav", role: "navigation", "aria-label": "Sorular" }), kutu = h("div"), durum = h("p", { class: "not", role: "status" });
+  const kaydet = () => { depo.yaz(anah, cv.join("")); clearTimeout(kayitZ); kayitZ = setTimeout(() => sb.rpc("deneme_kaydet", { p_id: r.id, p_cevaplar: cv.join("") }).then(() => {}, () => {}), 1200); };
+  const gonder = async otomatik => { if (gonderildi) return; gonderildi = true; clearInterval(sayac); durum.textContent = otomatik ? "Süre doldu, deneme gönderiliyor…" : "Gönderiliyor…";
+    try { await q(sb.rpc("deneme_gonder", { p_id: r.id, p_cevaplar: cv.join("") })); depo.yaz(anah, null); uygulama(); }
+    catch (e) { gonderildi = false; durum.textContent = hataMetni(e); } };
+  const bitir = h("button", { class: "btn ana", type: "button", on: { click: () => { const bos = cv.filter(x => x === "-").length;
+    $("#dlgIc").innerHTML = ""; $("#dlgIc").append(h("h3", {}, "Denemeyi bitir"), h("p", {}, bos ? `${bos} soru boş. Bitirirsen cevapların değiştirilemez.` : "Bütün soruları işaretledin. Bitirirsen cevapların değiştirilemez."),
+      h("div", { class: "ok-alt" }, h("button", { class: "btn", type: "button", on: { click: () => $("#dlg").close() } }, "Vazgeç"), h("button", { class: "btn ana", type: "button", on: { click: () => { $("#dlg").close(); gonder(false); } } }, "Bitir ve gönder")));
+    const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } } } }, "Bitir");
+  const ciz = () => { kutu.innerHTML = ""; const S = (DN.soru[duzey] || {})[r.sorular[i]];
+    nav.innerHTML = ""; r.sorular.forEach((_, k) => nav.append(h("button", { type: "button", class: (cv[k] !== "-" ? "isl" : "") + (k === i ? " su" : ""), "aria-label": `${k + 1}. soru${cv[k] !== "-" ? ", işaretli" : ""}`, on: { click: () => { i = k; ciz(); } } }, String(k + 1))));
+    if (!S) { kutu.append(h("p", { class: "not" }, "Bu soru bulunamadı.")); return; }
+    const k = h("div", { class: "dn-kart dn-m" }, h("div", { class: "not", style: "margin-bottom:4px" }, `${i + 1}. soru · ${dnTemaAd(duzey, S.tema_no)}`), dnHtml("div", S.metin));
+    if (S.sekil_svg) k.append(h("img", { class: "dn-sk", src: dnSekilAdres(S.sekil_svg), alt: "Soru şekli", style: S.sekil_en ? `width:${Math.min(S.sekil_en, 520)}px` : null }));
+    k.append(dnHtml("div", S.kok, "dn-kok")); if (S.kok_sonrasi) k.append(dnHtml("div", S.kok_sonrasi));
+    const sk = h("div", { class: "dn-sik", role: "radiogroup", "aria-label": "Şıklar" });
+    SC.forEach(x => { const b = h("button", { type: "button", role: "radio", "aria-checked": String(cv[i] === x), "aria-pressed": String(cv[i] === x), on: { click: () => { cv[i] = cv[i] === x ? "-" : x; kaydet(); ciz(); } } }, h("b", {}, x)); const m = h("span"); m.innerHTML = dnMetin((S.siklar || {})[x]); b.append(m); sk.append(b); });
+    k.append(sk); kutu.append(k,
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" },
+        h("button", { class: "btn", type: "button", disabled: i === 0 ? true : null, on: { click: () => { i--; ciz(); } } }, "← Önceki"),
+        h("button", { class: "btn", type: "button", on: { click: () => { cv[i] = "-"; kaydet(); ciz(); } } }, "Boş bırak"),
+        h("button", { class: "btn", type: "button", disabled: i === n - 1 ? true : null, on: { click: () => { i++; ciz(); } } }, "Sonraki →"))); };
+  const tik = () => { const s = dnKalanSn(r); if (s <= 0) { sure.textContent = "00:00"; gonder(true); return; } sure.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; sure.classList.toggle("az", s <= 300); };
+  const sayac = setInterval(() => { if (!document.body.contains(sure)) return clearInterval(sayac); tik(); }, 1000);
+  const pdfD = h("button", { class: "btn", type: "button", on: { click: () => dnPdf(duzey, { ad: r.ad, sorular: r.sorular, sure: r.sure_dk }, { optik: true, cozum: false }) } }, "📄 Kâğıda yazdır");
+  yer.append(h("div", { class: "dn-ust" }, h("div", {}, geri, " ", h("b", {}, r.ad)), h("div", { style: "display:flex;gap:10px;align-items:center" }, h("span", { class: "not" }, "Kalan süre"), sure, pdfD, bitir)), nav, kutu, durum);
+  tik(); ciz();
+}
+async function dnSonuc(yer, r, geri) {
+  const duzey = r.duzey, n = r.sorular.length, cv = (r.cevaplar || "").padEnd(n, "-"); let C = {};
+  try { C = await q(sb.rpc("deneme_cozumlerim", { p_id: r.id })) || {}; } catch (e) {}
+  const lgs = duzey === "LGS";
+  yer.append(h("div", { class: "baslik-satir" }, h("div", {}, h("h3", { style: "margin:0" }, r.ad), h("p", { class: "not", style: "margin:2px 0 0" }, `${tarihUzun(String(r.basladi).slice(0, 10))} · ${n} soru · ${r.sure_dk} dk`)), geri));
+  yer.append(h("section", { class: "kart" }, h("div", { class: "dn-ozet" }, h("div", {}, h("b", {}, String(r.dogru)), "doğru"), h("div", {}, h("b", {}, String(r.yanlis)), "yanlış"), h("div", {}, h("b", {}, String(r.bos)), "boş"),
+    lgs ? h("div", {}, h("b", {}, dnNet(r.net)), "net") : h("div", {}, h("b", {}, `%${Math.round(100 * r.dogru / n)}`), "başarı")),
+    lgs ? h("p", { class: "not", style: "margin:8px 0 0" }, "Net: 3 yanlış 1 doğruyu götürür.") : null,
+    h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" },
+      h("button", { class: "btn", type: "button", on: { click: () => dnPdf(duzey, { ad: r.ad, sorular: r.sorular, sure: r.sure_dk }, { optik: true, cozum: false }) } }, "📄 Soru kitapçığı (PDF)"),
+      h("button", { class: "btn", type: "button", on: { click: () => dnCozumKagidi(duzey, r, C) } }, "📄 Çözüm kâğıdı (PDF)"))));
+  const ts = r.tema_sonuc || {}, tk = h("section", { class: "kart" }, h("h3", {}, "Tema tema başarı"));
+  Object.entries(ts).sort((a, b) => +a[0] - +b[0]).forEach(([no, v]) => { const top = v.d + v.y + v.b; tk.append(h("div", { class: "dn-tema" }, h("span", {}, h("b", {}, dnTemaAd(duzey, no)), h("small", { class: "not" }, ` · ${v.d} doğru, ${v.y} yanlış, ${v.b} boş`)), h("b", {}, `%${top ? Math.round(100 * v.d / top) : 0}`))); });
+  yer.append(tk);
+  const sk = h("section", { class: "kart" }, h("h3", {}, "Soru soru çözüm"));
+  r.sorular.forEach((id, k) => { const S = (DN.soru[duzey] || {})[id], c = C[id] || {}, ben = cv[k] === "-" ? null : cv[k]; if (!S) return;
+    const d = h("details", { class: "dn-kart dn-m", style: "margin-bottom:8px" }, h("summary", {}, h("b", {}, `${k + 1}. soru`), ` · ${ben ? (ben === c.cevap ? "✔ doğru" : `✘ senin cevabın ${ben}`) : "boş"} · doğru cevap ${c.cevap || "?"}`));
+    d.append(dnHtml("div", S.metin)); if (S.sekil_svg) d.append(h("img", { class: "dn-sk", src: dnSekilAdres(S.sekil_svg), alt: "Soru şekli", style: S.sekil_en ? `width:${Math.min(S.sekil_en, 520)}px` : null }));
+    d.append(dnHtml("div", S.kok, "dn-kok")); const sk2 = h("div", { class: "dn-sik" });
+    DN_HARF.slice(0, dnSik(duzey)).forEach(x => { const b = h("button", { type: "button", tabindex: "-1", class: x === c.cevap ? "dogru" : x === ben ? "yanlis" : "" }, h("b", {}, x)); const m = h("span"); m.innerHTML = dnMetin((S.siklar || {})[x]); b.append(m); sk2.append(b); });
+    d.append(sk2); if ((c.cozum || []).length) { const z = h("div", { class: "dn-coz" }, h("b", {}, "Çözüm")); c.cozum.forEach(p => z.append(dnHtml("p", p))); d.append(z); }
+    sk.append(d); });
+  yer.append(sk);
+}
+// ---- PDF: soru kitapçığı (öğrenci: son sayfa optik form; öğretmen: isteğe bağlı çözümler) ----
+const DN_PDF_CSS = `@page{size:A4;margin:12mm 12mm 14mm}@page optik{margin:0}*{box-sizing:border-box}body{margin:0;background:#e8e8e8;font:10.5pt/1.45 "Nunito Sans","Segoe UI",Arial,sans-serif;color:#111}
+.dn-a4{background:#fff;width:210mm;margin:0 auto;padding:12mm}.dn-bas{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1f3a6e;padding-bottom:2mm;margin-bottom:3mm}.dn-bas h1{font-size:15pt;margin:0}.dn-bas small{color:#555}
+.dn-kim{display:grid;grid-template-columns:2fr 1fr 1fr;gap:6mm;font-size:9.5pt;color:#444;margin-bottom:4mm}.dn-kim span{border-bottom:1px solid #999;padding-bottom:1mm}
+.dn-sut{column-count:2;column-gap:8mm;column-rule:1px solid #ccc}.dn-q{break-inside:avoid;page-break-inside:avoid;margin:0 0 6mm;display:flex;gap:2mm}.dn-q>b{flex:none;width:6mm}.dn-q>div{flex:1;min-width:0}
+.dn-q img{display:block;max-width:100%;height:auto;margin:2mm auto}.dn-q .k{font-weight:700;margin-top:1.5mm}.dn-q ol{list-style:none;padding:0;margin:1.5mm 0 0}.dn-q li{margin:.8mm 0}.dn-q li b{display:inline-block;width:6mm}.dn-q li.d{font-weight:800;color:#1d6b3f}.dn-q li.d b{color:#1d6b3f}.dn-q li.d::after{content:" ✔"}
+.dn-cz{font-size:9.5pt;border-left:2px solid #2e8b57;padding-left:2mm;margin-top:1.5mm;color:#234}.dn-cz p{margin:.6mm 0}.dn-ak{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5mm 4mm;margin-top:3mm}.dn-ak div{border-bottom:1px solid #ddd}
+.op-p{position:relative;width:210mm;height:297mm;overflow:hidden;background:#fff;margin:0 auto;page:optik;break-before:page}
+${DN_CSS}
+.yazdir{position:fixed;right:14px;bottom:14px;padding:10px 16px;border:0;border-radius:8px;background:#0b5c63;color:#fff;font:700 13px sans-serif;cursor:pointer}
+@media print{body{background:#fff}.dn-a4{width:auto;margin:0;padding:0}.yazdir{display:none}.op-p{margin:0}}`;
+function dnSoruHtml(S, no, SC, c) {
+  return `<div class="dn-q"><b>${no}.</b><div>${dnMetin(S.metin)}${S.sekil_svg ? `<img src="${dnSekilAdres(S.sekil_svg)}" alt="" style="width:${Math.min(88, (S.sekil_en || 400) / 400 * 80)}mm">` : ""}
+    <div class="k">${dnMetin(S.kok)}</div>${S.kok_sonrasi ? `<div>${dnMetin(S.kok_sonrasi)}</div>` : ""}
+    <ol>${SC.map(x => `<li${c && c.cevap === x ? ' class="d"' : ""}><b>${x})</b> ${dnMetin((S.siklar || {})[x])}</li>`).join("")}</ol>
+    ${c && (c.cozum || []).length ? `<div class="dn-cz"><b>Çözüm</b>${c.cozum.map(p => `<p>${dnMetin(p)}</p>`).join("")}</div>` : ""}</div></div>`;
+}
+async function dnPdf(duzey, D, o) {
+  const B = optikBaski(`${D.ad} · PDF`); await katexYukle();
+  try { await dnYukle(duzey); const SC = DN_HARF.slice(0, dnSik(duzey)), ogr = ROL === "ogr";
+    let C = {}; if (o.cozum && !ogr) C = await q(sb.rpc("deneme_ogretmen_cevap", { p_idler: D.sorular })) || {};
+    const S = D.sorular.map(id => (DN.soru[duzey] || {})[id]).filter(Boolean), ad = ogr && BEN ? (BEN.ad || BEN.takma_ad || "") : "";
+    let govde = `<div class="dn-a4"><div class="dn-bas"><div><small>KEŞFET VE ÇÖZ · ${kac(dnDuzeyAd(duzey))} · MATEMATİK</small><h1>${kac(D.ad)}</h1></div><small>${S.length} soru${D.sure ? ` · ${D.sure} dakika` : ""}</small></div>
+      <div class="dn-kim"><span>Ad soyad: ${kac(ad)}</span><span>Sınıf:</span><span>Okul no:</span></div>
+      <div class="dn-sut">${S.map((x, k) => dnSoruHtml(x, k + 1, SC, o.cozum ? C[x.id] : null)).join("")}</div>
+      ${o.cozum ? `<h3>Cevap anahtarı</h3><div class="dn-ak">${S.map((x, k) => `<div>${k + 1}. <b>${(C[x.id] || {}).cevap || "?"}</b></div>`).join("")}</div>` : ""}</div>`;
+    if (o.optik && ogr) { try { await qrYukle(); } catch (e) {}
+      govde += `<style>${OPT_CSS_IC}</style><div class="op-p">${optikFormHtml({ id: "DN-" + (D.id || "deneme"), baslik: D.ad, n: S.length, SC })}</div>`; }
+    B.goster(optikDoc(`${D.ad}`, DN_PDF_CSS, `<link rel="stylesheet" href="${katexCssAdres()}">${govde}`)); }
+  catch (e) { B.hata("PDF hazırlanamadı: " + hataMetni(e)); }
+}
+async function dnCozumKagidi(duzey, r, C) {
+  const B = optikBaski(`${r.ad} · çözüm kâğıdı`); await katexYukle();
+  try { const SC = DN_HARF.slice(0, dnSik(duzey)), cv = (r.cevaplar || "").padEnd(r.sorular.length, "-");
+    const govde = `<div class="dn-a4"><div class="dn-bas"><div><small>KEŞFET VE ÇÖZ · ÇÖZÜM KÂĞIDI</small><h1>${kac(r.ad)}</h1></div><small>${r.dogru} doğru · ${r.yanlis} yanlış · ${r.bos} boş${r.duzey === "LGS" ? ` · ${dnNet(r.net)} net` : ""}</small></div>
+      <div class="dn-sut">${r.sorular.map((id, k) => { const S = (DN.soru[duzey] || {})[id]; if (!S) return ""; const c = C[id] || {}, ben = cv[k] === "-" ? "boş" : cv[k];
+        return dnSoruHtml(S, k + 1, SC, c).replace('<div class="k">', `<div class="not" style="font-size:9pt;color:#555">Senin cevabın: <b>${ben}</b> · Doğru cevap: <b>${c.cevap || "?"}</b></div><div class="k">`); }).join("")}</div></div>`;
+    B.goster(optikDoc(`${r.ad} · çözüm`, DN_PDF_CSS, `<link rel="stylesheet" href="${katexCssAdres()}">${govde}`)); }
+  catch (e) { B.hata("Çözüm kâğıdı hazırlanamadı: " + hataMetni(e)); }
+}
+// ---- Sunum (yalnız öğretmen): her soru için slaytlar: soru → şıklar → (seçildiyse) çözüm ----
+// pptxgenjs (lib/pptxgen.bundle.js, MIT) animasyon desteklemediği için "tık" ardışık slaytlarla yapılır.
+// Formüller düzenlenebilir metindir: kök, üs, kesir Unicode/üst simge ile yazılır.
+let PPTX_HAZIR = null;
+function pptxYukle() { if (window.PptxGenJS) return Promise.resolve(); if (!PPTX_HAZIR) PPTX_HAZIR = new Promise((ok, red) => { const s = document.createElement("script"); s.src = `lib/pptxgen.bundle.js?v=${SURUM}`; s.onload = () => window.PptxGenJS ? ok() : red(new Error("Sunum kitaplığı yüklenemedi.")); s.onerror = () => { PPTX_HAZIR = null; red(new Error("Sunum kitaplığı yüklenemedi.")); }; document.head.append(s); }); return PPTX_HAZIR; }
+function texDuz(t) {   // LaTeX → [{text, sup, sub}]
+  const R = [], it = (s, o) => { if (s) R.push(Object.assign({ text: s }, o || {})); };
+  const grup = (s, i) => { if (s[i] !== "{") { const m = s.slice(i).match(/^\\[a-zA-Z]+|^./); return [m ? m[0] : "", i + (m ? m[0].length : 1)]; } let d = 0, j = i; for (; j < s.length; j++) { if (s[j] === "{") d++; else if (s[j] === "}" && --d === 0) break; } return [s.slice(i + 1, j), j + 1]; };
+  const SEM = { "\\cdot": "·", "\\times": "×", "\\div": ":", "\\le": "≤", "\\leq": "≤", "\\ge": "≥", "\\geq": "≥", "\\neq": "≠", "\\ne": "≠", "\\pi": "π", "\\circ": "°", "\\degree": "°", "\\pm": "±", "\\infty": "∞", "\\approx": "≈", "\\angle": "∠", "\\triangle": "△", "\\perp": "⊥", "\\parallel": "∥", "\\alpha": "α", "\\beta": "β", "\\cup": "∪", "\\cap": "∩", "\\in": "∈", "\\{": "{", "\\}": "}", "\\%": "%", "\\,": " ", "\\;": " ", "\\ ": " ", "\\quad": "  ", "\\left": "", "\\right": "", "\\big": "", "\\Big": "", "\\displaystyle": "" };
+  const duz = s => { const r = []; const tmp = texDuz(s); tmp.forEach(x => r.push(x.text)); return r.join(""); };
+  let i = 0, s = String(t);
+  while (i < s.length) { const ch = s[i];
+    if (ch === "\\") { const m = s.slice(i).match(/^\\([a-zA-Z]+|.)/), cmd = "\\" + m[1]; i += m[0].length;
+      if (cmd === "\\frac" || cmd === "\\dfrac" || cmd === "\\tfrac") { let a, b; [a, i] = grup(s, i); [b, i] = grup(s, i); const pa = /[+\-−·×\s]/.test(duz(a)) ? `(${duz(a)})` : duz(a), pb = /[+\-−·×\s]/.test(duz(b)) ? `(${duz(b)})` : duz(b); it(`${pa}/${pb}`); }
+      else if (cmd === "\\sqrt") { let k = ""; if (s[i] === "[") { const j = s.indexOf("]", i); k = s.slice(i + 1, j); i = j + 1; } let a; [a, i] = grup(s, i); const d = duz(a); it(({ "3": "∛", "4": "∜" })[k] || "√"); it(d.length > 1 && /[+\-−·×/\s]/.test(d) ? `(${d})` : d); }
+      else if (cmd === "\\text" || cmd === "\\mathrm" || cmd === "\\textrm" || cmd === "\\mathbf" || cmd === "\\operatorname") { let a; [a, i] = grup(s, i); it(a); }
+      else if (cmd === "\\overline") { let a; [a, i] = grup(s, i); it(duz(a).split("").map(c => c + "\u0305").join("")); }
+      else if (cmd === "\\widehat" || cmd === "\\hat") { let a; [a, i] = grup(s, i); it(duz(a) + "\u0302"); }
+      else it(SEM[cmd] != null ? SEM[cmd] : cmd.slice(1)); }
+    else if (ch === "^" || ch === "_") { let a; [a, i] = grup(s, i + 1); const d = a === "\\circ" ? "°" : duz(a); if (d === "°") it("°"); else it(d, ch === "^" ? { sup: true } : { sub: true }); }
+    else if (ch === "{" || ch === "}") i++;
+    else if (ch === "-") { it("−"); i++; }
+    else { it(ch); i++; } }
+  return R;
+}
+function dnRuns(s, o) {   // metin → pptxgenjs metin parçaları
+  const R = []; String(s == null ? "" : s).split(/(\$[^$]+\$)/g).forEach(p => {
+    if (/^\$[^$]+\$$/.test(p)) texDuz(p.slice(1, -1)).forEach(x => R.push({ text: x.text, options: Object.assign({}, o, x.sup ? { superscript: true } : {}, x.sub ? { subscript: true } : {}) }));
+    else p.split(/(__[^_]+?__)/g).forEach(q_ => { if (!q_) return; const u = /^__.+__$/.test(q_); R.push({ text: u ? q_.slice(2, -2) : q_, options: Object.assign({}, o, u ? { underline: { style: "sng" } } : {}) }); }); });
+  return R.length ? R : [{ text: "", options: o }];
+}
+function svgPng(svg, en) { return new Promise(ok => { const im = new Image(); im.onload = () => { try { const w = (en || im.naturalWidth || 400) * 2, hh = Math.round(w * (im.naturalHeight || 1) / (im.naturalWidth || 1)), c = document.createElement("canvas"); c.width = w; c.height = hh; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, hh); g.drawImage(im, 0, 0, w, hh); ok({ data: c.toDataURL("image/png"), w, h: hh }); } catch (e) { ok(null); } }; im.onerror = () => ok(null); im.src = dnSekilAdres(svg); }); }
+async function dnSunum(duzey, D, cozum) {
+  if (!(ROL === "ogt" || ROL === "yon")) throw new Error("Sunum yalnız öğretmen hesabıyla hazırlanır.");
+  await Promise.all([pptxYukle(), dnYukle(duzey)]);
+  let C = {}; if (cozum) C = await q(sb.rpc("deneme_ogretmen_cevap", { p_idler: D.sorular })) || {};
+  const P = new window.PptxGenJS(); P.layout = "LAYOUT_WIDE"; P.title = D.ad; P.company = "Keşfet ve Çöz";
+  const RENK = "1F3A6E", YAZI = "Segoe UI", SC = DN_HARF.slice(0, dnSik(duzey)), W = 13.333;
+  const kapak = P.addSlide(); kapak.background = { color: "F6F5F1" };
+  kapak.addText(D.ad, { x: 0.8, y: 2.4, w: W - 1.6, h: 1.2, fontFace: YAZI, fontSize: 40, bold: true, color: RENK });
+  kapak.addText(`${dnDuzeyAd(duzey)} · ${D.sorular.length} soru${D.sure ? ` · ${D.sure} dakika` : ""}`, { x: 0.8, y: 3.6, w: W - 1.6, h: 0.6, fontFace: YAZI, fontSize: 20, color: "555555" });
+  for (let k = 0; k < D.sorular.length; k++) { const S = (DN.soru[duzey] || {})[D.sorular[k]]; if (!S) continue;
+    const res = S.sekil_svg ? await svgPng(S.sekil_svg, S.sekil_en) : null, c = C[S.id] || null;
+    const adimlar = [0, 1].concat(c ? [2] : []);
+    for (const a of adimlar) { const sl = P.addSlide(); sl.background = { color: "FFFFFF" };
+      sl.addText(`${k + 1}. Soru`, { x: 0.5, y: 0.25, w: 4, h: 0.5, fontFace: YAZI, fontSize: 18, bold: true, color: RENK });
+      sl.addShape(P.ShapeType.line, { x: 0.5, y: 0.78, w: W - 1, h: 0, line: { color: RENK, width: 1.5 } });
+      const solW = res ? 7.2 : W - 1;
+      sl.addText([...dnRuns(S.metin, { fontFace: YAZI, fontSize: 18, color: "111111", breakLine: false }), { text: "\n", options: { breakLine: true } }, ...dnRuns(S.kok, { fontFace: YAZI, fontSize: 18, bold: true, color: "111111" })],
+        { x: 0.5, y: 0.95, w: solW, h: a ? 2.6 : 5.8, valign: "top", fit: "shrink", paraSpaceAfter: 6 });
+      if (res) { const mw = W - solW - 1.1, mh = a ? 2.8 : 5.6, r_ = Math.min(mw / res.w, mh / res.h); sl.addImage({ data: res.data, x: solW + 0.8 + (mw - res.w * r_) / 2, y: 1.0, w: res.w * r_, h: res.h * r_ }); }
+      if (a >= 1) SC.forEach((x, j) => { const dogru = a === 2 && c && c.cevap === x, yy = 3.75 + Math.floor(j / 2) * 0.75, xx = 0.5 + (j % 2) * 6.2;
+        sl.addShape(P.ShapeType.roundRect, { x: xx, y: yy, w: 5.9, h: 0.62, rectRadius: 0.08, fill: { color: dogru ? "E3F4EA" : "F3F5FA" }, line: { color: dogru ? "2E8B57" : "C9D1E0", width: dogru ? 2.5 : 1 } });
+        sl.addText([{ text: `${x})  `, options: { bold: true, color: dogru ? "2E8B57" : RENK } }, ...dnRuns((S.siklar || {})[x], { color: "111111" })], { x: xx + 0.15, y: yy, w: 5.6, h: 0.62, fontFace: YAZI, fontSize: 18, valign: "middle", fit: "shrink" }); });
+      if (a === 2 && c) { const R = []; (c.cozum || []).forEach((p, j) => { R.push(...dnRuns(p, { fontFace: YAZI, fontSize: 15, color: "1D3B2A" })); if (j < c.cozum.length - 1) R.push({ text: "\n", options: { breakLine: true } }); });
+        sl.addShape(P.ShapeType.rect, { x: 0.5, y: 5.35, w: W - 1, h: 1.9, fill: { color: "F4FAF6" }, line: { color: "2E8B57", width: 1 } });
+        sl.addText([{ text: "Çözüm  ", options: { bold: true, color: "2E8B57", fontSize: 15, fontFace: YAZI } }, ...R], { x: 0.65, y: 5.4, w: W - 1.3, h: 1.8, valign: "top", fit: "shrink" }); }
+      if (!c && a === 1) { /* çözümsüz sunumda cevap hiçbir yerde yazmaz */ } } }
+  await P.writeFile({ fileName: `${turkceSade(D.ad)}${cozum ? "_Cozumlu" : ""}.pptx` });
+}
+// ---- yükleyici: Matematik\<Düzey>\Deneme\ (Yönetici › Ayarlar › Matematik klasörünü seç ve yükle) ----
+// deneme.json, sorular.json, sekil\*.svg ve cevaplar.json veritabanına yazılır (deneme_yukle, yalnız yönetici). "Hazır Denemeler" yüklenmez.
+async function denemeKlasorYukle(F, yaz) {
+  const G = new Map();   // düzey klasörü → { duzey, ayar, sorular: Map(klasör → json), cevap: [], sekil: Map(ad → File) }
+  for (const f of F) { const y = (f.webkitRelativePath || f.name).replace(/\\/g, "/"), m = y.match(/^(.*?)([^/]+)\/Deneme\/(.+)$/); if (!m || /(^|\/)Hazır Denemeler\//i.test(m[3])) continue;
+    const anah = m[1] + m[2]; if (!G.has(anah)) G.set(anah, { klasor: m[2], ayar: null, sorular: [], cevaplar: [], sekil: new Map() }); const g = G.get(anah), r = m[3];
+    if (/^deneme\.json$/i.test(r)) g.ayar = f; else if (/^[^/]+\/sorular\.json$/i.test(r)) g.sorular.push(f); else if (/^[^/]+\/cevaplar\.json$/i.test(r)) g.cevaplar.push(f); else if (/^[^/]+\/sekil\/[^/]+\.svg$/i.test(r)) g.sekil.set(r.split("/").pop(), f); }
+  const sonuc = [];
+  for (const g of G.values()) { if (!g.ayar) continue;
+    const ayar = JSON.parse(await g.ayar.text()), duzey = dnDuzeyNormal(ayar.duzey || g.klasor); if (!duzey) continue; yaz && yaz(`${dnDuzeyAd(duzey)} denemeleri okunuyor…`);
+    const S = [], Cv = [];
+    for (const f of g.sorular) { const j = JSON.parse(await f.text()); for (const x of j.sorular || []) { const o = Object.assign({}, x, { tema_no: j.tema_no }); if (x.sekil && g.sekil.has(x.sekil)) o.sekil_svg = await g.sekil.get(x.sekil).text(); S.push(o); } }
+    for (const f of g.cevaplar) { const j = JSON.parse(await f.text()); (j.cevaplar || []).forEach(c => Cv.push({ id: c.id, cevap: c.cevap, cozum: c.cozum || [], celdirici_notlari: c.celdirici_notlari || null })); }
+    const r = await q(sb.rpc("deneme_yukle", { p_duzey: duzey, p_ayar: ayar, p_sorular: S, p_cevaplar: Cv })); DN.ayar[duzey] = null;
+    sonuc.push(`${dnDuzeyAd(duzey)}: ${r.soru} soru, ${r.cevap} cevap`); }
+  return sonuc;
+}
+OGRS.deneme = ic => dnSayfa(ic); OGTS.deneme = ic => dnSayfa(ic);
+// </deneme>
+
 OGRS.yazilihaz = ic => yaziliHazirlaSayfa(ic);
 
 // ---------- başlat ----------
