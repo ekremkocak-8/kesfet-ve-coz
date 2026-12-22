@@ -1032,7 +1032,10 @@ body.etk-tam{overflow:hidden}
 /* ====== Aşama 1 · konu yolu ====== */
 .yol-adim{background:var(--yuzey);border-radius:20px;box-shadow:var(--golge);padding:18px;gap:4px !important}
 .yol-grup{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin:12px 0 2px;background:none !important;padding:0}
-.yol-grup.tur-anlatim{color:#2f5fb3}.yol-grup.tur-video{color:#0b5c63}.yol-grup.tur-etkinlik{color:#7a5208}.yol-grup.tur-kesfetme{color:#1f6f46}.yol-grup.tur-test{color:#a32a64}.yol-grup.tur-taktik{color:#4b3a9c}
+.yol-grup.tur-anlatim{color:#2f5fb3}.yol-grup.tur-video{color:#0b5c63}.yol-grup.tur-etkinlik{color:#7a5208}.yol-grup.tur-kesfetme{color:#1f6f46}.yol-grup.tur-test{color:#a32a64}
+.yg-kaynak{display:grid;gap:4px;margin:2px 4px 8px}.yg-kaynak .cub,.yol-cozum .cub{height:6px;border-radius:99px;background:#e3e8e5;overflow:hidden}.yg-kaynak .cub i,.yol-cozum .cub i{display:block;height:100%;background:var(--ana,#2f6f5e);border-radius:99px}
+.yol-cozum{margin-top:16px;padding:14px;border-radius:14px;border:1.5px dashed var(--cizgi,#cfd6de);background:var(--zemin2,#f4f6f5);display:grid;gap:10px}.yol-cozum.acik{border-style:solid;border-color:var(--ana,#2f6f5e);background:color-mix(in srgb,var(--ana,#2f6f5e) 8%,#fff)}
+.yol-cozum .yc-ust{display:flex;gap:10px;align-items:flex-start}.yol-cozum .yc-ikon{font-size:22px;line-height:1}.yol-cozum small{display:block;margin-top:2px}.yol-cozum .cub{height:6px}.yol-grup.tur-taktik{color:#4b3a9c}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .yol-grup{color:var(--soluk) !important}}
 :root[data-theme="dark"] .yol-grup{color:var(--soluk) !important}
 .yol-satir{display:flex;align-items:center;gap:6px;border-radius:12px}.yol-satir.su{background:var(--ana2,var(--lacivert2))}
@@ -4366,8 +4369,11 @@ function konuYoluSayfa(ic) {
   const A4 = ogrTestler(f).filter(t => !(MRD && (t.tip === "SB" || (t.tip === "B" && t.no > 1)))).map(t => { const tid = `${f.kod}-${t.tip}${t.no}`, s = S[tid], tas = taslak(tid), d = s ? "bitti" : tas && tas.some(Boolean) ? "yarim" : "yok"; say(d, t.sorular.length * 1.5);
     const DL = denemeler(oid, tid), son = DL[DL.length - 1];
     return adim({ ad: tad(t), alt: s ? `${son.dogru} D · ${son.yanlis} Y · ${son.bos} B${DL.length > 1 ? ` · ${DL.length} deneme` : ""}` : `${t.sorular.length} soru`, durum: d, sonuc: s ? son.yuzde : null, egilim: egilim(DL), kilit: !s && !krediAcik("test", tid) ? krediFiyat("test") : 0, kilitAd: "kredi", odev: ODEV.some(o => o.test_id === tid), eylem: () => optikAc(tid) }); });
-  if (f.cozum || f.sbcozum) A4.push(adim({ ad: "Çözüm sayfaları", alt: "Testlerden sonra · konu anlatımıyla birlikte açılır", durum: "yok", kilit: !krediAcik("konu", f.kod) ? krediFiyat("konu") : 0, kilitAd: "kredi", eylem: () => cozumSayfaAc(f) }));
-  if (A4.length) gruplar.push(["test", `${gruplar.length + 1} · Testler ve çözümler`, A4]);
+  // 22.12.2026: testler kaynağına göre ayrı gruplarda (Fasikül, Bağlam, Soru bankası, Ek); çözüm sayfaları en sonda ayrı kart
+  const A4T = ogrTestler(f).filter(t => !(MRD && (t.tip === "SB" || (t.tip === "B" && t.no > 1))));
+  const KAYNAK = [["F", "test", "Fasikül testleri", "Konu fasikülündeki testler"], ["B", "test-b", "Bağlam soruları", "Günlük hayat bağlamlı, LGS tarzı uzun sorular"], ["SB", "test-sb", "Soru bankası testleri", "Konunun soru bankasındaki testler"], ["E", "test-e", "Ek soru setleri", "Öğretmenin eklediği sorular"]];
+  KAYNAK.forEach(([tip, cls, ad, acik_]) => { const L = A4.filter((x, j) => (A4T[j].tip === tip) || (tip === "E" && !["F", "B", "SB"].includes(A4T[j].tip))); if (L.length) { L.kaynak = acik_; gruplar.push([cls, `${gruplar.length + 1} · ${ad}`, L]); } });
+  const testBitti = A4.filter(x => x.durum === "bitti").length, cozumVar = !!(f.cozum || f.sbcozum);
   const tidOf = t => `${f.kod}-${t.tip}${t.no}`;
   if (MR.length) gruplar.push(["merdiven", `${gruplar.length + 1} · Soru bankası · İlk Adım → Standart`, MR.map(m => { say(m.durum, 18); const ht = tidOf(m.hedef);
     const sat = (ad, p) => `${ad} ${p == null ? "–" : "%" + p}`;
@@ -4380,7 +4386,8 @@ function konuYoluSayfa(ic) {
   // (anlatım, video, keşif ve pekiştirme, atölye) gösterir; "Testler" yalnız testleri ve çözüm
   // sayfalarını gösterir. Kip verilmezse eskisi gibi hepsi görünür.
   const kip = ops.kip === "test" ? "test" : "ogren";
-  gruplar = gruplar.filter(g => kip === "test" ? g[0] === "test" : g[0] !== "test");
+  const testMi = c => c === "test" || c.startsWith("test-");
+  gruplar = gruplar.filter(g => kip === "test" ? testMi(g[0]) : !testMi(g[0]));
   // 22.11.2026 Denetçi: testler ayrı sayfaya alınınca numara boşluğu kalıyordu (1, 2, 3, 5); süzmeden sonra yeniden numaralanır.
   gruplar.forEach((g, j) => { g[1] = g[1].replace(/^\d+ · /, `${j + 1} · `); });
   const tumu = gruplar.flatMap(g => g[2]), sira = tumu.find(x => x.durum !== "bitti");
@@ -4441,12 +4448,13 @@ function konuYoluSayfa(ic) {
   const acikA = `yol_grup_${oid}_${f.kod}`, acikD = depo.al(acikA, null) || {};
   gruplar.forEach(([cls, ad, L]) => {
     const SAY = { anlatim: [L.length, L.filter(x => x.durum === "bitti").length, "anlatım"], video: [L.length, L.filter(x => x.durum === "bitti").length, "video"], etkinlik: [etkN, etkB, "etkinlik"], kesfetme: [L.length, L.filter(x => x.durum === "bitti").length, "etkinlik"],
-      test: [L.length, L.filter(x => x.durum === "bitti").length, "adım"], merdiven: [L.length, L.filter(x => x.durum === "bitti").length, "konu"], taktik: [L.length, 0, "atölye"] };
-    const [n, b, birim] = SAY[cls] || [L.length, L.filter(x => x.durum === "bitti").length, "içerik"], icinde = L.includes(sira);
+      test: [L.length, L.filter(x => x.durum === "bitti").length, "test"], merdiven: [L.length, L.filter(x => x.durum === "bitti").length, "konu"], taktik: [L.length, 0, "atölye"] };
+    const [n, b, birim] = SAY[cls] || [L.length, L.filter(x => x.durum === "bitti").length, testMi(cls) ? "test" : "içerik"], icinde = L.includes(sira);
     let acik = cls in acikD ? acikD[cls] : (icinde || !sira);
     const govde = h("div", { class: "yol-govde", id: `yg-${cls}` });
-    const bas_ = h("button", { type: "button", class: "yol-grup tur-" + cls, "aria-expanded": String(acik), "aria-controls": `yg-${cls}` },
+    const bas_ = h("button", { type: "button", class: "yol-grup tur-" + (testMi(cls) ? "test" : cls), "aria-expanded": String(acik), "aria-controls": `yg-${cls}` },
       h("span", { class: "yg-ok", "aria-hidden": "true" }, "▸"), h("span", { class: "yg-ad" }, ad), h("span", { class: "yg-say sayi", title: `${n} ${birim}, ${b} tamamlandı` }, b ? `${b}/${n} ${birim}` : `${n} ${birim}`));
+    if (L.kaynak) govde.append(h("div", { class: "yg-kaynak" }, h("small", { class: "not" }, L.kaynak), h("div", { class: "cub", role: "progressbar", "aria-valuenow": String(Math.round(100 * b / Math.max(1, n))), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": `${ad}: ${b}/${n}` }, h("i", { style: `width:${Math.round(100 * b / Math.max(1, n))}%` }))));
     const uygula = () => { bas_.setAttribute("aria-expanded", String(acik)); govde.hidden = !acik; };
     bas_.onclick = () => { acik = !acik; acikD[cls] = acik; depo.yaz(acikA, acikD); uygula(); };
     sag.append(bas_, govde);
@@ -4458,6 +4466,13 @@ function konuYoluSayfa(ic) {
       govde.append(h("div", { class: "yol-satir" + (x === sira ? " su" : ""), "data-vids": x.vids || null }, h("button", { type: "button", class: "yol-ana", "aria-current": x === sira ? "step" : null, on: { click: x.eylem } }, dr,
         h("span", { class: "yol-ad" }, h("b", {}, x.ad), h("small", {}, x.alt)), x.odev ? h("span", { class: "etiket e-mavi" }, "ödev") : null, x.egilim || null, sagY), x.ek || null)); });
     uygula(); });
+  // çözüm sayfaları: test değil; bütün testler bitince en sonda açılır (22.12.2026)
+  if (kip === "test" && cozumVar && A4.length) { const hazir = testBitti >= A4.length, kil = !krediAcik("konu", f.kod) ? krediFiyat("konu") : 0;
+    sag.append(h("div", { class: "yol-cozum" + (hazir ? " acik" : "") },
+      h("div", { class: "yc-ust" }, h("span", { class: "yc-ikon", "aria-hidden": "true" }, hazir ? "📘" : "🔒"), h("div", {}, h("b", {}, "Çözüm sayfaları"),
+        h("small", { class: "not" }, hazir ? "Bütün testleri bitirdin. Yanlışlarını çözümlerle karşılaştır." : `Bütün testleri bitirince açılır · ${testBitti}/${A4.length} test bitti`))),
+      hazir ? h("button", { class: "btn ana", type: "button", on: { click: () => cozumSayfaAc(f) } }, kil ? `Çözümleri aç · ${kil} kredi` : "Çözümleri aç")
+        : h("div", { class: "cub", "aria-hidden": "true" }, h("i", { style: `width:${Math.round(100 * testBitti / A4.length)}%` })))); }
 }
 
 // ====== Aşama 2 · tekrar çözme, terim defteri, karne ve rapor paylaşımı (01.11.2026) ======
@@ -5340,6 +5355,7 @@ const KESFETME = {
   "7.2.3": [["takvim-hilesi-nasil-calisiyor", "Takvim hilesi nasıl çalışıyor?"]],
   "7.2.4": [["firin-neden-durmadi", "Fırın neden durmadı?"]],
   "7.3.1": [["cininin-obur-yarisi", "Çininin öbür yarısı nasıl olmalı?"]],
+  "7.3.2": [["marangoz-tahtayi-nasil-boler", "Marangoz tahtayı nasıl ortadan böler?"]],
 };
 function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } if (f.etk && KESFETME[f.kod]) f.etk.kesfetme = KESFETME[f.kod].map(x => x[1]); }); }
 // eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
@@ -9957,6 +9973,8 @@ async function ogrGenel(ic) {
   g.append(h("div", { class: "gv-s4" }, gvKart("Çalışma yoğunluğu", "12 hafta", gvIsi(V), h("p", { class: "not", style: "margin:6px 0 0" }, "Koyu kutu: o gün çok soru çözdün."))));
   const A = V.ay, B = V.oay, satir = (ad, a, b, bir) => { const m = Math.max(a, b, 1); return h("div", { class: "gv-ay" }, h("span", {}, ad), h("span", { class: "gv-iki" }, h("span", { class: "gv-cub" }, h("i", { style: `width:${100 * a / m}%` })), h("span", { class: "gv-cub on" }, h("i", { style: `width:${100 * b / m}%` }))), h("em", { class: "sayi" }, `${a}${bir}`, h("small", {}, `önceki ${b}${bir}`))); };
   g.append(h("div", { class: "gv-s3" }, gvKart("Önceki aya göre", "", satir("Çözülen soru", A.soru, B.soru, ""), satir("Doğru oranı", gvOran(A), gvOran(B), "%"), satir("Çalışılan gün", A.gun, B.gun, ""), h("p", { class: "not", style: "margin:6px 0 0" }, "Üst çubuk bu ay, alt çubuk geçen ay."))));
+  // ---- denemeler (23.12.2026)
+  if (ROL === "ogr") g.append(dnGelisimKart());
   // ---- kişisel ödev
   const adaylar = (Z.length ? Z : K.slice().sort((a, b) => a.p - b.p)).slice(0, 6);
   const durumO = { sec: new Set(adaylar.slice(0, 2).map(x => x.f.kod)), per: depo.al("kodev_per", 6) === 8 ? 8 : 6, say: 2, zor: "A" };
@@ -11431,6 +11449,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 106, tarih: "2026-12-22", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.3.2 konusuna \"Marangoz tahtayı nasıl ortadan böler?\" keşfetme etkinliği eklendi. Öğrenci ölçmeden, yalnız pergel ve ölçüsüz cetvelle orta dikme ve açıortay inşa eder."] },
   { no: 105, tarih: "2026-12-22", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.3.1 konusuna \"Çininin öbür yarısı nasıl olmalı?\" keşfetme etkinliği eklendi. Öğrenci kırık bir çini panosunu onarırken noktaları ve çokgenleri simetri doğrusuna göre yansıtır, yansımanın kurallarını keşfeder."] },
   { no: 104, tarih: "2026-12-22", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.2.4 konusuna \"Fırın neden durmadı?\" keşfetme etkinliği eklendi. Öğrenci fırın programının akış şemasını çalıştırır, bitmeyen döngünün nedenini bulur, durma koşulunu düzeltir ve sözde kod yazar."] },
   { no: 103, tarih: "2026-12-21", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.2.3 konusuna \"Takvim hilesi nasıl çalışıyor?\" keşfetme etkinliği eklendi. Öğrenci takvimde ardışık günlerle varsayım kurar, birkaç örneğin ispat olmadığını görür ve genel gösterimle cebirsel ispat yapar."] },
@@ -13123,6 +13142,39 @@ async function dnHavuzKart(alan) {
       if (x.ogrendim) d.append(h("button", { class: "btn", type: "button", style: "margin-top:8px", on: { click: async () => { try { await q(sb.rpc("deneme_havuz_ogrendim", { p_soru: x.soru, p_deger: false })); x.ogrendim = false; ciz(); } catch (e) {} } } }, "Hatalarıma geri al"));
       liste.append(d); }); };
   arsiv.onchange = ciz; ciz(); alan.append(k);
+}
+// ---- Gelişimim › Özetim: deneme sonuçları (23.12.2026) ----
+function dnGelisimKart() {
+  const govde = h("div", {}, h("p", { class: "not", style: "margin:0" }, "Yükleniyor…")), kart = h("div", { class: "gv-s12" }, gvKart("Denemelerim", "son 8 deneme", govde));
+  (async () => { let L = [];
+    try { L = ((await q(sb.from("ogr_deneme").select("id,ad,duzey,sorular,basladi,bitti,dogru,yanlis,bos,net,tema_sonuc").not("bitti", "is", null).order("bitti", { ascending: false }).limit(8))) || []).reverse(); }
+    catch (e) { kart.remove(); return; }   // deneme bölümü kurulmadıysa kart görünmez
+    govde.innerHTML = "";
+    if (!L.length) { govde.append(h("p", { class: "not", style: "margin:0 0 8px" }, "Henüz bir deneme bitirmedin. Deneme çözdükçe netin, başarın ve tema tema durumun burada görünür."),
+      h("button", { class: "btn ana", type: "button", on: { click: () => { SAYFA = "deneme"; uygulama(); scrollTo(0, 0); } } }, "Deneme çöz →")); return; }
+    const lgs = L.some(r => r.duzey === "LGS"), yz = r => Math.round(100 * r.dogru / Math.max(1, r.sorular.length));
+    const ort = Math.round(L.reduce((a, r) => a + yz(r), 0) / L.length), son = L[L.length - 1], once = L.length > 1 ? L[L.length - 2] : null;
+    const tile = (e, s_, alt) => h("div", { class: "gv-tile" }, h("span", { class: "et" }, e), h("b", { class: "sayi" }, s_), alt);
+    govde.append(h("div", { class: "gv-tiles" },
+      tile("Son deneme", son.duzey === "LGS" ? `${dnNet(son.net)} net` : `%${yz(son)}`, once ? gvFark(son.duzey === "LGS" && once.duzey === "LGS" ? Math.round(+son.net) : yz(son), son.duzey === "LGS" && once.duzey === "LGS" ? Math.round(+once.net) : yz(once), son.duzey === "LGS" ? " net" : " puan") : h("span", { class: "gv-dl" }, "ilk denemen")),
+      tile("Ortalama başarı", `%${ort}`, h("span", { class: "gv-dl" }, `${L.length} denemede`)),
+      tile("Toplam soru", String(L.reduce((a, r) => a + r.sorular.length, 0)), h("span", { class: "gv-dl" }, `${L.reduce((a, r) => a + r.dogru, 0)} doğru`))));
+    // denemeden denemeye başarı (%) çubukları
+    const cb = h("div", { style: "display:flex;align-items:flex-end;gap:6px;height:110px;margin:14px 0 4px", role: "img", "aria-label": "Denemelere göre başarı yüzdesi" });
+    L.forEach(r => { const p_ = yz(r); cb.append(h("div", { style: "flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0", title: `${r.ad}: %${p_}${r.duzey === "LGS" ? ` · ${dnNet(r.net)} net` : ""}` },
+      h("small", { class: "sayi", style: "font-weight:700" }, r.duzey === "LGS" ? dnNet(r.net) : `%${p_}`), h("div", { style: `width:100%;max-width:42px;height:${Math.max(4, p_ * 0.8)}px;border-radius:6px 6px 2px 2px;background:var(--ana,#2f6f5e);opacity:${0.45 + 0.55 * (r === son)}` }))); });
+    govde.append(cb, h("p", { class: "not", style: "margin:0 0 10px" }, lgs ? "Çubuk üstünde LGS netin yazar (3 yanlış 1 doğruyu götürür)." : "Çubuk üstünde başarı yüzden yazar."));
+    // temalar: bütün denemelerde birlikte
+    const T = {}; L.forEach(r => Object.entries(r.tema_sonuc || {}).forEach(([no, v]) => { const k = `${r.duzey}|${no}`, a = T[k] = T[k] || { duzey: r.duzey, no, d: 0, n: 0 }; a.d += v.d; a.n += v.d + v.y + v.b; }));
+    await Promise.all([...new Set(L.map(r => r.duzey))].map(d => dnYukle(d).catch(() => null)));
+    const TL = Object.values(T).filter(a => a.n >= 2).map(a => Object.assign(a, { p: Math.round(100 * a.d / a.n) })).sort((a, b) => a.p - b.p);
+    if (TL.length) { const tk = h("div"); tk.append(h("div", { class: "gv-et" }, "Denemelerde en çok zorlandığın temalar"));
+      TL.slice(0, 4).forEach(a => tk.append(h("div", { class: "gv-sat" }, h("span", {}, dnTemaAd(a.duzey, a.no)), h("span", { class: "gv-cub" }, h("i", { style: `width:${a.p}%` })), h("em", { class: "sayi" }, `%${a.p}`))));
+      govde.append(tk); }
+    govde.append(h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" }, h("button", { class: "btn", type: "button", on: { click: () => { DN_SEC = son.id; SAYFA = "deneme"; uygulama(); scrollTo(0, 0); } } }, "Son denemenin sonucu"),
+      h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "deneme"; uygulama(); scrollTo(0, 0); } } }, "Yeni deneme →")));
+  })();
+  return kart;
 }
 // ---- PDF: soru kitapçığı (öğrenci: son sayfa optik form; öğretmen: isteğe bağlı çözümler) ----
 const DN_PDF_CSS = `@page{size:A4;margin:12mm 12mm 14mm}@page optik{margin:0}*{box-sizing:border-box}body{margin:0;background:#e8e8e8;font:10.5pt/1.45 "Nunito Sans","Segoe UI",Arial,sans-serif;color:#111}
