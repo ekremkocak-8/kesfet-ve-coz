@@ -5334,6 +5334,7 @@ const KESFETME = {
   "7.2.1": [["kolilerde-kac-kitap-var", "Kolilerde kaç kitap var?"]],
   "7.2.2": [["bir-paket-kac-kilogram", "Bir paket kaç kilogram?"], ["kac-tura-binebilirim", "Kaç tura binebilirim?"]],
   "7.2.3": [["takvim-hilesi-nasil-calisiyor", "Takvim hilesi nasıl çalışıyor?"]],
+  "7.2.4": [["firin-neden-durmadi", "Fırın neden durmadı?"]],
 };
 function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } if (f.etk && KESFETME[f.kod]) f.etk.kesfetme = KESFETME[f.kod].map(x => x[1]); }); }
 // eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
@@ -11425,6 +11426,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 104, tarih: "2026-12-22", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.2.4 konusuna \"Fırın neden durmadı?\" keşfetme etkinliği eklendi. Öğrenci fırın programının akış şemasını çalıştırır, bitmeyen döngünün nedenini bulur, durma koşulunu düzeltir ve sözde kod yazar."] },
   { no: 103, tarih: "2026-12-21", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.2.3 konusuna \"Takvim hilesi nasıl çalışıyor?\" keşfetme etkinliği eklendi. Öğrenci takvimde ardışık günlerle varsayım kurar, birkaç örneğin ispat olmadığını görür ve genel gösterimle cebirsel ispat yapar."] },
   { no: 102, tarih: "2026-12-21", baslik: "Yeni keşfetme etkinliği: eşitsizlik", maddeler: ["7.2.2 konusuna \"Kaç tura binebilirim?\" keşfetme etkinliği eklendi. Öğrenci lunapark kartındaki parayla tur sayılarını sınar, eşitsizlik kurar ve negatif sayıya bölünce eşitsizliğin yönünün değiştiğini keşfeder.", "Keşfetme etkinliklerinde yönerge kartı taşınca eski sorular kendiliğinden katlanıyor."] },
   { no: 101, tarih: "2026-12-21", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.2.2 konusuna \"Bir paket kaç kilogram?\" keşfetme etkinliği eklendi. Öğrenci iki kefeli teraziyi dengede tutarak eşitliğin korunumunu keşfeder ve denklem çözer."] },
@@ -12536,6 +12538,56 @@ function yzSoruSec(f, n, havuz, once) {   // havuz: seçilebilir soru numaralar�
   const A = havuz || (f.au || []).map(x => x[0]), tercih = yzKarisik(A.filter(x => !(once || []).includes(x))), geri = yzKarisik(A.filter(x => (once || []).includes(x)));
   return tercih.concat(geri).slice(0, n).sort((a, b) => a - b);
 }
+const YZ_SURE = 40;   // yazılı süresi sabit (Ekrem KOÇAK, 22.12.2026)
+let YZ_ONLINE = false;
+const yzKalanSn = y => y.basladi ? Math.round((new Date(y.basladi).getTime() + YZ_SURE * 60000 - Date.now()) / 1000) : YZ_SURE * 60;
+const yzOzPuan = y => Object.values(y.puanlar || {}).reduce((a, v) => a + (+v || 0), 0);
+function yzListe(y) { const L = []; (y.kapsam || []).forEach(k => (k.sorular || []).forEach(n => L.push({ kod: k.kod, no: n, puan: auPuan(k.kod, n), sira: L.length + 1 }))); yzPuanDagit(L); return L; }
+// online çözme: solda soru, sağda kareli çözüm alanı + kalem; süre sunucuda başlar; bitince çözümler ve öz değerlendirme
+async function yzOnline(yer, y, geri) {
+  dnStil(); const durum = h("p", { class: "not", role: "status" }); yer.append(h("p", { class: "not" }, "Sorular hazırlanıyor…"));
+  try { await yzHazirla(y, false); if (!y.bitti && !y.basladi) y.basladi = await q(sb.rpc("yazili_baslat", { p_id: y.id })); }
+  catch (e) { yer.innerHTML = ""; yer.append(h("div", { class: "kart uyari-kart" }, h("p", { style: "margin:0" }, /yazili_baslat/.test(String(e && e.message)) ? "Online yazılı henüz açılmadı (Supabase'te 289_yazili_online.sql çalıştırılmalı)." : hataMetni(e))), geri); return; }
+  yer.innerHTML = ""; const L = yzListe(y);
+  if (!y.bitti && yzKalanSn(y) <= 0) { try { y.bitti = await q(sb.rpc("yazili_bitir", { p_id: y.id })); } catch (e) {} OGRYAZILI = null; }
+  if (y.bitti) return yzOnlineSonuc(yer, y, L, geri);
+  let i = 0, bitti_ = false; const sure = h("span", { class: "dn-sure" }), nav = h("div", { class: "dn-nav", role: "navigation", "aria-label": "Sorular" }), kutu = h("div");
+  const bitir = async otomatik => { if (bitti_) return; bitti_ = true; clearInterval(say); durum.textContent = otomatik ? "Süre doldu, yazılı bitiyor…" : "Bitiriliyor…";
+    try { y.bitti = await q(sb.rpc("yazili_bitir", { p_id: y.id })); OGRYAZILI = null; yer.innerHTML = ""; yzOnlineSonuc(yer, y, L, geri); } catch (e) { bitti_ = false; durum.textContent = hataMetni(e); } };
+  const bitirD = h("button", { class: "btn ana", type: "button", on: { click: () => { $("#dlgIc").innerHTML = ""; $("#dlgIc").append(h("h3", {}, "Yazılıyı bitir"), h("p", {}, "Bitirince çözümler açılır ve kendi puanını verirsin."),
+    h("div", { class: "ok-alt" }, h("button", { class: "btn", type: "button", on: { click: () => $("#dlg").close() } }, "Vazgeç"), h("button", { class: "btn ana", type: "button", on: { click: () => { $("#dlg").close(); bitir(false); } } }, "Bitir")));
+    const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } } } }, "Bitir");
+  const ciz = () => { nav.innerHTML = ""; L.forEach((x, k) => nav.append(h("button", { type: "button", class: k === i ? "su" : "", on: { click: () => { i = k; ciz(); } } }, String(k + 1))));
+    const x = L[i], sol = h("div", {}, h("div", { class: "yz-sb", style: "display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px" }, h("span", {}, `${i + 1}. Soru`), h("span", {}, `(${x.puan} puan)`)),
+      h("img", { src: yzSrc(x), alt: `${i + 1}. soru`, style: "display:block;max-width:100%;height:auto" }));
+    kutu.innerHTML = ""; kutu.append(h("div", { class: "dn-kart dn-duzen", style: "--dn-sol:55%" }, sol, h("div", { class: "dn-sag" }, dnPad(`yz:${y.id}:${i}`))),
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px" }, h("button", { class: "btn", type: "button", disabled: i === 0 ? true : null, on: { click: () => { i--; ciz(); } } }, "← Önceki"),
+        h("button", { class: "btn", type: "button", disabled: i === L.length - 1 ? true : null, on: { click: () => { i++; ciz(); } } }, "Sonraki →"))); };
+  const tik = () => { const s_ = yzKalanSn(y); if (s_ <= 0) { sure.textContent = "00:00"; bitir(true); return; } sure.textContent = `${String(Math.floor(s_ / 60)).padStart(2, "0")}:${String(s_ % 60).padStart(2, "0")}`; sure.classList.toggle("az", s_ <= 300); };
+  const say = setInterval(() => { if (!document.body.contains(sure)) return clearInterval(say); tik(); }, 1000);
+  yer.append(h("div", { class: "dn-ust" }, h("div", {}, geri, " ", h("b", {}, y.ad)), h("div", { style: "display:flex;gap:10px;align-items:center" }, h("span", { class: "not" }, "Kalan süre"), sure, bitirD)), nav, kutu, durum);
+  tik(); ciz();
+}
+async function yzOnlineSonuc(yer, y, L, geri) {
+  let coz = {}; try { coz = (await yzHazirla(y, true)) || {}; } catch (e) {}
+  const P = Object.assign({}, y.puanlar || {}), top = h("b", { style: "font-size:28px" }), durum = h("span", { class: "not", role: "status" }); let zam = null;
+  const yaz = () => { top.textContent = `${Object.values(P).reduce((a, v) => a + (+v || 0), 0)} / 100`; };
+  const kaydet = () => { clearTimeout(zam); zam = setTimeout(async () => { try { await q(sb.rpc("yazili_puanla", { p_id: y.id, p_puanlar: P })); y.puanlar = Object.assign({}, P); OGRYAZILI = null; durum.textContent = "Kaydedildi."; } catch (e) { durum.textContent = hataMetni(e); } }, 600); };
+  yer.append(h("div", { class: "baslik-satir" }, h("div", {}, h("h3", { style: "margin:0" }, `${y.ad} · sonuç`), h("p", { class: "not", style: "margin:2px 0 0" }, `${L.length} soru · ${YZ_SURE} dk`)), geri),
+    h("section", { class: "kart" }, h("p", { style: "margin:0 0 4px" }, "Her soruda kendi çözümünü çözüm anahtarıyla karşılaştır ve puanını seç."), h("div", { style: "display:flex;gap:12px;align-items:center" }, h("span", {}, "Puanın:"), top, durum),
+      h("div", { class: "yz-dugmeler", style: "margin-top:8px" }, h("button", { class: "btn", type: "button", on: { click: () => yzYazdir(y, true) } }, "Soru + çözüm kağıdını yazdır"),
+        h("button", { class: "btn", type: "button", on: { click: async () => { try { await q(sb.rpc("yazili_sifirla", { p_id: y.id })); } catch (e) {} y.basladi = y.bitti = y.puanlar = null; OGRYAZILI = null; YZ_ONLINE = true; uygulama(); } } }, "↻ Yeniden çöz"))));
+  L.forEach((x, k) => { const key = `${x.kod}-${x.no}`, z = coz[key], f = AUK[x.kod];
+    const sec = h("div", { class: "dn-yol", role: "group", "aria-label": `${k + 1}. soru puanı` }), B = [];
+    const boya = () => B.forEach(([v, b]) => b.setAttribute("aria-pressed", String(P[key] === v)));
+    [[x.puan, `Tam (${x.puan})`], [Math.round(x.puan / 2), `Yarım (${Math.round(x.puan / 2)})`], [0, "Puan yok (0)"]].forEach(([v, a]) => { const b = h("button", { class: "btn", type: "button", on: { click: () => { P[key] = v; boya(); yaz(); kaydet(); } } }, a); B.push([v, b]); sec.append(b); });
+    boya();
+    const sol = h("div", {}, h("div", { style: "display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px" }, h("span", {}, `${k + 1}. Soru · ${x.kod} ${f ? f.ad : ""}`), h("span", {}, `(${x.puan} puan)`)),
+      h("img", { src: yzSrc(x), alt: "", style: "display:block;max-width:100%;height:auto" }),
+      z ? h("div", { class: "dn-coz" }, h("b", {}, "Cevap: "), h("span", { html: z.cevap || "—" }), h("div", { class: "cozum-metin", html: z.cozum || "" })) : h("p", { class: "not" }, "Bu sorunun çözümü bulunamadı."), sec);
+    yer.append(h("section", { class: "dn-kart dn-duzen", style: "--dn-sol:55%;margin-bottom:10px" }, sol, h("div", { class: "dn-sag" }, h("small", { class: "not" }, "Senin çözümün"), dnPad(`yz:${y.id}:${k}`)))); });
+  yaz();
+}
 const yzSoruSayisi = y => (y.kapsam || []).reduce((a, k) => a + (k.sorular || []).length, 0);
 const yzPuan = y => (y.kapsam || []).reduce((a, k) => a + (k.sorular || []).reduce((b, n) => b + auPuan(k.kod, n), 0), 0);
 const yzCss = `.yz-k{font:10pt/1.35 Arial,Helvetica,sans-serif;color:#000}.yz-ust{border:1.5px solid #000;padding:1.5mm 3mm;margin-bottom:2mm;height:33mm;box-sizing:border-box;overflow:hidden}.yz-ust h1{font-size:12pt;text-align:center;margin:0 0 1mm}
@@ -12676,7 +12728,7 @@ async function yaziliHazirlaSayfa(ic) {
   if (L.length) { const k = h("section", { class: "kart" }, h("h3", {}, "Yazılılarım"));
     L.slice().sort((a, b) => String(a.tarih || "9999").localeCompare(String(b.tarih || "9999"))).forEach(y => {
       const kalan = y.tarih ? sinavKalan(y.tarih) : null;
-      k.append(h("div", { class: "yz-sira" }, h("div", {}, h("b", {}, y.ad), h("small", { class: "not", style: "display:block" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş"}${kalan != null ? (kalan > 0 ? ` · ${kalan} gün kaldı` : kalan === 0 ? " · bugün" : " · geçti") : ""} · ${yzSoruSayisi(y)} soru · ${yzPuan(y)} puan`)),
+      k.append(h("div", { class: "yz-sira" }, h("div", {}, h("b", {}, y.ad), h("small", { class: "not", style: "display:block" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş"}${kalan != null ? (kalan > 0 ? ` · ${kalan} gün kaldı` : kalan === 0 ? " · bugün" : " · geçti") : ""} · ${yzSoruSayisi(y)} soru${y.bitti ? ` · online çözüldü${y.puanlar ? ` · ${yzOzPuan(y)}/100` : ""}` : y.basladi && yzKalanSn(y) > 0 ? " · online sürüyor" : ""} · 100 puan`)),
         h("button", { class: "btn", type: "button", on: { click: () => { YZ_SEC = y.id; YZ_COZ_GOSTER = false; uygulama(); } } }, "Aç"))); });
     yer.append(k); }
   // ---- yeni yazılı ----
@@ -12688,7 +12740,7 @@ async function yaziliHazirlaSayfa(ic) {
   const ozet = h("p", { class: "yz-ozet", role: "status" }), durum = h("p", { class: "not", role: "status" });
   const guncelle = () => { const n = Object.values(secim).reduce((a, s) => a + s.length, 0), p = Object.entries(secim).reduce((a, [kod, s]) => a + s.reduce((b, x) => b + auPuan(kod, x), 0), 0); ozet.textContent = n ? `Toplam ${n} soru · kâğıt 100 puan üzerinden hazırlanır` : "Henüz soru seçmedin."; };
   const kart = h("section", { class: "kart" }, h("h3", {}, "Yeni yazılı hazırla"),
-    h("div", { class: "yz-form" }, h("label", {}, "Yazılının adı", ad), h("label", {}, "Dönem", donem), h("label", {}, "Yazılı", no), h("label", {}, "Yazılı tarihi", tarih), h("label", {}, "Süre (dk)", sure)),
+    h("div", { class: "yz-form" }, h("label", {}, "Yazılının adı", ad), h("label", {}, "Dönem", donem), h("label", {}, "Yazılı", no), h("label", {}, "Yazılı tarihi", tarih), h("div", { class: "not", style: "align-self:end" }, "Süre: 40 dakika")),
     h("p", { class: "not", style: "margin:4px 0 10px" }, "Tarihi girersen yazılın ana sayfadaki takvimde de görünür."));
   if (!K.length) { kart.append(h("p", { class: "ekran-yok" }, "Bu sınıf düzeyi için henüz açık uçlu soru yok.")); yer.append(kart); return; }
   kart.append(h("div", { class: "yz-arac" }, h("b", {}, "Kazanım başına soru sayısı"),
@@ -12715,7 +12767,7 @@ async function yaziliHazirlaSayfa(ic) {
     const kapsam = Object.entries(secim).map(([kod, sorular]) => ({ kod, sorular })).filter(k => k.sorular.length);
     if (!kapsam.length) { durum.textContent = "En az bir kazanımdan soru seçmelisin."; return; }
     kaydet.disabled = true; durum.textContent = "Hazırlanıyor…";
-    try { const s = Math.max(10, Math.min(180, parseInt(sure.value, 10) || 40));
+    try { const s = YZ_SURE;   // yazılı süresi sabit 40 dk
       const r = await q(sb.from("ogr_yazili").insert({ ad: ad.value.trim() || `Matematik ${donem.value}. dönem ${no.value}. yazılı`, donem: +donem.value, yazili_no: +no.value, tarih: tarih.value || null, sure_dk: s, kapsam }).select().single());
       YZ_SEC = r.id; YZ_COZ_GOSTER = false; OGRYAZILI = null; uygulama(); }
     catch (e) { kaydet.disabled = false; durum.textContent = hataMetni(e); } };
@@ -12723,9 +12775,10 @@ async function yaziliHazirlaSayfa(ic) {
   yer.append(kart);
 }
 async function yzGoster(yer, y) {
-  const geri = h("button", { class: "btn", type: "button", on: { click: () => { YZ_SEC = null; uygulama(); } } }, "← Yazılılarım");
+  const geri = h("button", { class: "btn", type: "button", on: { click: () => { YZ_SEC = null; YZ_ONLINE = false; uygulama(); } } }, "← Yazılılarım");
+  if (YZ_ONLINE || (y.basladi && !y.bitti && yzKalanSn(y) > 0)) { YZ_ONLINE = true; return yzOnline(yer, y, geri); }
   const kal = y.tarih ? sinavKalan(y.tarih) : null;
-  yer.append(h("div", { class: "baslik-satir" }, h("div", {}, h("h3", { style: "margin:0" }, y.ad), h("p", { class: "not", style: "margin:2px 0 0" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş"}${kal != null && kal > 0 ? ` · ${kal} gün kaldı` : ""} · ${yzSoruSayisi(y)} soru · ${yzPuan(y)} puan · ${y.sure_dk} dk`)), geri));
+  yer.append(h("div", { class: "baslik-satir" }, h("div", {}, h("h3", { style: "margin:0" }, y.ad), h("p", { class: "not", style: "margin:2px 0 0" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş"}${kal != null && kal > 0 ? ` · ${kal} gün kaldı` : ""} · ${yzSoruSayisi(y)} soru · 100 puan · ${YZ_SURE} dk`)), geri));
   const durum = h("p", { class: "not", role: "status" }), onizle = h("section", { class: "kart yz-onizle" }), cozKutu = h("section", { class: "kart" });
   const yaz1 = h("button", { class: "btn ana", type: "button", on: { click: () => yzYazdir(y, false) } }, "Soru kağıdını yazdır / PDF");
   const yaz2 = h("button", { class: "btn", type: "button", on: { click: () => yzYazdir(y, true) } }, "Soru + çözüm kağıdını yazdır");
@@ -12737,7 +12790,12 @@ async function yzGoster(yer, y) {
     try { await q(sb.from("ogr_yazili").delete().eq("id", y.id)); YZ_SEC = null; OGRYAZILI = null; uygulama(); } catch (e) { durum.textContent = hataMetni(e); } } } }, "Sil");
   const boyutSec = h("label", { class: "yz-boyut" }, "Soru boyutu ", h("select", { "aria-label": "Soru boyutu", on: { change: e => { depo.yaz("yz_boyut", e.target.value); uygulama(); } } },
     ...[["1", "Normal"], ["0.85", "Küçük"], ["0.7", "Çok küçük"]].map(([v, a]) => h("option", Object.assign({ value: v }, String(yzBoyut()) === v ? { selected: true } : {}), a))));
-  yer.append(h("div", { class: "yz-dugmeler" }, yaz1, yaz2, yeni, duz, sil), boyutSec, durum, onizle, cozKutu);
+  // 22.12.2026: deneme yapısı: ister online çöz (süre 40 dk, kareli çözüm alanı ve kalem), ister kâğıda yazdırıp çöz
+  const onl = h("section", { class: "kart" }, h("h3", {}, "Nasıl çözmek istersin?"),
+    h("p", { class: "not", style: "margin:0 0 8px" }, `Süre ${YZ_SURE} dakikadır. Online çözersen her sorunun yanında kareli bir çözüm alanı ve kalem olur; bitirince çözümlerle karşılaştırıp kendi puanını verirsin.`),
+    h("div", { class: "yz-dugmeler" }, h("button", { class: "btn ana", type: "button", on: { click: async e => { e.currentTarget.disabled = true; if (y.bitti) { try { await q(sb.rpc("yazili_sifirla", { p_id: y.id })); } catch (er) {} y.basladi = y.bitti = y.puanlar = null; } YZ_ONLINE = true; uygulama(); } } }, y.bitti ? "↻ Yeniden online çöz" : "▶ Online çöz (40 dk)"),
+      y.bitti ? h("button", { class: "btn", type: "button", on: { click: () => { YZ_ONLINE = true; uygulama(); } } }, `Sonucum${y.puanlar ? ` · ${yzOzPuan(y)} / 100` : ""}`) : null, yaz1));
+  yer.append(onl, h("div", { class: "yz-dugmeler" }, yaz2, yeni, duz, sil), boyutSec, durum, onizle, cozKutu);
   onizle.append(h("p", { class: "not" }, "Soru kağıdı hazırlanıyor…"));
   try { await yzHazirla(y, false); onizle.innerHTML = ""; onizle.append(h("div", { class: "yz-kagit", html: yzKagitHtml(y, null) })); }
   catch (e) { onizle.innerHTML = ""; onizle.append(h("p", { class: "ekran-yok" }, hataMetni(e))); }
@@ -12750,8 +12808,8 @@ async function yzGoster(yer, y) {
 function yzDuzenle(y) {
   const ad = h("input", { type: "text", maxlength: "80", value: y.ad, style: "width:100%" }), tarih = h("input", { type: "date", value: y.tarih ? String(y.tarih).slice(0, 10) : "" }), sure = h("input", { type: "number", min: "10", max: "180", value: String(y.sure_dk), style: "width:80px" });
   const durum = h("p", { class: "not", role: "status" }), kay = h("button", { class: "btn ana", type: "button" }, "Kaydet");
-  kay.onclick = async () => { kay.disabled = true; try { await q(sb.from("ogr_yazili").update({ ad: ad.value.trim() || y.ad, tarih: tarih.value || null, sure_dk: Math.max(10, Math.min(180, parseInt(sure.value, 10) || 40)) }).eq("id", y.id)); OGRYAZILI = null; $("#dlg").close(); uygulama(); } catch (e) { kay.disabled = false; durum.textContent = hataMetni(e); } };
-  $("#dlgIc").innerHTML = ""; $("#dlgIc").append(h("h3", { style: "margin-bottom:8px" }, "Yazılıyı düzenle"), h("label", {}, "Adı", ad), h("label", {}, "Tarih", tarih), h("label", {}, "Süre (dk)", sure), h("div", { style: "margin-top:10px;display:flex;gap:8px;align-items:center" }, kay, durum));
+  kay.onclick = async () => { kay.disabled = true; try { await q(sb.from("ogr_yazili").update({ ad: ad.value.trim() || y.ad, tarih: tarih.value || null }).eq("id", y.id)); OGRYAZILI = null; $("#dlg").close(); uygulama(); } catch (e) { kay.disabled = false; durum.textContent = hataMetni(e); } };
+  $("#dlgIc").innerHTML = ""; $("#dlgIc").append(h("h3", { style: "margin-bottom:8px" }, "Yazılıyı düzenle"), h("label", {}, "Adı", ad), h("label", {}, "Tarih", tarih), h("div", { style: "margin-top:10px;display:flex;gap:8px;align-items:center" }, kay, durum));
   const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
 }
 // <deneme>
