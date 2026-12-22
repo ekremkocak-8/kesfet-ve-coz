@@ -435,6 +435,10 @@ body{background:radial-gradient(1200px 500px at 100% -10%,color-mix(in srgb,var(
 .yz-sira{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--cizgi)}.yz-sira:first-of-type{border-top:0}
 .yz-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.yz-form label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px;margin:0}.yz-form label:first-child{grid-column:1/-1}
 .yz-arac{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 4px}.yz-tema h4{margin:14px 0 4px;font-size:14px;color:var(--soluk)}
+details.yz-tema{border:1px solid var(--cizgi,#e3e6ea);border-radius:12px;margin:10px 0;background:var(--kart,#fff)}details.yz-tema>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 14px;font-weight:700;font-size:15px}
+details.yz-tema>summary::-webkit-details-marker{display:none}details.yz-tema>summary::before{content:"▸";transition:transform .15s;color:var(--soluk)}details.yz-tema[open]>summary::before{transform:rotate(90deg)}
+details.yz-tema>summary .yz-rozet{margin-left:auto;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--zemin2,#eef1f4);color:var(--soluk)}details.yz-tema>summary .yz-rozet.var{background:var(--ana,#2f6f5e);color:#fff}
+details.yz-tema>.yz-satir{margin:0 10px 8px}
 .yz-satir{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:var(--kagit)}.yz-satir+.yz-satir{margin-top:4px}.yz-ad{min-width:0}.yz-sayi{width:64px;text-align:center}
 .yz-ozet{margin:12px 0 0;font-weight:700}.yz-boyut{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;margin:0 0 8px}.yz-tekrar{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px;margin:0 0 6px}.yz-dugmeler{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .yz-onizle,.yz-kagit{overflow-x:auto}.yz-kagit .yz-sayfa{background:#fff;box-shadow:0 0 0 1px #ccd}.yz-kagit{background:#fff;color:#000;border:1px solid var(--cizgi);border-radius:8px;padding:16px;margin-top:6px}
@@ -5335,6 +5339,7 @@ const KESFETME = {
   "7.2.2": [["bir-paket-kac-kilogram", "Bir paket kaç kilogram?"], ["kac-tura-binebilirim", "Kaç tura binebilirim?"]],
   "7.2.3": [["takvim-hilesi-nasil-calisiyor", "Takvim hilesi nasıl çalışıyor?"]],
   "7.2.4": [["firin-neden-durmadi", "Fırın neden durmadı?"]],
+  "7.3.1": [["cininin-obur-yarisi", "Çininin öbür yarısı nasıl olmalı?"]],
 };
 function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } if (f.etk && KESFETME[f.kod]) f.etk.kesfetme = KESFETME[f.kod].map(x => x[1]); }); }
 // eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
@@ -11426,6 +11431,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 105, tarih: "2026-12-22", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.3.1 konusuna \"Çininin öbür yarısı nasıl olmalı?\" keşfetme etkinliği eklendi. Öğrenci kırık bir çini panosunu onarırken noktaları ve çokgenleri simetri doğrusuna göre yansıtır, yansımanın kurallarını keşfeder."] },
   { no: 104, tarih: "2026-12-22", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.2.4 konusuna \"Fırın neden durmadı?\" keşfetme etkinliği eklendi. Öğrenci fırın programının akış şemasını çalıştırır, bitmeyen döngünün nedenini bulur, durma koşulunu düzeltir ve sözde kod yazar."] },
   { no: 103, tarih: "2026-12-21", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.2.3 konusuna \"Takvim hilesi nasıl çalışıyor?\" keşfetme etkinliği eklendi. Öğrenci takvimde ardışık günlerle varsayım kurar, birkaç örneğin ispat olmadığını görür ve genel gösterimle cebirsel ispat yapar."] },
   { no: 102, tarih: "2026-12-21", baslik: "Yeni keşfetme etkinliği: eşitsizlik", maddeler: ["7.2.2 konusuna \"Kaç tura binebilirim?\" keşfetme etkinliği eklendi. Öğrenci lunapark kartındaki parayla tur sayılarını sınar, eşitsizlik kurar ve negatif sayıya bölünce eşitsizliğin yönünün değiştiğini keşfeder.", "Keşfetme etkinliklerinde yönerge kartı taşınca eski sorular kendiliğinden katlanıyor."] },
@@ -12261,8 +12267,11 @@ async function yonVideoStudyo(ic) {
       if (r.srt && !r.adim.altyazi) { r.yaz("Altyazı yükleniyor…"); const s = await r.srt.text(); const v = /\.vtt$/i.test(r.srt.name) ? s : srtVtt(s); let son = null;
         for (let d = 0; d < 40 && !r.adim.altyazi; d++) {
           try { await bunnyIste(`/videos/${bid}/captions/tr`, { method: "POST", json: { srclang: "tr", label: "Türkçe", captionsFile: b64(v) } }); r.adim.altyazi = true; break; } catch (e) { son = e; }
+          // video zaten hazırsa (durum 4) ya da yetki/plan hatası varsa beklemek işe yaramaz: hatayı hemen göster (22.12.2026)
+          if (son && /Bunny (401|402|403|404)|anahtarı kabul/.test(son.message || "")) break;
           let vv = null; try { vv = await bunnyIste(`/videos/${bid}`); } catch (e) {} if (vv && (vv.status === 5 || vv.status === 6)) break;
-          r.yaz(`Bunny videoyu işliyor, altyazı için bekleniyor… (${d + 1})`); await new Promise(ok => setTimeout(ok, 8000)); }
+          if (vv && vv.status === 4 && d >= 2) break;
+          r.yaz(`Bunny videoyu işliyor, altyazı için bekleniyor… (${d + 1}; durum: ${vv ? (BUNNY_DURUM[vv.status] || vv.status) : "okunamadı"}${son ? "; son yanıt: " + son.message : ""})`); await new Promise(ok => setTimeout(ok, 8000)); }
         if (!r.adim.altyazi) altyaziSonuc = ` (altyazı eklenemedi: ${son ? son.message : "bilinmeyen hata"}; aynı düğmeyle yeniden deneyin)`; }
       if (!r.adim.bilgi) { r.yaz("Bilgiler yazılıyor…"); const meta = [["parmakizi", r.parmak], ["etiket", r.etiket], ["anlatici", r.anlatici], ["konu", kod], ["sira", String(sira)], ["aciklama", (r.aciklama || "").slice(0, 900)]].filter(x => x[1]).map(([property, value]) => ({ property, value }));
         try { await bunnyIste(`/videos/${bid}`, { method: "POST", json: { title: baslik, metaTags: meta } }); } catch (e) { try { await bunnyIste(`/videos/${bid}`, { method: "POST", json: { title: baslik } }); } catch (e2) { throw new Error("Video bilgileri yazılamadı: " + e2.message); } }
@@ -12748,10 +12757,14 @@ async function yaziliHazirlaSayfa(ic) {
       h("button", { class: "btn ince", type: "button", on: { click: () => K.forEach(f => { if (girdiler[f.kod]) { girdiler[f.kod].value = "1"; girdiler[f.kod].dispatchEvent(new Event("input")); } }) } }, "Hepsinden 1 soru"),
       h("button", { class: "btn ince", type: "button", on: { click: () => K.forEach(f => { if (girdiler[f.kod]) { girdiler[f.kod].value = "0"; girdiler[f.kod].dispatchEvent(new Event("input")); } }) } }, "Temizle"))));
   const tekrarEtiket = h("label", { class: "yz-tekrar" }, tekrarKutu, " Daha önce çıkan soruları da kat");
-  tekrarKutu.addEventListener("change", () => { K.forEach(f => girdiler[f.kod] && girdiler[f.kod].yenile()); guncelle(); });
+  tekrarKutu.addEventListener("change", () => { K.forEach(f => girdiler[f.kod] && girdiler[f.kod].yenile()); guncelle(); if (typeof rozetGuncelle === "function") rozetGuncelle(); });
   if (kul.size) kart.append(h("p", { class: "not", style: "margin:6px 0" }, "Önceki yazılılarında çıkan sorular yeni yazılıya gelmez."), tekrarEtiket);
   const temalar = [...new Set(K.map(f => f.tema))];
-  temalar.forEach(t => { const g = h("div", { class: "yz-tema" }, h("h4", {}, t));
+  // 22.12.2026: temalar açılır-kapanır; başlık çubuğunda o temadan seçilen soru sayısı görünür
+  const rozet = {}, rozetGuncelle = () => temalar.forEach(t => { const n = K.filter(f => f.tema === t).reduce((a, f) => a + (secim[f.kod] ? secim[f.kod].length : 0), 0), r = rozet[t]; if (!r) return;
+    r.textContent = n ? `${n} soru seçildi` : "Seçilmedi"; r.classList.toggle("var", !!n); });
+  temalar.forEach((t, ti) => { rozet[t] = h("span", { class: "yz-rozet", "aria-live": "polite" }); const g = h("details", { class: "yz-tema" }, h("summary", {}, h("span", {}, t), rozet[t]));
+    if (ti === 0) g.open = true;
     K.filter(f => f.tema === t).forEach(f => {
       const gir = h("input", { type: "number", min: "0", max: "0", value: "0", inputmode: "numeric", "aria-label": `${f.ad} soru sayısı`, class: "yz-sayi" }); girdiler[f.kod] = gir;
       const et = h("small", { class: "not" }); etiket[f.kod] = et;
@@ -12759,9 +12772,9 @@ async function yaziliHazirlaSayfa(ic) {
         gir.max = String(hv.length); gir.disabled = !hv.length; et.textContent = ` · ${hv.length} soru var${kullanilmis && !tekrarKutu.checked ? ` (${kullanilmis} soruyu önceki yazılılarında kullandın)` : ""}`;
         let n = Math.max(0, Math.min(hv.length, parseInt(gir.value, 10) || 0)); gir.value = String(n); if (n) secim[f.kod] = yzSoruSec(f, n, hv); else delete secim[f.kod]; };
       gir.yenile = yenile; yenile();
-      gir.addEventListener("input", () => { const hv = yzHavuz(f, kul, tekrarKutu.checked); let n = Math.max(0, Math.min(hv.length, parseInt(gir.value, 10) || 0)); if (gir.value !== "" && +gir.value !== n) gir.value = String(n); if (n) secim[f.kod] = yzSoruSec(f, n, hv); else delete secim[f.kod]; guncelle(); });
+      gir.addEventListener("input", () => { const hv = yzHavuz(f, kul, tekrarKutu.checked); let n = Math.max(0, Math.min(hv.length, parseInt(gir.value, 10) || 0)); if (gir.value !== "" && +gir.value !== n) gir.value = String(n); if (n) secim[f.kod] = yzSoruSec(f, n, hv); else delete secim[f.kod]; guncelle(); rozetGuncelle(); });
       g.append(h("div", { class: "yz-satir" }, h("span", { class: "yz-ad" }, h("b", {}, f.kod), " ", f.ad, et), gir)); });
-    kart.append(g); });
+    kart.append(g); }); rozetGuncelle();
   const kaydet = h("button", { class: "btn ana", type: "button" }, "Yazılıyı hazırla");
   kaydet.onclick = async () => {
     const kapsam = Object.entries(secim).map(([kod, sorular]) => ({ kod, sorular })).filter(k => k.sorular.length);
