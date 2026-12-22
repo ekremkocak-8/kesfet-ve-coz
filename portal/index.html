@@ -12272,6 +12272,8 @@ async function yonVideoStudyo(ic) {
           // video zaten hazırsa (durum 4) ya da yetki/plan hatası varsa beklemek işe yaramaz: hatayı hemen göster (22.12.2026)
           if (son && /Bunny (401|402|403|404)|anahtarı kabul/.test(son.message || "")) break;
           let vv = null; try { vv = await bunnyIste(`/videos/${bid}`); } catch (e) {} if (vv && (vv.status === 5 || vv.status === 6)) break;
+          // video hazır olduğu hâlde 400 geliyorsa Bunny kendi otomatik altyazısını (aynı "tr" dilinde) eklemiş olabilir: hazır durumda bir kez daha silip dene (22.12.2026)
+          if (vv && vv.status === 4 && !r._altyaziSilindi4 && /Bunny 400/.test((son && son.message) || "")) { r._altyaziSilindi4 = true; try { await bunnyIste(`/videos/${bid}/captions/tr`, { method: "DELETE" }); } catch (e) {} continue; }
           if (vv && vv.status === 4 && d >= 3) break;
           r.yaz(`Bunny videoyu işliyor, altyazı için bekleniyor… (${d + 1}; durum: ${vv ? (BUNNY_DURUM[vv.status] || vv.status) : "okunamadı"}${son ? "; son yanıt: " + son.message : ""})`); await new Promise(ok => setTimeout(ok, 8000)); }
         if (!r.adim.altyazi) altyaziSonuc = ` (altyazı eklenemedi: ${son ? son.message : "bilinmeyen hata"}; aynı düğmeyle yeniden deneyin)`; }
