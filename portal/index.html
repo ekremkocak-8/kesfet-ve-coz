@@ -5356,6 +5356,7 @@ const KESFETME = {
   "7.2.4": [["firin-neden-durmadi", "Fırın neden durmadı?"]],
   "7.3.1": [["cininin-obur-yarisi", "Çininin öbür yarısı nasıl olmalı?"]],
   "7.3.2": [["marangoz-tahtayi-nasil-boler", "Marangoz tahtayı nasıl ortadan böler?"]],
+  "7.4.1": [["yapida-kac-kup-var", "Yapıda kaç küp var?"]],
 };
 function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } if (f.etk && KESFETME[f.kod]) f.etk.kesfetme = KESFETME[f.kod].map(x => x[1]); }); }
 // eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
@@ -11449,6 +11450,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 107, tarih: "2026-12-23", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.1 konusuna \"Yapıda kaç küp var?\" keşfetme etkinliği eklendi. Öğrenci ahşap küplerle kurulmuş yapının görünümlerini çizer, görülen kare sayısının küp sayısı olmadığını keşfeder ve görünümlerden yapı kurar."] },
   { no: 106, tarih: "2026-12-22", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.3.2 konusuna \"Marangoz tahtayı nasıl ortadan böler?\" keşfetme etkinliği eklendi. Öğrenci ölçmeden, yalnız pergel ve ölçüsüz cetvelle orta dikme ve açıortay inşa eder."] },
   { no: 105, tarih: "2026-12-22", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.3.1 konusuna \"Çininin öbür yarısı nasıl olmalı?\" keşfetme etkinliği eklendi. Öğrenci kırık bir çini panosunu onarırken noktaları ve çokgenleri simetri doğrusuna göre yansıtır, yansımanın kurallarını keşfeder."] },
   { no: 104, tarih: "2026-12-22", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.2.4 konusuna \"Fırın neden durmadı?\" keşfetme etkinliği eklendi. Öğrenci fırın programının akış şemasını çalıştırır, bitmeyen döngünün nedenini bulur, durma koşulunu düzeltir ve sözde kod yazar."] },
@@ -13254,14 +13256,13 @@ async function dnSunum(duzey, D, cozum) {
   let C = {}; if (cozum) C = await q(sb.rpc("deneme_ogretmen_cevap", { p_idler: D.sorular })) || {};
   const P = new window.PptxGenJS(); P.layout = "LAYOUT_WIDE"; P.title = D.ad; P.company = "Keşfet ve Çöz";
   const RENK = "1F3A6E", YAZI = "Segoe UI", SC = DN_HARF.slice(0, dnSik(duzey)), W = 13.333;
-  const kapak = P.addSlide(); kapak.background = { color: "F6F5F1" };
-  kapak.addText(D.ad, { x: 0.8, y: 2.4, w: W - 1.6, h: 1.2, fontFace: YAZI, fontSize: 40, bold: true, color: RENK });
-  kapak.addText(`${dnDuzeyAd(duzey)} · ${D.sorular.length} soru${D.sure ? ` · ${D.sure} dakika` : ""}`, { x: 0.8, y: 3.6, w: W - 1.6, h: 0.6, fontFace: YAZI, fontSize: 20, color: "555555" });
+  // 23.12.2026 (Ekrem KOÇAK): her soru tek slayt, şıklar aynı slaytta; kapak yok (20 soru = 20 slayt). Çözüm seçildiyse doğru şık ve çözüm aynı slaytta.
   for (let k = 0; k < D.sorular.length; k++) { const S = (DN.soru[duzey] || {})[D.sorular[k]]; if (!S) continue;
     const res = S.sekil_svg ? await svgPng(S.sekil_svg, dnSekilEn(S)) : null, c = C[S.id] || null;
-    const adimlar = [0, 1].concat(c ? [2] : []);
+    const adimlar = [c ? 2 : 1];
     for (const a of adimlar) { const sl = P.addSlide(); sl.background = { color: "FFFFFF" };
       sl.addText(`${k + 1}. Soru`, { x: 0.5, y: 0.25, w: 4, h: 0.5, fontFace: YAZI, fontSize: 18, bold: true, color: RENK });
+      sl.addText(D.ad, { x: W - 6.5, y: 0.25, w: 6, h: 0.5, fontFace: YAZI, fontSize: 12, color: "888888", align: "right" });
       sl.addShape(P.ShapeType.line, { x: 0.5, y: 0.78, w: W - 1, h: 0, line: { color: RENK, width: 1.5 } });
       const solW = res ? 7.2 : W - 1;
       sl.addText([...dnRuns(S.metin, { fontFace: YAZI, fontSize: 18, color: "111111", breakLine: false }), { text: "\n", options: { breakLine: true } }, ...dnRuns(S.kok, { fontFace: YAZI, fontSize: 18, bold: true, color: "111111" })],
