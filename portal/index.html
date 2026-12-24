@@ -5367,6 +5367,7 @@ const KESFETME = {
   "7.4.5": [["akvaryuma-kac-litre-su-gerekir", "Akvaryuma kaç litre su gerekir?"]],
   "7.4.6": [["sekiz-sabunu-en-az-kartonla", "Sekiz sabunu en az kartonla nasıl paketleriz?"]],
   "7.4.7": [["tepsideki-borek-ne-kadar-yer-kaplar", "Tepsideki börek ne kadar yer kaplar?"]],
+  "7.4.8": [["kamera-bahcenin-ne-kadarini-gorur", "Kamera bahçenin ne kadarını görür?"]],
 };
 function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } if (f.etk && KESFETME[f.kod]) f.etk.kesfetme = KESFETME[f.kod].map(x => x[1]); }); }
 // eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
@@ -7073,7 +7074,7 @@ function icerikTasimaKarti() {
     if (D.length) yukle("içerikler", D).then(progCalis);
     else if (PF.length) { durum.textContent = "Okul içeriği yok; program klasörü işleniyor."; progCalis(); }
     else if (!DF.length) durum.textContent = birimModu ? "Birim klasörlerinde yüklenecek dosya bulunamadı." : "Seçilen klasörde yüklenecek içerik bulunamadı. “Matematik” ya da “_Öğrenci Sitesi › _ozel_icerik” klasörünü seçin."; };
-  const dug = h("button", { class: "btn ana tasi-dug", type: "button", on: { click: () => inp.click() } }, "📁 Branş klasörünü seç ve yükle (Matematik, Türkçe, Fen Bilimleri …)");
+  const dug = h("button", { class: "btn ana tasi-dug", type: "button", on: { click: () => inp.click() } }, "📁 Branşlar klasörünü (ya da tek bir branş klasörünü) seç ve yükle");
   const eskiDur = h("p", { class: "not", role: "status", "aria-live": "polite" });
   const eskiDug = h("button", { class: "btn tasi-dug", type: "button", on: { click: async e => { const b = e.currentTarget;
     if (!b.dataset.emin) { b.dataset.emin = 1; b.textContent = "Emin misiniz? Yeniden basın"; eskiDur.textContent = "Yalnız özel depoda (B2) aynı adla ve aynı boyutta bulunan dosyaların Supabase'teki kopyası kaldırılır. Bilgisayarınızdaki dosyalara dokunulmaz."; return; }
@@ -11542,6 +11543,8 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 120, tarih: "2026-12-24", baslik: "Bütün branşlar tek klasörden", maddeler: ["İçerik klasörleri Branşlar klasöründe toplanabilir (Branşlar\\Matematik, Branşlar\\Türkçe …). Ayarlar'da bu klasör seçilince bütün branşların yeni ya da değişen dosyaları tek seferde yüklenir; depoda aynısı olan dosyalar atlanır.", "Matematik birim kodları birim.json içinde MAT.7.1.1 biçiminde de yazılabilir; portal ve tarama betiği öneki kendisi atar."] },
+  { no: 119, tarih: "2026-12-24", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.8 konusuna \"Kamera bahçenin ne kadarını görür?\" keşfetme etkinliği eklendi. Öğrenci güvenlik kamerasının görüş açısını değiştirir; merkez açı ile daire diliminin alanı arasındaki ilişkiyi keşfeder."] },
   { no: 118, tarih: "2026-12-24", baslik: "Diğer branşlar için içerik hattı", maddeler: ["Türkçe, Fen Bilimleri, Sosyal Bilgiler, İngilizce, Din Kültürü (7. sınıf) ve İnkılap Tarihi (8. sınıf) için 1. tema 1. öğrenme çıktısına birer deneme birimi hazırlandı.", "Matematik dışındaki branşlarda konu kodları branş öneklidir (ör. FEN.7.1.1); kayıtlar, testler ve sonuçlar Matematik konularıyla karışmaz.", "Ayarlar'daki yükleme düğmesi artık her branş klasörünü kabul ettiğini söylüyor; içerik tarama betiği bütün branş klasörlerini okuyor."] },
   { no: 117, tarih: "2026-12-24", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.7 konusuna \"Tepsideki börek ne kadar yer kaplar?\" keşfetme etkinliği eklendi. Öğrenci daireyi eş dilimlere ayırıp dilimleri ters-düz dizer, oluşan dikdörtgenin kenarlarından dairenin alan bağıntısını keşfeder."] },
   { no: 116, tarih: "2026-12-24", baslik: "8. sınıfta İnkılap Tarihi", maddeler: ["Branşların okutulduğu sınıflar tanımlandı: Sosyal Bilgiler 4–7. sınıflarda, T.C. İnkılap Tarihi 8. (ve 12.) sınıfta görünür.", "8. sınıfta Sosyal Bilgiler işaretli bir sınıf, branş kartlarında ve sınıf ayarlarında İnkılap Tarihi olarak gösterilir.", "Ayarlar → Branşlar kartına Sınıflar sütunu eklendi (ör. 4-7 ya da 8, 12); boş bırakılan branş her sınıfta görünür."], kurulum: "Supabase SQL düzenleyicisinde 326_brans_siniflar.sql çalıştırılır (önce 311 çalıştırılmış olmalı). Portal dosyası Siteyi_Yukle.bat ile yüklenir." },
