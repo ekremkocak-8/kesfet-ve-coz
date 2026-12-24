@@ -6580,7 +6580,9 @@ function bransBaslik(grup) {
   return h("div", { class: "brans-baslik", style: `--br:${BRANS_RENK[BRANS] || "#24466b"}` }, h("span", { class: "nokta", "aria-hidden": "true" }), h("b", {}, BRANS_AD[BRANS] || BRANS),
     h("button", { type: "button", class: "btn", on: { click: () => { BRANS_SECIM = { grup: grup[0], hedef: SAYFA }; uygulama(); scrollTo(0, 0); } } }, "Branş değiştir"));
 }
+// 24.12.2026: veri_ek.json yüklendikten sonra yeniden hesaplanır (yeni branşlar yalnız orada); dizi yerinde güncellenir
 const KATALOG_BRANS = [...new Set(VERI.map(fBrans))];
+function katalogBransTazele() { const Y = [...new Set(VERI.map(fBrans))]; KATALOG_BRANS.splice(0, KATALOG_BRANS.length, ...Y); }
 let BRANS = depo.al("brans", KATALOG_BRANS[0] || "MAT");
 let SINIF_OGT = [], OGT_ADLARI = {};   // sinif_ogretmen satırları (sınıfıma katılanlar ve katıldıklarım), öğretmen adları
 let SEVIYE_SEC = null;   // öğretmen/yönetici başka seviyeye geçtiyse
@@ -11556,6 +11558,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 123, tarih: "2026-12-24", baslik: "Yeni branşlar görünmüyordu", maddeler: ["Sonradan eklenen branşların konuları (Türkçe, Fen Bilimleri …) portal açılırken branş listesine alınmıyordu; kartlarda \"Yakında\" yazıyor, öğrencide hiç çıkmıyordu. Düzeltildi."] },
   { no: 122, tarih: "2026-12-24", baslik: "Branşı sınıflara tek düğmeyle açma", maddeler: ["Öğrenci bir branşı, sınıfının branşları arasındaysa görür. Yeni yüklenen branşlar bu yüzden sınıflarda hemen çıkmıyordu.", "Ayarlar → Branşlar tablosuna \"Sınıflara aç\" düğmesi eklendi: branş, okutulduğu düzeydeki bütün sınıflara tek seferde eklenir (ör. İnkılap Tarihi yalnız 8. ve 12. sınıflara)."] },
   { no: 121, tarih: "2026-12-24", baslik: "7. sınıf keşfetme etkinlikleri tamamlandı", maddeler: ["Dokuz yeni keşfetme etkinliği eklendi: \"Karonun alanı kenarın karesi mi?\" (7.4.9), \"Parktaki çime ne kadar tohum gerekir?\" (7.4.10), \"Kâğıdı nasıl katlarsam hangi çizgi çıkar?\" (7.5.1), \"Ölçüsüz cetvelle kenarın ortası nasıl bulunur?\" (7.5.2), \"Hangi otobüse güvenebiliriz?\" (7.6.1), \"Grafik gerçeği mi gösteriyor?\" (7.6.2), \"Torbadan hangi renk bilye çıkar?\" (7.7.1), \"Bu oyun iki oyuncu için de adil mi?\" (7.7.2), \"Aynı kart iki olaya da uyar mı?\" (7.7.3).", "Böylece 7. sınıfın bütün konularında keşfetme etkinliği var."] },
   { no: 120, tarih: "2026-12-24", baslik: "Bütün branşlar tek klasörden", maddeler: ["İçerik klasörleri Branşlar klasöründe toplanabilir (Branşlar\\Matematik, Branşlar\\Türkçe …). Ayarlar'da bu klasör seçilince bütün branşların yeni ya da değişen dosyaları tek seferde yüklenir; depoda aynısı olan dosyalar atlanır.", "Matematik birim kodları birim.json içinde MAT.7.1.1 biçiminde de yazılabilir; portal ve tarama betiği öneki kendisi atar."] },
@@ -13447,6 +13450,7 @@ OGRS.yazilihaz = ic => yaziliHazirlaSayfa(ic);
   try { const r = await fetch("veri_ek.json?v=" + Date.now(), { cache: "no-store" }); if (r.ok) { const E = await r.json(); (E.konular || []).forEach(e => { if (e && e.kod && !VERI.some(f => f.kod === e.kod)) {
       // 26.11.2026: ek konuların testleri de katalog dizinlerine eklenir (önceden TID'de yoktu; test açılmıyordu)
       const fi = VERI.push(e) - 1; AUK[e.kod] = e; (e.testler || []).forEach(t => { const x = { id: `${e.kod}-${t.tip}${t.no}`, f: e, t, fi }; TEST.push(x); TID[x.id] = x; }); } }); } } catch (e) {}
+  katalogBransTazele();
   etkPekGizle();
   try { const { data } = await sb.auth.getSession(); if (data.session && KURTARMA) parolaYenileEkrani(); else if (data.session) await yukle(); else giris(); } catch (e) { giris(hataMetni(e)); } })();
 
