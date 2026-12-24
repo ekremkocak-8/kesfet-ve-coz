@@ -35,6 +35,7 @@ h1,h2,h3{font-family:var(--f-baslik);text-wrap:balance;margin:0}
 .sekme button{border:0;background:transparent;border-radius:9px;padding:9px;font-weight:700;color:var(--soluk);cursor:pointer}
 .sekme button[aria-selected="true"]{background:var(--yuzey);color:var(--murekkep);box-shadow:var(--golge)}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--soluk)}
+[hidden]{display:none!important}   /* 25.12.2026: gizli işaretli öğe (ör. "Yeni okulun adı") hiçbir stilde görünmez */
 input,select,textarea{border:1.5px solid var(--cizgi);background:var(--yuzey);border-radius:10px;padding:10px 12px;font-size:15px;font-weight:600;min-width:0}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--lacivert);outline-offset:1px}
 .btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--lacivert2);color:var(--lacivert)}
@@ -9512,7 +9513,7 @@ function yonOkulSinif(S, ilk, bos_, degisti, mod) {   // mod === "ogt": öğretm
       await doldur(a); ok.value = okulId; yeniKut.hidden = true; }
     if (mod === "ogt") { const kod = await q(sb.rpc("ogt_sinif_kodu", { p_okul: okulId, p_seviye: +dz.value, p_sube: sb_.value })); if (!kod) throw new Error("Sınıf açılamadı."); return kod; }
     const id = await q(sb.rpc("yon_okul_sinifi", { p_okul: okulId, p_seviye: +dz.value, p_sube: sb_.value })); if (!id) throw new Error("Sınıf açılamadı."); OZET = null; return id; };
-  return { coz, bos, el: h("div", {}, h("div", { class: "izgara i2" }, h("label", {}, "İl", il), h("label", {}, "İlçe", ilce)), h("label", {}, "Okul", ok), yeniKut,
+  return { coz, bos, parca: { il, ilce, ok, yeniKut, dz, sb_ }, el: h("div", {}, h("div", { class: "izgara i2" }, h("label", {}, "İl", il), h("label", {}, "İlçe", ilce)), h("label", {}, "Okul", ok), yeniKut,
     h("div", { class: "izgara i2" }, h("label", {}, "Sınıf düzeyi", dz), h("label", {}, "Şube", sb_))) };
 }
 async function yonGirisBolumu(o) {
@@ -9558,13 +9559,21 @@ async function yonYeniOgrenci(kaydedildi) {
 }
 // yönetici: seçilen sınıfa toplu öğrenci yükleme (aynı kart: numara, takma ad, şifre; Excel'den yapıştırılabilir)
 async function yonTopluYukle(bitti) {
-  const d = $("#dlg"), ic = $("#dlgIc"); ic.innerHTML = ""; ic.append(h("p", { class: "not" }, "Yükleniyor…")); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
-  const S = await yonSinifSecenekleri(), kut = h("div"); let sira = 0; const yuk = async () => { const n_ = ++sira; kut.innerHTML = ""; if (sec.bos()) return; kut.append(h("p", { class: "not" }, "Sınıf hazırlanıyor…"));
+  // 25.12.2026: adım adım (1 okul · 2 sınıf · 3 öğrenciler), her adım kendi çerçevesinde; tek kapatma düğmesi
+  const d = $("#dlg"), ic = $("#dlgIc"), tm = $("#dlgKapat"); ic.innerHTML = ""; ic.append(h("p", { class: "not" }, "Yükleniyor…")); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+  tm.hidden = true; d.addEventListener("close", () => { tm.hidden = false; }, { once: true });
+  const ipucu_ = () => h("p", { class: "not", style: "margin:0" }, "Okul, sınıf düzeyi ve şube seçilince öğrenci listesi burada açılır. Excel'den “numara, takma ad, şifre” sütunlarını kopyalayıp ilk numara kutusuna yapıştırabilirsiniz; şifre boşsa otomatik verilir.");
+  const S = await yonSinifSecenekleri(), kut = h("div", {}, ipucu_()); let sira = 0; const yuk = async () => { const n_ = ++sira; kut.innerHTML = ""; if (sec.bos()) { kut.append(ipucu_()); return; } kut.append(h("p", { class: "not" }, "Sınıf hazırlanıyor…"));
     let x, N = []; try { const id = await sec.coz(); if (n_ !== sira) return; x = await q(sb.from("siniflar").select("id,ad,kod,seviye,il,ilce,okul,bireysel").eq("id", id).single()); N = ((await q(sb.from("ogrenciler").select("numara").eq("sinif_id", id))) || []).map(o => +o.numara); } catch (e) { if (n_ !== sira) return; kut.innerHTML = ""; kut.append(h("p", { class: "ekran-yok" }, hataMetni(e))); return; }
     kut.innerHTML = ""; kut.append(ogrenciEkleKarti(x, () => N, r => { N = N.concat(r.map(o => +o.numara)); OZET = null; })); };
-  const sec = yonOkulSinif(S, null, null, () => yuk());
-  ic.innerHTML = ""; ic.append(h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0" }, "Sınıfa toplu öğrenci yükle"), h("p", { class: "not", style: "margin:0" }, "Önce okulu, sınıf düzeyini ve şubeyi seçin; sonra Excel'deki “numara, takma ad, şifre” sütunlarını ilk numara kutusuna yapıştırabilirsiniz. Şifre boşsa otomatik verilir. Okul listede yoksa seçicideki “yeni okul ekle” ile eklenir; sınıf yoksa kendiliğinden açılır."),
-    sec.el, kut, h("div", { class: "ok-alt" }, h("button", { class: "btn", type: "button", on: { click: () => { d.close(); bitti && bitti(); } } }, "Kapat ve listeyi yenile"))));
+  const sec = yonOkulSinif(S, null, null, () => yuk()), P = sec.parca;
+  const kapat = h("button", { class: "btn ana", type: "button", on: { click: () => { d.close(); bitti && bitti(); } } }, "Kapat ve listeyi yenile");
+  ic.innerHTML = ""; ic.append(h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0" }, "Sınıfa toplu öğrenci yükle"),
+    grupKutu("1 · Okul", h("div", { class: "izgara i2" }, h("label", {}, "İl", P.il), h("label", {}, "İlçe", P.ilce)), h("label", {}, "Okul", P.ok), P.yeniKut,
+      h("p", { class: "not", style: "margin:0" }, "Okul listede yoksa okul seçicisinin en altındaki “Listede yok, yeni okul ekle”yi seçin.")),
+    grupKutu("2 · Sınıf", h("div", { class: "izgara i2" }, h("label", {}, "Sınıf düzeyi", P.dz), h("label", {}, "Şube", P.sb_)), h("p", { class: "not", style: "margin:0" }, "Sınıf yoksa kendiliğinden açılır.")),
+    grupKutu("3 · Öğrenciler", kut),
+    h("div", { class: "ok-alt", style: "justify-content:flex-end" }, kapat)));
 }
 async function ogrBilgiPencere(o, kaydedildi) {
   const numaraVar = ROL === "yon" || ROL === "ogt", form = ogrBilgiFormu(o, { numara: numaraVar }), durum = h("p", { class: "not", role: "status" });
@@ -11569,6 +11578,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 126, tarih: "2026-12-25", baslik: "Toplu öğrenci yükleme düzenlendi", maddeler: ["“Sınıfa toplu öğrenci yükle” penceresi adım adım çerçevelere ayrıldı: 1 Okul, 2 Sınıf, 3 Öğrenciler.", "“Yeni okulun adı” kutusu artık yalnız “Listede yok, yeni okul ekle” seçilince görünüyor.", "Pencerede tek kapatma düğmesi kaldı; öğrenci listesinin nerede açılacağı baştan yazıyor."] },
   { no: 125, tarih: "2026-12-25", baslik: "Öğrenciler sayfası gruplandı", maddeler: ["Yönetici → Öğrenciler sayfasındaki alanlar görevlerine göre çerçevelere ayrıldı: Öğrenci kaydı, Görünüm, Genel durum, Süz ve ata (süzgeçler ve toplu öğretmen atama birlikte), Okullar ve sınıflar."] },
   { no: 124, tarih: "2026-12-25", baslik: "Sayfalar geniş ekranda ortada", maddeler: ["Büyük ekranlarda sayfalar artık bütün genişliğe yayılmıyor; içerik ortada, göz yormayan bir genişlikte duruyor (Ana sayfa, Kitaplığım ve diğer sayfalar).", "Test çözme, akıllı tahta, etkinlik, konu anlatımı ve video ekranları geniş kalmaya devam ediyor."] },
   { no: 123, tarih: "2026-12-24", baslik: "Yeni branşlar görünmüyordu", maddeler: ["Sonradan eklenen branşların konuları (Türkçe, Fen Bilimleri …) portal açılırken branş listesine alınmıyordu; kartlarda \"Yakında\" yazıyor, öğrencide hiç çıkmıyordu. Düzeltildi."] },
