@@ -2802,9 +2802,10 @@ function ogretmenEtkinlestir() {
 const MENU = {
   /* 09.12.2026: menü düzeni: Gelişimim telefonda ilk 4'e alındı; Duyuru ve bildirim adı öğretmenle aynı; Öğretmenlerim Hesabım'a; Hızlı okuma hazır olana kadar menüde yok (OGRS.okuma duruyor) */
   ogr: [["ana", "Ana sayfa", "ev", null, "mavi"],
-        ["calisma", "Çalışma masası", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["terim", "Terim defterim"], ["yazilihaz", "Yazılıya hazırlan"]], "mor"],
-        ["odevyazili", "Ödev, yazılı ve deneme", "odev", [["odevler", "Ödevlerim"], ["deneme", "Denemeler"], ["yazili", "Yazılılar"]], "turuncu"],
+        ["calisma", "Çalışma masası", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["terim", "Terim defterim"], ["yazilihaz", "Yazılıya hazırlan"], ["yazili", "Yazılılar"]], "mor"],
+        ["odevler", "Ödevlerim", "odev", null, "turuncu"],
         ["gelisim", "Gelişimim", "karne", [["genel", "Özetim"], ["karne", "Analizim"], ["basari", "Başarılarım"]], "yesil"],
+        ["deneme", "Denemeler", "optik", null, "kirmizi"],
         ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimlerim"]], "pembe"],
         ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"]], "turkuaz"],
         ["rehber", "Rehberlik", "oynat", null, "yesil"],
@@ -2907,7 +2908,7 @@ function menuRozet(id) {
     if (id === "dersler" || id === "gelisim" || id === "yazili") return (typeof ROZET_EK !== "undefined" && ROZET_EK[id]) || 0;
     if (id === "ana") return 0;
     if (id === "hesap") return tanitimIzlenmemis();
-    if (id === "odevyazili") return menuRozet("odevler") + menuRozet("yazili");
+    if (id === "calisma") return menuRozet("yazili");
     if (id === "tanitim") return tanitimIzlenmemis();
     if (id === "odevler") return (ODEV || []).filter(o => !S[o.test_id]).length + au + (DOSYA_ODEV || []).filter(o => !DOSYA_INDIR.has(o.id)).length;
   } catch (e) {}
@@ -5364,6 +5365,7 @@ const KESFETME = {
   "7.4.3": [["hangi-kutuya-daha-cok-seker-sigar", "Hangi kutuya daha çok şeker sığar?"]],
   "7.4.4": [["kamyonetin-kasasina-kac-koli-sigar", "Kamyonetin kasasına kaç koli sığar?"]],
   "7.4.5": [["akvaryuma-kac-litre-su-gerekir", "Akvaryuma kaç litre su gerekir?"]],
+  "7.4.6": [["sekiz-sabunu-en-az-kartonla", "Sekiz sabunu en az kartonla nasıl paketleriz?"]],
 };
 function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } if (f.etk && KESFETME[f.kod]) f.etk.kesfetme = KESFETME[f.kod].map(x => x[1]); }); }
 // eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
@@ -6533,6 +6535,13 @@ async function bransYukle() {
   try { const L = await q(sb.from("branslar").select("*").order("sira")); BRANS_TABLO = L || [];
     BRANS_TABLO.forEach(b => { BRANS_AD[b.kod] = b.kisa_ad || BRANS_AD[b.kod] || b.ad; if (b.renk) BRANS_RENK[b.kod] = b.renk; }); } catch (e) { console.warn("branş tablosu okunamadı", e); }
 }
+// 24.12.2026: branşın okutulduğu sınıflar (branslar.seviyeler; boşsa her sınıf). Tablo okunamazsa bu varsayılanlar kullanılır.
+const BRANS_DUZEY_VARSAYILAN = { SOS: [4, 5, 6, 7], TAR: [8, 12] };
+// Bir düzeyde okutulmayan branş, varsa eşdeğeriyle gösterilir (8. sınıfta Sosyal Bilgiler yerine İnkılap Tarihi)
+const BRANS_ESDEGER = { SOS: "TAR", TAR: "SOS" };
+const bransDuzeyleri = b => { const x = BRANS_TABLO.find(y => y.kod === b); return x && Array.isArray(x.seviyeler) && x.seviyeler.length ? x.seviyeler.map(Number) : (x && "seviyeler" in x ? null : BRANS_DUZEY_VARSAYILAN[b] || null); };
+const bransDuzeyde = (b, sev) => { const D = bransDuzeyleri(b); return !sev || !D || D.includes(+sev); };
+const bransUyarla = (L, sev) => !sev ? L : [...new Set(L.map(b => bransDuzeyde(b, sev) ? b : (BRANS_ESDEGER[b] && bransDuzeyde(BRANS_ESDEGER[b], sev) ? BRANS_ESDEGER[b] : null)).filter(Boolean))];
 const bransDurum = b => { const x = BRANS_TABLO.find(y => y.kod === b); return x ? (x.durum || "acik") : "acik"; };
 // Menüde önce branş sorulan gruplar (rol → menü kimlikleri)
 const MENU_BRANSLI = { ogr: ["calisma"], ogt: [], veli: [], yon: ["icerikler"] };
@@ -6542,7 +6551,7 @@ function bransSecenekleri() {
   if (ROL === "yon") { const T = BRANS_TABLO.length ? BRANS_TABLO.map(b => b.kod) : Object.keys(BRANS_AD), H = [...new Set([...T, ...KATALOG_BRANS])];
     return H.filter(b => bransDurum(b) !== "kapali").map(b => [b, KATALOG_BRANS.includes(b) && bransDurum(b) === "acik"]); }
   const L = bransListesi().filter(b => bransDurum(b) !== "kapali").map(b => [b, bransDurum(b) === "acik"]);
-  if (ROL === "ogt") (OGT && OGT.brans || []).forEach(b => { if (!L.some(x => x[0] === b) && bransDurum(b) !== "kapali") L.push([b, false]); });
+  if (ROL === "ogt") bransUyarla(OGT && OGT.brans || [], SINIF && +SINIF.seviye).forEach(b => { if (!L.some(x => x[0] === b) && bransDurum(b) !== "kapali") L.push([b, false]); });
   return ROL === "ogr" ? L.filter(x => x[1]) : L;
 }
 const bransliGrup = (rol, id) => (MENU_BRANSLI[rol] || []).includes(id);
@@ -6597,6 +6606,7 @@ function bransListesi() {
   else if (!SINIF) L = (OGT && OGT.brans) || ["MAT"];
   else if (SAHIP()) L = [...new Set([...(SINIF.branslar || ["MAT"]), ...((OGT && OGT.brans) || [])])];
   else L = SINIF_OGT.filter(x => x.sinif_id === SINIF.id && x.ogretmen_id === OGT.id).map(x => x.brans);
+  if (ROL === "ogr") L = bransUyarla(L, aktifSeviye()); else if (ROL !== "yon" && SINIF && +SINIF.seviye) L = bransUyarla(L, +SINIF.seviye);
   L = L.filter(b => KATALOG_BRANS.includes(b)); if (!L.length) L = [KATALOG_BRANS[0] || "MAT"];
   if (!L.includes(BRANS)) BRANS = L[0];
   return L;
@@ -7367,7 +7377,8 @@ async function ogtCanli(ic) {
 function sinifAyarKarti() {
   const k = h("div", { class: "kart" }, h("h3", {}, "Sınıf ayarları"));
   const sahip = SAHIP(), ben = OGT.brans || ["MAT"];
-  const bk = h("div", { class: "secim-liste" }); Object.entries(BRANS_AD).forEach(([b, a]) => { const c = h("input", { type: "checkbox", value: b, disabled: !sahip }); c.checked = (SINIF.branslar || ["MAT"]).includes(b); bk.append(h("label", { class: "secim" }, c, ` ${a}${KATALOG_BRANS.includes(b) ? "" : " (içerik yakında)"}`)); });
+  const sv = +SINIF.seviye || 0, kayitli = bransUyarla(SINIF.branslar || ["MAT"], sv);
+  const bk = h("div", { class: "secim-liste" }); Object.entries(BRANS_AD).filter(([b]) => bransDuzeyde(b, sv) && bransDurum(b) !== "kapali").forEach(([b, a]) => { const c = h("input", { type: "checkbox", value: b, disabled: !sahip }); c.checked = kayitli.includes(b); bk.append(h("label", { class: "secim" }, c, ` ${a}${KATALOG_BRANS.includes(b) ? "" : " (içerik yakında)"}`)); });
   const mk = h("div", { class: "secim-liste" }); Object.entries(BRANS_AD).forEach(([b, a]) => { const c = h("input", { type: "checkbox", value: b }); c.checked = ben.includes(b); mk.append(h("label", { class: "secim" }, c, ` ${a}`)); });
   const not = h("p", { class: "not", role: "status" });
   const ogt = [{ id: SINIF.ogretmen_id, ad: OGT_ADLARI[SINIF.ogretmen_id] || (sahip ? OGT.ad : "sınıfı açan öğretmen"), brans: "sahip" },
@@ -8198,12 +8209,15 @@ async ayar(ic) {
   const B = OZET.branslar || [], K = OZET.brans_kullanim || {};
   const BD = { acik: "Açık", yakinda: "Yakında", kapali: "Kapalı" };
   const satir = b => { const ka = h("input", { value: b.kisa_ad || "", placeholder: "menüde görünen", style: "width:140px" }), du = h("select", {}, ...Object.entries(BD).map(([v, a]) => h("option", { value: v }, a))); du.value = b.durum || "acik"; if (!B.some(x => "durum" in x)) { ka.disabled = du.disabled = true; ka.title = du.title = "311 numaralı SQL çalıştırılınca açılır"; }
+    const svYaz = A => !A || !A.length ? "" : A.map(Number).sort((x, y) => x - y).reduce((o, v, i, D) => { if (i && v === D[i - 1] + 1) { o[o.length - 1][1] = v; } else o.push([v, v]); return o; }, []).map(([x, y]) => x === y ? String(x) : `${x}-${y}`).join(", ");
+    const svOku = t => { const O = []; String(t || "").split(/[,;\s]+/).filter(Boolean).forEach(p => { const m = p.match(/^(\d{1,2})(?:-(\d{1,2}))?$/); if (!m) throw new Error(`Sınıflar anlaşılamadı: "${p}" (ör. 4-7 ya da 8, 12)`); for (let v = +m[1]; v <= +(m[2] || m[1]); v++) if (v >= 1 && v <= 12) O.push(v); }); return [...new Set(O)]; };
+    const sv = h("input", { value: svYaz(b.seviyeler || (b.kod && !("seviyeler" in b) ? BRANS_DUZEY_VARSAYILAN[b.kod] : null)), placeholder: "her sınıf", title: "Branşın okutulduğu sınıflar, ör. 4-7 ya da 8, 12. Boş bırakılırsa her sınıfta görünür.", style: "width:100px" }); if (!B.some(x => "seviyeler" in x)) { sv.disabled = true; sv.title = "SQL çalıştırılınca açılır"; }
     const ad = h("input", { value: b.ad || "", style: "min-width:220px" }), rk = h("input", { type: "color", value: b.renk || "#24466b" }), sr = h("input", { type: "number", value: b.sira ?? 9, style: "width:70px" }), kd = h("input", { value: b.kod || "", maxlength: 5, style: "width:80px;text-transform:uppercase", disabled: !!b.kod });
-    const kay = h("button", { class: "btn ana", type: "button", on: { click: async () => { kay.disabled = true; try { await q(sb.rpc("yon_brans_kaydet", { p_kod: kd.value, p_ad: ad.value, p_renk: rk.value, p_sira: +sr.value })); if (!du.disabled) await q(sb.rpc("yon_brans_durum", { p_kod: kd.value.trim().toUpperCase(), p_kisa: ka.value, p_durum: du.value })); SAYFA = "ayar"; uygulama(); } catch (e) { kay.disabled = false; bilgi(`<h3>Kaydedilemedi</h3><p>${kac(hataMetni(e))}</p>`); } } } }, b.kod ? "Kaydet" : "Ekle");
+    const kay = h("button", { class: "btn ana", type: "button", on: { click: async () => { kay.disabled = true; try { await q(sb.rpc("yon_brans_kaydet", { p_kod: kd.value, p_ad: ad.value, p_renk: rk.value, p_sira: +sr.value })); if (!du.disabled) await q(sb.rpc("yon_brans_durum", { p_kod: kd.value.trim().toUpperCase(), p_kisa: ka.value, p_durum: du.value })); if (!sv.disabled) await q(sb.rpc("yon_brans_seviye", { p_kod: kd.value.trim().toUpperCase(), p_seviyeler: svOku(sv.value) })); SAYFA = "ayar"; uygulama(); } catch (e) { kay.disabled = false; bilgi(`<h3>Kaydedilemedi</h3><p>${kac(hataMetni(e))}</p>`); } } } }, b.kod ? "Kaydet" : "Ekle");
     const sil = b.kod ? h("button", { class: "btn", type: "button", on: { click: async () => { if (!confirm(`${b.ad} branşı silinsin mi?`)) return; try { await q(sb.rpc("yon_brans_sil", { p_kod: b.kod })); SAYFA = "ayar"; uygulama(); } catch (e) { bilgi(`<h3>Silinemedi</h3><p>${kac(hataMetni(e))}</p>`); } } } }, "Sil") : null;
-    return h("tr", {}, h("td", {}, kd), h("td", {}, ad), h("td", {}, ka), h("td", {}, du), h("td", {}, rk), h("td", {}, sr), h("td", { class: "sayi" }, b.kod ? String(K[b.kod] || 0) : ""), h("td", { style: "white-space:nowrap" }, kay, " ", sil)); };
-  ic.append(h("div", { class: "kart" }, h("h3", {}, "Branşlar"), h("p", { class: "not" }, "İçeriği olan branş silinemez. Açık bir branş öğrenciye, o branşın konuları yüklendiğinde görünür. Yakında: öğretmen ve yönetici branş kartlarında soluk görür. Kapalı: hiçbir yerde görünmez. Kısa ad menüde ve kartlarda kullanılır."),
-    yonTablo(["Kod", "Ad", "Kısa ad", "Durum", "Renk", "Sıra", "Konu", ""], [...B.map(satir), satir({})])));
+    return h("tr", {}, h("td", {}, kd), h("td", {}, ad), h("td", {}, ka), h("td", {}, du), h("td", {}, sv), h("td", {}, rk), h("td", {}, sr), h("td", { class: "sayi" }, b.kod ? String(K[b.kod] || 0) : ""), h("td", { style: "white-space:nowrap" }, kay, " ", sil)); };
+  ic.append(h("div", { class: "kart" }, h("h3", {}, "Branşlar"), h("p", { class: "not" }, "İçeriği olan branş silinemez. Açık bir branş öğrenciye, o branşın konuları yüklendiğinde görünür. Yakında: öğretmen ve yönetici branş kartlarında soluk görür. Kapalı: hiçbir yerde görünmez. Kısa ad menüde ve kartlarda kullanılır. Sınıflar: branşın okutulduğu sınıflar (ör. Sosyal Bilgiler 4-7, İnkılap Tarihi 8, 12); boş bırakılırsa her sınıfta görünür. Bir sınıfta okutulmayan Sosyal Bilgiler, o sınıfta İnkılap Tarihi olarak gösterilir."),
+    yonTablo(["Kod", "Ad", "Kısa ad", "Durum", "Sınıflar", "Renk", "Sıra", "Konu", ""], [...B.map(satir), satir({})])));
 },
 };
 
@@ -11015,6 +11029,10 @@ async function belgeListe() {
   L.forEach(b => { BELGE_AD[b.id] = `${b.sinif}. sınıf · ${b.donem} · ${b.ad}`; });
   return L.sort((a, b) => a.sinif - b.sinif || belgeDonemSira(a.donem) - belgeDonemSira(b.donem) || a.donem.localeCompare(b.donem, "tr") || belgeDersSira(a.ders) - belgeDersSira(b.ders) || a.ders.localeCompare(b.ders, "tr") || a.ad.localeCompare(b.ad, "tr"));
 }
+// 24.12.2026: belgelerin "ders" adı branşla eşleştirilir (ad ya da kısa ad); eşleşmeyen belge her branşta görünür
+const dersBransKod = d => { const x = String(d || "").trim().toLocaleLowerCase("tr"); if (!x) return null;
+  const T = BRANS_TABLO.length ? BRANS_TABLO.map(b => [b.kod, [b.ad, b.kisa_ad]]) : Object.entries(BRANS_AD).map(([k, a]) => [k, [a]]);
+  const e = T.find(([k, A]) => A.some(a => a && (a.toLocaleLowerCase("tr") === x || x.startsWith(a.toLocaleLowerCase("tr"))))); return e ? e[0] : null; };
 const belgeKurulmamis = e => /belgeler|bucket|PGRST20[25]|does not exist|schema cache/i.test(String(e && e.message || e)) ? "Yazılılar bölümü henüz kurulmamış: Supabase'te 27_belgeler.sql çalıştırılmalı." : hataMetni(e);
 
 // PDF'i site içinde açar. Öğrenci için indirme düğmesi yok; sayfalar resim olarak gösterilir ve adı silik yazılır.
@@ -11052,7 +11070,7 @@ async function belgeSayfa(ic) {
       : ogt ? "Yönetimin yüklediği yazılılar ve derste çözülecek sorular. \"Derste aç\" ile online tahtada açıp üzerine yazabilirsiniz."
       : "Okulunun yazılı provaları. Görüntüle ile aç; indirme izni olanları bilgisayarına indirebilirsin."));
   const yer = h("div", { class: "belge-alan" }); ic.append(yer);
-  let L; try { L = await belgeListe(); } catch (e) { yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, belgeKurulmamis(e)))); if (yon) yer.prepend(belgeYukleKarti([], () => { SAYFA = "yazili"; uygulama(); })); return; }
+  let L; try { L = await belgeListe(); if (ROL === "ogr" && bransSorulur("ogr", "calisma")) L = L.filter(b => { const k = dersBransKod(b.ders); return !k || k === BRANS; }); } catch (e) { yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, belgeKurulmamis(e)))); if (yon) yer.prepend(belgeYukleKarti([], () => { SAYFA = "yazili"; uygulama(); })); return; }
   const yenile = () => { SAYFA = "yazili"; uygulama(); };
   let sv = BELGE_SINIF ?? depo.al("belge_sinif", null);
   if (!BELGE_SINIFLAR.includes(sv)) { const s = ROL === "ogr" ? Math.min(12, Math.max(1, aktifSeviye())) : null; sv = s || (BELGE_SINIFLAR.find(x => L.some(b => b.sinif === x)) || 5); }
@@ -11523,6 +11541,9 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 116, tarih: "2026-12-24", baslik: "8. sınıfta İnkılap Tarihi", maddeler: ["Branşların okutulduğu sınıflar tanımlandı: Sosyal Bilgiler 4–7. sınıflarda, T.C. İnkılap Tarihi 8. (ve 12.) sınıfta görünür.", "8. sınıfta Sosyal Bilgiler işaretli bir sınıf, branş kartlarında ve sınıf ayarlarında İnkılap Tarihi olarak gösterilir.", "Ayarlar → Branşlar kartına Sınıflar sütunu eklendi (ör. 4-7 ya da 8, 12); boş bırakılan branş her sınıfta görünür."], kurulum: "Supabase SQL düzenleyicisinde 326_brans_siniflar.sql çalıştırılır (önce 311 çalıştırılmış olmalı). Portal dosyası Siteyi_Yukle.bat ile yüklenir." },
+  { no: 115, tarih: "2026-12-24", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.6 konusuna \"Sekiz sabunu en az kartonla nasıl paketleriz?\" keşfetme etkinliği eklendi. Öğrenci sekiz küp sabunu farklı dizer, hacmin aynı kaldığını ama yüzey alanının değiştiğini keşfeder ve paketleme problemleri çözer.", "7.4.5 akvaryum etkinliğine fotoğraf eklendi."] },
+  { no: 114, tarih: "2026-12-24", baslik: "Öğrenci menüsü: Yazılılar, Ödevlerim ve Denemeler", maddeler: ["Yazılılar da Çalışma masası'na taşındı; birden çok branş açıkken seçili branşın yazılıları listelenir.", "Ödevlerim ve Denemeler menüde ayrı başlık oldu. Ödevlerim bütün branşların ödevlerini birlikte gösterir.", "Ödev, yazılı ve deneme grubu kaldırıldı."], kurulum: "Portal dosyası Siteyi_Yukle.bat ile yüklenir; SQL gerekmez." },
   { no: 113, tarih: "2026-12-24", baslik: "Menü: önce branş, sonra içerik", maddeler: ["Çalışma masası (öğrenci) ve İçerik (yönetici) menüleri artık önce branş kartlarını açıyor; seçilen branşın içerikleri ondan sonra geliyor. Tek branş varsa kartlar atlanır, menü eskisi gibi çalışır.", "Sayfanın üstündeki branş adının yanındaki Branş değiştir düğmesi kartları yeniden açar. Son çalışılan branş kartta işaretlenir.", "Yazılıya hazırlan, Çalışma masası grubuna taşındı. Soru havuzundaki hatalar, terim defteri ve yazılıya hazırlan seçili branşa göre süzülüyor.", "Ödevlerim branşlara ayrılmadı; birden çok branş olduğunda her ödevin branşı yazılır ve üstte branş süzgeci çıkar.", "Branş adları, renkleri ve durumları (açık, yakında, kapalı) artık veritabanındaki branş tablosundan okunuyor; Ayarlar'daki Branşlar kartından düzenlenir."], kurulum: "Supabase SQL düzenleyicisinde 311_brans_menu.sql çalıştırılır. Portal dosyası Siteyi_Yukle.bat ile yüklenir." },
   { no: 112, tarih: "2026-12-24", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.5 konusuna \"Akvaryuma kaç litre su gerekir?\" keşfetme etkinliği eklendi. Öğrenci 1 litrenin 1 desimetreküpü doldurduğunu görür, hacim birimleri arasındaki 1 000 katı keşfeder ve dereceli kapla hacim ölçer."] },
   { no: 111, tarih: "2026-12-24", baslik: "Rehberlik senaryoları: yeni yapı", maddeler: ["Rehberlik programı ekranında senaryo penceresi beş adımlı yeni yapıya geçti: açılış, duygu, bilgi çekirdeği, küçük adım ve kapanış. Her adımda konuşma metni (duraklama, vurgu ve kamera işaretleriyle), görüntü, ekran yazısı ve beden dili ayrı ayrı yazılıyor.", "Bilgi çekirdeği, seçilen akış, arka plan ve kapanış sorusu alanları eklendi. Konuşma metninin süresi duraklamalarla birlikte canlı hesaplanıyor; hedef 2-3 dakika.", "Senaryo PDF çıktısı yeni yapıyı adım adım basıyor. Eski yapıdaki senaryolar pencerede salt okunur olarak görünmeye devam ediyor.", "5. sınıfın 65 senaryosu yeni kurallara göre baştan yazıldı (307 numaralı SQL)."], kurulum: "Supabase SQL düzenleyicisinde 307_rehberlik_senaryo_5_v2.sql çalıştırılır. Portal dosyası Siteyi_Yukle.bat ile yüklenir." },
