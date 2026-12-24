@@ -252,7 +252,7 @@ textarea.au-yazi,.au-panel textarea{width:100%;resize:vertical}
 .tahta-cubuk-yer .tahta-cubuk{position:static;background:transparent;padding:0}
 .cozum-etiket{font:700 12px var(--f-govde);color:var(--soluk);letter-spacing:.04em;text-transform:uppercase}
 .tahta-cubuk-yer + .calisma-alani{border:1px solid var(--cizgi);border-top:0;border-radius:0 0 12px 12px}
-.brans-cubuk{display:flex;gap:8px;flex-wrap:wrap}.brans-cubuk button{border:2px solid var(--br);background:var(--yuzey);color:var(--br);border-radius:999px;padding:7px 16px;font-weight:800;cursor:pointer}.brans-cubuk button[aria-selected="true"]{background:var(--br);color:#fff}
+.brans-sec{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:6px}.brans-kart{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;border:1px solid var(--cizgi);border-top:6px solid var(--br);background:var(--yuzey);color:inherit;border-radius:14px;padding:16px;cursor:pointer;font:inherit;min-height:104px}.brans-kart b{font-size:1.08rem;color:var(--br)}.brans-kart small{color:var(--soluk,#6b7280)}.brans-kart:hover:not([disabled]),.brans-kart:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--br) 30%,transparent)}.brans-kart[aria-current="true"]{background:color-mix(in srgb,var(--br) 9%,var(--yuzey))}.brans-kart[disabled]{cursor:default;opacity:.55}.brans-kart .etiket{margin-top:auto}.brans-baslik{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}.brans-baslik .nokta{width:12px;height:12px;border-radius:50%;background:var(--br);display:inline-block}.brans-baslik b{color:var(--br)}.brans-cubuk{display:flex;gap:8px;flex-wrap:wrap}.brans-cubuk button{border:2px solid var(--br);background:var(--yuzey);color:var(--br);border-radius:999px;padding:7px 16px;font-weight:800;cursor:pointer}.brans-cubuk button[aria-selected="true"]{background:var(--br);color:#fff}
 .canli-serit{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-radius:14px;padding:12px 16px;background:var(--lacivert2);border-left:5px solid var(--lacivert)}.canli-serit div{display:flex;flex-direction:column;gap:2px}.canli-serit.simdi{background:var(--zayif2);border-left-color:var(--zayif)}
 .ogt-tahta{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--yuzey);border:1px solid var(--cizgi);border-radius:16px;padding:12px}
 .ogt-tahta:fullscreen{border-radius:0;padding:10px 14px;overflow:auto}
@@ -2036,7 +2036,7 @@ async function yukleIc() {
   let ot0 = null; if (yon) { try { ot0 = await q(sb.from("ogretmenler").select("*").eq("id", user.id).maybeSingle()); } catch (e) {} }
   YON_IKI = !!(yon && ot0); if (YON_IKI && depo.al("panel", "yon") === "ogt") yon = false;
   if (yon && await sekmeUyusmaz("yon")) return;
-  await duyuruYukle(); await kvideoYukle();
+  await duyuruYukle(); await kvideoYukle(); await bransYukle();
   if (yon) { ROL = "yon"; OGT = null; SINIF = null; SINIFLAR = []; try { videoYukle(await q(sb.from("videolar").select("test_id,no,url"))); } catch (e) {}
     SAYFA = SAYFA && menuVar("yon", SAYFA) ? SAYFA : "genel"; return uygulama(); }
   const ot = await q(sb.from("ogretmenler").select("*").eq("id", user.id).maybeSingle());
@@ -2650,7 +2650,7 @@ async function havuzSayfa(ic) {
   const ciz = async () => { bar.innerHTML = ""; alan.innerHTML = "";
     [["hata", "Hatalarım"], ["zor", "Zor sorular"], ["guzel", "Güzel sorular"]].forEach(([k, ad]) => bar.append(h("button", { type: "button", role: "tab", "aria-selected": String(k === sek), on: { click: () => { sek = k; depo.yaz("havuz_sekme", k); ciz(); } } }, ad)));
     if (sek === "hata") {
-      await nedenYukle(); const O = hataOgrendim(), T = benimHatalarim().filter(e => e.f && +e.f.seviye === aktifSeviye()), konular = [...new Map(T.map(e => [e.k, e.f])).values()];
+      await nedenYukle(); const O = hataOgrendim(), T = benimHatalarim().filter(e => e.f && +e.f.seviye === aktifSeviye() && fBrans(e.f) === BRANS), konular = [...new Map(T.map(e => [e.k, e.f])).values()];
       const fk = h("select", { "aria-label": "Konu" }, h("option", { value: "" }, "Bütün konular"), ...konular.map(f => h("option", { value: f.kod }, `${f.kod} ${f.ad}`)));
       const ft = h("select", { "aria-label": "Tür" }, h("option", { value: "" }, "Yanlış ve boş"), h("option", { value: "yanlis" }, "Yalnız yanlışlar"), h("option", { value: "bos" }, "Yalnız boşlar"));
       const fo = h("select", { "aria-label": "Durum" }, h("option", { value: "" }, `Hatalarım (${T.filter(e => !O.has(`${e.t}-${e.n}`)).length})`), h("option", { value: "arsiv" }, `Arşiv · öğrendiklerim (${T.filter(e => O.has(`${e.t}-${e.n}`)).length})`), h("option", { value: "hepsi" }, "Hepsi"));
@@ -2802,8 +2802,8 @@ function ogretmenEtkinlestir() {
 const MENU = {
   /* 09.12.2026: menü düzeni: Gelişimim telefonda ilk 4'e alındı; Duyuru ve bildirim adı öğretmenle aynı; Öğretmenlerim Hesabım'a; Hızlı okuma hazır olana kadar menüde yok (OGRS.okuma duruyor) */
   ogr: [["ana", "Ana sayfa", "ev", null, "mavi"],
-        ["calisma", "Çalışma masası", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["terim", "Terim defterim"]], "mor"],
-        ["odevyazili", "Ödev, yazılı ve deneme", "odev", [["odevler", "Ödevlerim"], ["yazilihaz", "Yazılıya hazırlan"], ["deneme", "Denemeler"], ["yazili", "Yazılılar"]], "turuncu"],
+        ["calisma", "Çalışma masası", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["terim", "Terim defterim"], ["yazilihaz", "Yazılıya hazırlan"]], "mor"],
+        ["odevyazili", "Ödev, yazılı ve deneme", "odev", [["odevler", "Ödevlerim"], ["deneme", "Denemeler"], ["yazili", "Yazılılar"]], "turuncu"],
         ["gelisim", "Gelişimim", "karne", [["genel", "Özetim"], ["karne", "Analizim"], ["basari", "Başarılarım"]], "yesil"],
         ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimlerim"]], "pembe"],
         ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"]], "turkuaz"],
@@ -2835,7 +2835,7 @@ function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayf
   const k = $("#kok"); k.innerHTML = "";
   const nav = h("nav", { "aria-label": "Ana menü" }), mnav = h("nav", { class: "mobil-nav", "aria-label": "Ana menü" });
   MENU[ROL].filter(menuGoster).forEach(m => { const [id, ad, ik, , renk] = m, A = menuAlt(ROL, m), S = A ? A.map(x => x[0]) : [id], aktif = S.includes(SAYFA) || S.includes(((typeof MENU_TAKMA !== "undefined" && MENU_TAKMA[ROL]) || {})[SAYFA]);
-    const git = () => { let s = S[0]; if (A) { const son = depo.al("grup_" + id, ""); if (S.includes(son)) s = son; } SAYFA = s; uygulama(); scrollTo(0, 0); };
+    const git = () => { let s = S[0]; if (A) { const son = depo.al("grup_" + id, ""); if (S.includes(son)) s = son; } SAYFA = s; BRANS_SECIM = bransSorulur(ROL, id) ? { grup: id, hedef: s } : null; uygulama(); scrollTo(0, 0); };
     const rz = menuRozet(id), b = () => h("button", { type: "button", class: "r-" + renk, "data-m": id, "aria-current": aktif ? "page" : false, title: rz ? `${ad} · ${rz} ${rozetAd(id)}` : null, on: { click: git } },
       h("span", { class: "nav-ikon" }, ikon(ik), rz ? h("span", { class: "rozet-say", "aria-label": `${rz} ${rozetAd(id)}` }, rz > 9 ? "9+" : String(rz)) : null), h("span", {}, ad)); nav.append(b()); mnav.append(b()); });
   const kim = ROL === "veli" ? h("div", { class: "kim" }, h("b", {}, VELI.ad), (KULLANICI && KULLANICI.email) || "") : ROL === "yon" ? h("div", { class: "kim" }, h("b", {}, "Yönetici"), (KULLANICI && KULLANICI.email) || "") : ROL === "ogr" ? h("div", { class: "kim" }, h("b", {}, BEN.takma_ad || BEN.kullanici_adi || "Öğrenci"), `${SINIF.ad}${/sınıf$/.test(SINIF.ad) ? "" : " sınıfı"}`, KREDI ? h("span", { class: "kredi-cip sayi" }, `${KREDI.bakiye.toplam || 0} kredi`) : null) : h("div", { class: "kim" }, h("b", {}, OGT.ad), SINIF ? `${SINIF.ad} · ${OGR.length} öğrenci` : "Henüz sınıf yok");
@@ -2865,9 +2865,12 @@ function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayf
   if (ROL === "yon" && innerWidth <= 860 && !ONIZLEME) ic.append(h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px" }, h("span", { class: "not" }, (KULLANICI && KULLANICI.email) || "Yönetici"), h("span", { style: "display:flex;gap:6px" }, h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim"), h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış"))));
   if (ROL === "ogr" && innerWidth <= 860) ic.append(h("div", { style: "display:flex;justify-content:space-between;align-items:center" }, h("span", { class: "not" }, `${BEN.numara} · ${BEN.takma_ad} · ${SINIF.ad}`), h("span", { style: "display:flex;gap:6px" }, h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim"), h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış"))));
   const GRUP = menuGrup(ROL, SAYFA); if (GRUP) ic.classList.add("r-" + GRUP[4]);
+  if (BRANS_SECIM && (!GRUP || GRUP[0] !== BRANS_SECIM.grup || !bransSorulur(ROL, GRUP[0]))) BRANS_SECIM = null;
+  if (BRANS_SECIM && kabuk !== true) { ic.append(bransSecEkrani(GRUP && GRUP[1])); return; }
+  const BGRUP = GRUP && bransSorulur(ROL, GRUP[0]); if (BGRUP && kabuk !== true) ic.append(bransBaslik(GRUP));
   if (GRUP && GRUP[3] && menuAlt(ROL, GRUP).length > 1) { depo.yaz("grup_" + GRUP[0], SAYFA);
     ic.append(h("div", { class: "alt-sekme", role: "tablist", "aria-label": GRUP[1] }, ...menuAlt(ROL, GRUP).map(([sid, sad]) => h("button", { type: "button", role: "tab", "aria-selected": String(sid === SAYFA), on: { click: () => { if (sid !== SAYFA) { SAYFA = sid; uygulama(); } } } }, sad)))); }
-  if (kabuk !== true && ROL !== "yon" && (ROL === "ogr" ? BRANSLI_OGR : BRANSLI_OGT).has(SAYFA)) { const bc = bransCubugu(); if (bc) ic.append(bc); }
+  if (kabuk !== true && !BGRUP && ROL !== "yon" && (ROL === "ogr" ? BRANSLI_OGR : BRANSLI_OGT).has(SAYFA)) { const bc = bransCubugu(); if (bc) ic.append(bc); }
   if (kabuk !== true && (ROL === "ogt" || ROL === "yon") && !ONIZLEME) ic.append(sifreIstekSerit());
   if (kabuk !== true) sadeBaslat(ic);
   if (kabuk !== true) try { const r = (ROL === "ogr" ? OGRS : ROL === "veli" ? VELIS : ROL === "yon" ? YONS : OGTS)[SAYFA](ic); if (r && r.catch) r.catch(e => { console.error(e); ic.append(h("p", { class: "ekran-yok" }, "Bu sayfa açılamadı: " + hataMetni(e))); }); } catch (e) { console.error(e); ic.append(h("p", { class: "ekran-yok" }, "Bu sayfa açılamadı: " + hataMetni(e))); }
@@ -4504,7 +4507,7 @@ function terimEkle(konu, sonra) {
   const dd = $("#dlg"); try { dd.showModal(); } catch (e) { dd.setAttribute("open", ""); } t.focus();
 }
 async function terimSayfa(ic) {
-  ic.append(bas("Terim defterim", "Matematik terimlerini kendi cümlelerinle yaz; tekrar kartlarıyla unutmamayı sağla.", h("button", { class: "btn ana", type: "button", on: { click: () => terimEkle("", () => uygulama()) } }, "+ Terim ekle")));
+  ic.append(bas("Terim defterim", `${BRANS_AD[BRANS] || "Ders"} terimlerini kendi cümlelerinle yaz; tekrar kartlarıyla unutmamayı sağla.`, h("button", { class: "btn ana", type: "button", on: { click: () => terimEkle("", () => uygulama()) } }, "+ Terim ekle")));
   await terimYukle();
   if (TERIM_YOK) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Terim defteri kurulmamış: Supabase'te 43_olcme.sql çalıştırılmalı."))); return; }
   const bekleyen = TERIM.filter(x => x.sonraki <= bugun()), ogrenilen = TERIM.filter(x => x.kutu >= 4).length;
@@ -4512,7 +4515,7 @@ async function terimSayfa(ic) {
     h("div", {}, h("span", { class: "o-ad" }, "Bugün tekrar"), h("span", { class: "o-sayi" }, String(bekleyen.length)), bekleyen.length ? h("button", { class: "btn ana", type: "button", style: "align-self:flex-start", on: { click: () => terimTekrar(bekleyen) } }, "Tekrara başla") : h("span", { class: "o-alt art" }, "bugünlük bitti")),
     h("div", {}, h("span", { class: "o-ad" }, "Öğrendiğin"), h("span", { class: "o-sayi" }, String(ogrenilen)), h("span", { class: "o-alt" }, "4. kutu ve üstü"))));
   const k = h("section", { class: "kart" }), ara = h("input", { type: "search", placeholder: "Terimlerde ara", "aria-label": "Terimlerde ara" }), L = h("div", { class: "liste" });
-  const ciz = () => { const t = ara.value.trim().toLocaleLowerCase("tr"); L.innerHTML = ""; const G = TERIM.filter(x => !t || (x.terim + " " + x.anlam).toLocaleLowerCase("tr").includes(t));
+  const ciz = () => { const t = ara.value.trim().toLocaleLowerCase("tr"); L.innerHTML = ""; const G = TERIM.filter(x => { const f0 = x.konu_kod && VERI.find(v => v.kod === x.konu_kod); return (!f0 || fBrans(f0) === BRANS) && (!t || (x.terim + " " + x.anlam).toLocaleLowerCase("tr").includes(t)); });
     if (!TERIM.length) L.append(bosEkran("✎", "Terim defterin boş", "Bir soruda ya da konu anlatımında yeni bir terim görünce \"+ Terim\" ile buraya ekle."));
     else if (!G.length) L.append(h("p", { class: "ekran-yok" }, "Eşleşen terim yok."));
     G.forEach(x => { const f = x.konu_kod && VERI.find(v => v.kod === x.konu_kod);
@@ -6522,6 +6525,41 @@ function auSonuclar(alan) {
 const BRANS_AD = { MAT: "Matematik", TUR: "Türkçe", FEN: "Fen Bilimleri", SOS: "Sosyal Bilgiler", TAR: "İnkılap Tarihi", ING: "İngilizce", DIN: "Din Kültürü" };
 const BRANS_RENK = { MAT: "#24466b", TUR: "#8a3ffc", FEN: "#1f9d55", SOS: "#c98a12", TAR: "#b5302a", ING: "#1f6fd1", DIN: "#5e6b7a" };
 const fBrans = f => f.brans || "MAT";
+// 24.12.2026 (çok branşa hazırlık): branş adları, renkleri ve durumları veritabanındaki branslar tablosundan okunur.
+// durum: acik (içeriği varsa öğrenciye görünür), yakinda (öğretmen ve yönetici "yakında" diye görür), kapali (hiç görünmez).
+// Tablo okunamazsa yukarıdaki sabit adlar kullanılır; portal eskisi gibi çalışır.
+let BRANS_TABLO = [];
+async function bransYukle() {
+  try { const L = await q(sb.from("branslar").select("*").order("sira")); BRANS_TABLO = L || [];
+    BRANS_TABLO.forEach(b => { BRANS_AD[b.kod] = b.kisa_ad || BRANS_AD[b.kod] || b.ad; if (b.renk) BRANS_RENK[b.kod] = b.renk; }); } catch (e) { console.warn("branş tablosu okunamadı", e); }
+}
+const bransDurum = b => { const x = BRANS_TABLO.find(y => y.kod === b); return x ? (x.durum || "acik") : "acik"; };
+// Menüde önce branş sorulan gruplar (rol → menü kimlikleri)
+const MENU_BRANSLI = { ogr: ["calisma"], ogt: [], veli: [], yon: ["icerikler"] };
+let BRANS_SECIM = null;   // { grup, hedef }: dolu olduğunda sayfa yerine branş kartları gösterilir
+// Seçim ekranındaki kartlar: [kod, açık mı]
+function bransSecenekleri() {
+  if (ROL === "yon") { const T = BRANS_TABLO.length ? BRANS_TABLO.map(b => b.kod) : Object.keys(BRANS_AD), H = [...new Set([...T, ...KATALOG_BRANS])];
+    return H.filter(b => bransDurum(b) !== "kapali").map(b => [b, KATALOG_BRANS.includes(b) && bransDurum(b) === "acik"]); }
+  const L = bransListesi().filter(b => bransDurum(b) !== "kapali").map(b => [b, bransDurum(b) === "acik"]);
+  if (ROL === "ogt") (OGT && OGT.brans || []).forEach(b => { if (!L.some(x => x[0] === b) && bransDurum(b) !== "kapali") L.push([b, false]); });
+  return ROL === "ogr" ? L.filter(x => x[1]) : L;
+}
+const bransliGrup = (rol, id) => (MENU_BRANSLI[rol] || []).includes(id);
+const bransSorulur = (rol, id) => bransliGrup(rol, id) && bransSecenekleri().length > 1;
+function bransSecEkrani(grupAd) {
+  const S = bransSecenekleri(), k = h("div", { class: "brans-sec" });
+  const konuSay = b => VERI.filter(f => fBrans(f) === b && (ROL === "yon" || f.program || +(f.seviye || 7) === aktifSeviye())).length;
+  S.forEach(([b, acik]) => { const n = konuSay(b);
+    k.append(h("button", { type: "button", class: "brans-kart", style: `--br:${BRANS_RENK[b] || "#24466b"}`, "aria-current": b === BRANS ? "true" : null, disabled: acik ? null : "",
+      on: { click: () => { if (!acik) return; BRANS = b; depo.yaz("brans", b); const hd = BRANS_SECIM && BRANS_SECIM.hedef; BRANS_SECIM = null; if (hd) SAYFA = hd; uygulama(); scrollTo(0, 0); } } },
+      h("b", {}, BRANS_AD[b] || b), h("small", {}, acik ? (n ? `${n} konu` : "İçerik hazırlanıyor") : "Yakında"), b === BRANS ? h("span", { class: "etiket e-mavi" }, "Son çalıştığın") : null)); });
+  return h("div", {}, bas(grupAd || "Branş seç", "Hangi dersle çalışmak istediğini seç."), k);
+}
+function bransBaslik(grup) {
+  return h("div", { class: "brans-baslik", style: `--br:${BRANS_RENK[BRANS] || "#24466b"}` }, h("span", { class: "nokta", "aria-hidden": "true" }), h("b", {}, BRANS_AD[BRANS] || BRANS),
+    h("button", { type: "button", class: "btn", on: { click: () => { BRANS_SECIM = { grup: grup[0], hedef: SAYFA }; uygulama(); scrollTo(0, 0); } } }, "Branş değiştir"));
+}
 const KATALOG_BRANS = [...new Set(VERI.map(fBrans))];
 let BRANS = depo.al("brans", KATALOG_BRANS[0] || "MAT");
 let SINIF_OGT = [], OGT_ADLARI = {};   // sinif_ogretmen satırları (sınıfıma katılanlar ve katıldıklarım), öğretmen adları
@@ -8158,12 +8196,14 @@ async ayar(ic) {
   ic.append(h("div", { class: "kart" }, h("h3", {}, "Öğretmen davet kodu"), h("p", { class: "not" }, "Yeni öğretmen hesap açarken bu kodu girer."), h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, kod,
     h("button", { class: "btn", type: "button", on: { click: () => navigator.clipboard?.writeText(OZET.davet_kodu).then(() => bilgi("<h3>Kopyalandı</h3>")).catch(() => {}) } }, "Kopyala"), yen)));
   const B = OZET.branslar || [], K = OZET.brans_kullanim || {};
-  const satir = b => { const ad = h("input", { value: b.ad || "", style: "min-width:220px" }), rk = h("input", { type: "color", value: b.renk || "#24466b" }), sr = h("input", { type: "number", value: b.sira ?? 9, style: "width:70px" }), kd = h("input", { value: b.kod || "", maxlength: 5, style: "width:80px;text-transform:uppercase", disabled: !!b.kod });
-    const kay = h("button", { class: "btn ana", type: "button", on: { click: async () => { kay.disabled = true; try { await q(sb.rpc("yon_brans_kaydet", { p_kod: kd.value, p_ad: ad.value, p_renk: rk.value, p_sira: +sr.value })); SAYFA = "ayar"; uygulama(); } catch (e) { kay.disabled = false; bilgi(`<h3>Kaydedilemedi</h3><p>${kac(hataMetni(e))}</p>`); } } } }, b.kod ? "Kaydet" : "Ekle");
+  const BD = { acik: "Açık", yakinda: "Yakında", kapali: "Kapalı" };
+  const satir = b => { const ka = h("input", { value: b.kisa_ad || "", placeholder: "menüde görünen", style: "width:140px" }), du = h("select", {}, ...Object.entries(BD).map(([v, a]) => h("option", { value: v }, a))); du.value = b.durum || "acik"; if (!B.some(x => "durum" in x)) { ka.disabled = du.disabled = true; ka.title = du.title = "311 numaralı SQL çalıştırılınca açılır"; }
+    const ad = h("input", { value: b.ad || "", style: "min-width:220px" }), rk = h("input", { type: "color", value: b.renk || "#24466b" }), sr = h("input", { type: "number", value: b.sira ?? 9, style: "width:70px" }), kd = h("input", { value: b.kod || "", maxlength: 5, style: "width:80px;text-transform:uppercase", disabled: !!b.kod });
+    const kay = h("button", { class: "btn ana", type: "button", on: { click: async () => { kay.disabled = true; try { await q(sb.rpc("yon_brans_kaydet", { p_kod: kd.value, p_ad: ad.value, p_renk: rk.value, p_sira: +sr.value })); if (!du.disabled) await q(sb.rpc("yon_brans_durum", { p_kod: kd.value.trim().toUpperCase(), p_kisa: ka.value, p_durum: du.value })); SAYFA = "ayar"; uygulama(); } catch (e) { kay.disabled = false; bilgi(`<h3>Kaydedilemedi</h3><p>${kac(hataMetni(e))}</p>`); } } } }, b.kod ? "Kaydet" : "Ekle");
     const sil = b.kod ? h("button", { class: "btn", type: "button", on: { click: async () => { if (!confirm(`${b.ad} branşı silinsin mi?`)) return; try { await q(sb.rpc("yon_brans_sil", { p_kod: b.kod })); SAYFA = "ayar"; uygulama(); } catch (e) { bilgi(`<h3>Silinemedi</h3><p>${kac(hataMetni(e))}</p>`); } } } }, "Sil") : null;
-    return h("tr", {}, h("td", {}, kd), h("td", {}, ad), h("td", {}, rk), h("td", {}, sr), h("td", { class: "sayi" }, b.kod ? String(K[b.kod] || 0) : ""), h("td", { style: "white-space:nowrap" }, kay, " ", sil)); };
-  ic.append(h("div", { class: "kart" }, h("h3", {}, "Branşlar"), h("p", { class: "not" }, "İçeriği olan branş silinemez. Portalda bir branş, o branşın konuları yüklendiğinde görünür."),
-    yonTablo(["Kod", "Ad", "Renk", "Sıra", "Konu", ""], [...B.map(satir), satir({})])));
+    return h("tr", {}, h("td", {}, kd), h("td", {}, ad), h("td", {}, ka), h("td", {}, du), h("td", {}, rk), h("td", {}, sr), h("td", { class: "sayi" }, b.kod ? String(K[b.kod] || 0) : ""), h("td", { style: "white-space:nowrap" }, kay, " ", sil)); };
+  ic.append(h("div", { class: "kart" }, h("h3", {}, "Branşlar"), h("p", { class: "not" }, "İçeriği olan branş silinemez. Açık bir branş öğrenciye, o branşın konuları yüklendiğinde görünür. Yakında: öğretmen ve yönetici branş kartlarında soluk görür. Kapalı: hiçbir yerde görünmez. Kısa ad menüde ve kartlarda kullanılır."),
+    yonTablo(["Kod", "Ad", "Kısa ad", "Durum", "Renk", "Sıra", "Konu", ""], [...B.map(satir), satir({})])));
 },
 };
 
@@ -11483,6 +11523,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 113, tarih: "2026-12-24", baslik: "Menü: önce branş, sonra içerik", maddeler: ["Çalışma masası (öğrenci) ve İçerik (yönetici) menüleri artık önce branş kartlarını açıyor; seçilen branşın içerikleri ondan sonra geliyor. Tek branş varsa kartlar atlanır, menü eskisi gibi çalışır.", "Sayfanın üstündeki branş adının yanındaki Branş değiştir düğmesi kartları yeniden açar. Son çalışılan branş kartta işaretlenir.", "Yazılıya hazırlan, Çalışma masası grubuna taşındı. Soru havuzundaki hatalar, terim defteri ve yazılıya hazırlan seçili branşa göre süzülüyor.", "Ödevlerim branşlara ayrılmadı; birden çok branş olduğunda her ödevin branşı yazılır ve üstte branş süzgeci çıkar.", "Branş adları, renkleri ve durumları (açık, yakında, kapalı) artık veritabanındaki branş tablosundan okunuyor; Ayarlar'daki Branşlar kartından düzenlenir."], kurulum: "Supabase SQL düzenleyicisinde 311_brans_menu.sql çalıştırılır. Portal dosyası Siteyi_Yukle.bat ile yüklenir." },
   { no: 112, tarih: "2026-12-24", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.5 konusuna \"Akvaryuma kaç litre su gerekir?\" keşfetme etkinliği eklendi. Öğrenci 1 litrenin 1 desimetreküpü doldurduğunu görür, hacim birimleri arasındaki 1 000 katı keşfeder ve dereceli kapla hacim ölçer."] },
   { no: 111, tarih: "2026-12-24", baslik: "Rehberlik senaryoları: yeni yapı", maddeler: ["Rehberlik programı ekranında senaryo penceresi beş adımlı yeni yapıya geçti: açılış, duygu, bilgi çekirdeği, küçük adım ve kapanış. Her adımda konuşma metni (duraklama, vurgu ve kamera işaretleriyle), görüntü, ekran yazısı ve beden dili ayrı ayrı yazılıyor.", "Bilgi çekirdeği, seçilen akış, arka plan ve kapanış sorusu alanları eklendi. Konuşma metninin süresi duraklamalarla birlikte canlı hesaplanıyor; hedef 2-3 dakika.", "Senaryo PDF çıktısı yeni yapıyı adım adım basıyor. Eski yapıdaki senaryolar pencerede salt okunur olarak görünmeye devam ediyor.", "5. sınıfın 65 senaryosu yeni kurallara göre baştan yazıldı (307 numaralı SQL)."], kurulum: "Supabase SQL düzenleyicisinde 307_rehberlik_senaryo_5_v2.sql çalıştırılır. Portal dosyası Siteyi_Yukle.bat ile yüklenir." },
   { no: 110, tarih: "2026-12-24", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.4 konusuna \"Kamyonetin kasasına kaç koli sığar?\" keşfetme etkinliği eklendi. Öğrenci kamyonet kasasını birim küp kolilerle doldurur, üç yönden katman sayar ve hacmi taban alanı · yükseklik ile hesaplar."] },
@@ -12516,12 +12557,12 @@ function kalanEtiket(son, bitti) {
 function odevListesi() {
   const S = benimSonuc(), L = [], sinifOgt = SINIF && SINIF.ogretmen_id;
   (ODEV || []).forEach(o => { const x = TID[o.test_id]; if (!x) return; const s = S[o.test_id], tas = taslak(o.test_id), n = x.t.sorular.length, cev = tas ? tas.filter(Boolean).length : 0;
-    L.push({ tur: "test", id: o.id, baslik: `${fAd(x.f)} · ${tlabel(x)}`, alt: `${n} soruluk test`, ogt: o.ogretmen_id || sinifOgt, verildi: o.olusturma, son: o.son_gun, bitti: !!s,
+    L.push({ tur: "test", brans: fBrans(x.f), id: o.id, baslik: `${fAd(x.f)} · ${tlabel(x)}`, alt: `${n} soruluk test`, ogt: o.ogretmen_id || sinifOgt, verildi: o.olusturma, son: o.son_gun, bitti: !!s,
       ilerleme: s ? null : cev ? [cev, n] : null, sonuc: s ? `${s.dogru} doğru · %${s.yuzde}` : null,
       eylem: () => optikAc(o.test_id), eylemAd: s ? "İncele" : cev ? `Kaldığın yerden devam (${cev}/${n})` : "Başla" }); });
   (typeof AUODEV !== "undefined" ? AUODEV : []).forEach(o => { const z = auOzet(o, BEN.id), f = AUK[o.cikti_kod];
     const yarim = o.sorular.filter(no => depo.al(`au_${BEN.id}_${o.id}_${no}`, null)).length, bitti = z.gon >= z.n && !z.iade;
-    L.push({ tur: "acik", id: o.id, baslik: o.baslik, alt: `${o.cikti_kod} ${f ? f.ad : ""} · ${z.n} açık uçlu soru`, ogt: o.ogretmen_id, verildi: o.olusturma, son: o.son_gun, bitti,
+    L.push({ tur: "acik", brans: f ? fBrans(f) : null, id: o.id, baslik: o.baslik, alt: `${o.cikti_kod} ${f ? f.ad : ""} · ${z.n} açık uçlu soru`, ogt: o.ogretmen_id, verildi: o.olusturma, son: o.son_gun, bitti,
       ilerleme: bitti ? null : [z.gon, z.n], iade: z.iade, sonuc: z.pu ? `${z.top} puan` : null, yarim,
       eylem: () => auAc(o.id), eylemAd: bitti ? "İncele" : z.iade ? "Düzeltmeyi yap" : z.gon || yarim ? "Kaldığın yerden devam" : "Başla" }); });
   (DOSYA_ODEV || []).forEach(o => L.push({ tur: "dosya", id: o.id, baslik: o.baslik, alt: o.aciklama || "Dosya ödevi", ogt: o.ogretmen_id, verildi: o.olusturma, son: o.son_gun, bitti: DOSYA_INDIR.has(o.id), dosya: o }));
@@ -12547,7 +12588,13 @@ async function ogrOdevlerim(ic) {
   { const y = h("div"); ic.append(y); ogrA3Bolum(y); }
   const yer = h("p", { class: "not" }, "Yükleniyor…"); ic.append(yer);
   await Promise.all([ogtAdlari(), (typeof auYukle === "function" ? auYukle() : null), dosyaOdevYukle()]); yer.remove();
-  const L = odevListesi();
+  const L0 = odevListesi(), BL = [...new Set(L0.map(x => x.brans).filter(Boolean))];
+  /* 24.12.2026: ödevler branşa göre ayrılmaz (teslim tarihi kaçmasın); birden çok branş varsa adı yazılır ve süzülebilir */
+  if (BL.length > 1) L0.forEach(x => { if (x.brans) x.alt = `${BRANS_AD[x.brans] || x.brans} · ${x.alt}`; });
+  let obr = depo.al("odev_brans", ""); if (obr && !BL.includes(obr)) obr = "";
+  const L = obr ? L0.filter(x => !x.brans || x.brans === obr) : L0;
+  if (BL.length > 1) { const bs = h("select", { "aria-label": "Branş", style: "margin:0 0 10px" }, h("option", { value: "" }, "Bütün branşlar"), ...BL.map(b => h("option", { value: b }, BRANS_AD[b] || b))); bs.value = obr;
+    bs.onchange = () => { depo.yaz("odev_brans", bs.value); uygulama(); }; ic.append(bs); }
   let tur = depo.al("odev_tur", ""); if (tur === "acik") tur = "";   /* 12.12.2026: Açık uçlu sekmesi kalktı; açık uçlu ödevler Hepsi'nde görünür */
   const sek = h("div", { class: "odev-sekme", role: "tablist" }), govde = h("div", { class: "odev-alan" });
   const ciz = () => { sek.innerHTML = ""; [["", "Hepsi"], ["test", "Test"], ["dosya", "Dosya"]].forEach(([v, a]) => { const n = L.filter(x => (!v || x.tur === v) && !x.bitti).length;
@@ -12596,13 +12643,14 @@ OGRS.odevler = ic => ogrOdevlerim(ic);
 // Öğrenci yazılı tarihini girer (takvimde görünür), kazanımlardan kaç açık uçlu soru çıkacağını seçer;
 // portal soru kağıdını (okul, sınıf, numara bilgisiyle, her sorunun altında cevap yeri) ve çözüm kağıdını hazırlar.
 let OGRYAZILI = null, OGRYAZILI_HATA = null, YZ_SEC = null, YZ_COZ_GOSTER = false;
+let YZ_BRANS_SUTUN = true;   // 24.12.2026: ogr_yazili.brans sütunu (311 numaralı SQL) yoksa kayıt eskisi gibi branşsız yapılır
 async function ogrYaziliYukle(zorla) {
   if (OGRYAZILI && !zorla) return OGRYAZILI;
-  try { OGRYAZILI = await q(sb.from("ogr_yazili").select("*").order("tarih", { ascending: true, nullsFirst: false })); OGRYAZILI_HATA = null; }
+  try { OGRYAZILI = await q(sb.from("ogr_yazili").select("*").order("tarih", { ascending: true, nullsFirst: false })); OGRYAZILI_HATA = null; YZ_BRANS_SUTUN = !OGRYAZILI.length || "brans" in OGRYAZILI[0]; }
   catch (e) { OGRYAZILI = []; OGRYAZILI_HATA = /ogr_yazili|PGRST20[25]|does not exist|schema cache/i.test(String(e && (e.message || e))) ? "Yazılı hazırlama tablosu kurulmamış: Supabase'te 245_ogrenci_yazili.sql çalıştırılmalı." : hataMetni(e); }
   return OGRYAZILI;
 }
-const yzKazanimlar = () => VERI.filter(f => +f.seviye === +ogrDuzey(BEN) && (f.au || []).length);
+const yzKazanimlar = () => VERI.filter(f => +f.seviye === +ogrDuzey(BEN) && fBrans(f) === BRANS && (f.au || []).length);
 function yzKarisik(A) { A = A.slice(); for (let i = A.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [A[i], A[j]] = [A[j], A[i]]; } return A; }
 // daha önce başka yazılılarında çıkan sorular ("kod-no"); haric: o yazılı hariç tutulur (yeniden seçerken)
 const yzKullanilan = haric => { const S = new Set(); (OGRYAZILI || []).forEach(y => { if (y.id !== haric) (y.kapsam || []).forEach(k => (k.sorular || []).forEach(n => S.add(`${k.kod}-${n}`))); }); return S; };
@@ -12794,7 +12842,7 @@ async function yzYazdir(y, cozumlu) {
 async function yaziliHazirlaSayfa(ic) {
   ic.append(bas("Yazılıya hazırlan", "Yazılı tarihini gir, hangi kazanımdan kaç soru çıkacağını sen belirle. Portal sana kendi bilgilerinle soru kağıdı ve çözüm kağıdı hazırlasın."));
   const yer = h("div"); ic.append(yer); yer.append(h("p", { class: "not" }, "Yükleniyor…"));
-  const L = await ogrYaziliYukle(true); yer.innerHTML = "";
+  const L = (await ogrYaziliYukle(true) || []).filter(y => (y.brans || "MAT") === BRANS); yer.innerHTML = "";
   if (OGRYAZILI_HATA) { yer.append(h("div", { class: "kart uyari-kart" }, h("p", { style: "margin:0" }, OGRYAZILI_HATA))); return; }
   if (YZ_SEC) { const y = L.find(x => x.id === YZ_SEC); if (y) return yzGoster(yer, y); YZ_SEC = null; }
   // ---- yazılılarım ----
@@ -12845,7 +12893,7 @@ async function yaziliHazirlaSayfa(ic) {
     if (!kapsam.length) { durum.textContent = "En az bir kazanımdan soru seçmelisin."; return; }
     kaydet.disabled = true; durum.textContent = "Hazırlanıyor…";
     try { const s = YZ_SURE;   // yazılı süresi sabit 40 dk
-      const r = await q(sb.from("ogr_yazili").insert({ ad: ad.value.trim() || `Matematik ${donem.value}. dönem ${no.value}. yazılı`, donem: +donem.value, yazili_no: +no.value, tarih: tarih.value || null, sure_dk: s, kapsam }).select().single());
+      const r = await q(sb.from("ogr_yazili").insert({ ...(YZ_BRANS_SUTUN ? { brans: BRANS } : {}), ad: ad.value.trim() || `${BRANS_AD[BRANS] || "Matematik"} ${donem.value}. dönem ${no.value}. yazılı`, donem: +donem.value, yazili_no: +no.value, tarih: tarih.value || null, sure_dk: s, kapsam }).select().single());
       YZ_SEC = r.id; YZ_COZ_GOSTER = false; OGRYAZILI = null; uygulama(); }
     catch (e) { kaydet.disabled = false; durum.textContent = hataMetni(e); } };
   kart.append(ozet, h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px" }, kaydet, durum)); guncelle();
