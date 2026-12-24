@@ -221,6 +221,13 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
 .kredi-cip{display:block;width:fit-content;margin-top:6px;padding:2px 9px;border-radius:999px;background:var(--optik);color:#fff;font-size:12px;font-weight:700}
 .kredi-ozet{display:grid;grid-template-columns:auto auto;gap:4px 18px;justify-content:start;margin:12px 0;padding:10px 14px;border:1px solid var(--cizgi);border-radius:12px}
 .odeme-test{background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:14px;color:#6b4e00}.hata-not:empty{display:none}.odeme-bekle{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#eaf2fb;border:1px solid #b9d1ec;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:14px;color:#24466b}.odeme-liste{display:flex;flex-direction:column}.odeme-sat{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--kagit)}.odeme-sat:first-child{border-top:0}.odeme-sat>div{display:flex;flex-direction:column;gap:2px}.hata-not{color:#b3261e}
+/* 25.12.2026: görevine göre gruplanan alanlar çerçeve içinde */
+.grup{border:1px solid var(--cizgi);border-radius:16px;padding:14px;background:color-mix(in srgb,var(--kagit) 70%,var(--yuzey));display:flex;flex-direction:column;gap:10px;min-width:0}
+.grup-bas{margin:0;font:700 12px var(--f-govde);letter-spacing:.06em;text-transform:uppercase;color:var(--soluk)}
+.grup>.kart,.grup>.kredi-kutular,.grup>.devam-sekme,.grup>.ok-alt{margin:0}.grup .okul-grup:last-child{margin-bottom:0}
+.grup+.grup,.grup+.kart,.kart+.grup{margin-top:12px}
+.grup-iki{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 4px}.grup-iki>.grup{justify-content:flex-start}
+@media (max-width:760px){.grup-iki{grid-template-columns:1fr}}
 .kredi-kutular{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:8px}
 .kredi-kutu{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .kredi-kutu span{font-size:13px;color:var(--soluk);font-weight:700}.kredi-kutu b{font-size:26px;color:var(--lacivert)}.kredi-kutu small{font-size:12px;color:var(--soluk)}
@@ -8197,8 +8204,8 @@ async sinif(ic) {
             h("td", { class: "sayi" }, `${s.ogrenci} (${s.giris_yapan ?? 0} giriş)`), h("td", { class: "sayi" }, String(s.sonuc)),
             h("td", {}, s.ortalama != null ? h("span", { class: "etiket e-" + renk(s.ortalama) + " sayi" }, `%${s.ortalama}`) : "–"), h("td", {}, s.son_sonuc ? gun(s.son_sonuc) : "–"), son); })))); }); };
   fil.onchange = fdur.onchange = ara.oninput = ciz;
-  ic.append(h("div", { class: "kredi-kutular" }, kutu("Okul", new Set(S.map(s => s.okul_id || s.okul).filter(Boolean)).size), kutu("Sınıf", S.length), kutu("Öğretmeni atanmamış", S.filter(s => !s.ogretmen_id).length), kutu("Öğrenci", S.reduce((a, s) => a + +(s.ogrenci || 0), 0))),
-    h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0" }, fil, fdur, ara), h("p", { class: "not", style: "margin:10px 0 0" }, "Öğrenci eklemek, silmek ya da şifre yenilemek için: okulun satırını açın, sınıfın yanındaki “Öğrenciler · ekle / sil” düğmesine basın. Öğrenci listesi bu sayfanın en altında açılır; yeni öğrenci için üstteki “＋ Yeni öğrenci” ve “⬆ Toplu yükle” düğmelerini kullanın.")), liste, ayr); ciz();
+  ic.append(grupKutu("Genel durum", h("div", { class: "kredi-kutular" }, kutu("Okul", new Set(S.map(s => s.okul_id || s.okul).filter(Boolean)).size), kutu("Sınıf", S.length), kutu("Öğretmeni atanmamış", S.filter(s => !s.ogretmen_id).length), kutu("Öğrenci", S.reduce((a, s) => a + +(s.ogrenci || 0), 0)))),
+    h("section", { class: "grup grup-suz", "aria-label": "Süz ve ata" }, h("p", { class: "grup-bas" }, "Süz ve ata"), h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0" }, fil, fdur, ara), h("p", { class: "not", style: "margin:10px 0 0" }, "Öğrenci eklemek, silmek ya da şifre yenilemek için: okulun satırını açın, sınıfın yanındaki “Öğrenciler · ekle / sil” düğmesine basın. Öğrenci listesi bu sayfanın en altında açılır; yeni öğrenci için üstteki “＋ Yeni öğrenci” ve “⬆ Toplu yükle” düğmelerini kullanın."))), grupKutu("Okullar ve sınıflar", liste), ayr); ciz();
   /* 08.12.2026: toplu öğretmen atama: süzgeçteki (il, arama) öğretmeni atanmamış sınıfların hepsini seçilen öğretmene bağlar */
   if (!eski) { const ts = h("select", { "aria-label": "Atanacak öğretmen" }, h("option", { value: "" }, "Öğretmen seç"), ...(OZET.ogretmenler || []).filter(t => t.aktif !== false).map(t => h("option", { value: t.id }, t.ad)));
     const dz = h("small", { class: "not", role: "status" }), dg = h("button", { class: "btn ana", type: "button" }, "Atanmamış sınıfları ata");
@@ -8211,7 +8218,7 @@ async sinif(ic) {
       OZET = null; dg.disabled = false; dz.textContent = hata ? `${n} sınıf atandı; durdu: ${hata}` : `✓ ${n} sınıf atandı.`; say(); ciz(); };
     const kf = ic.querySelector(".kredi-kutular"); const kart = h("div", { class: "kart" }, h("h4", { style: "margin:0 0 6px" }, "Toplu öğretmen atama"), h("p", { class: "not", style: "margin:0 0 8px" }, "Yukarıdaki il ve arama süzgecine uyan, öğretmeni olmayan sınıfların hepsini seçtiğiniz öğretmene bağlar. Öğretmeni olan sınıflara dokunmaz."),
       h("div", { class: "ok-alt", style: "margin:0;flex-wrap:wrap;gap:8px;align-items:center" }, ts, dg, dz));
-    const sk = kf && kf.nextElementSibling; if (sk) sk.after(kart); else ic.append(kart); }
+    const gs = ic.querySelector(".grup-suz"); if (gs) gs.append(kart); else if (kf && kf.nextElementSibling) kf.nextElementSibling.after(kart); else ic.append(kart); }
 },
 async ayar(ic) {
   ic.append(bas("Ayarlar", "Öğretmen davet kodu, branş listesi ve özel içerik deposu."));
@@ -11488,11 +11495,12 @@ function mebYukleKart(SAY, yenile) {
 }
 YONS.okullar = ic => yonOkullar(ic);
 // ---------- yönetici: bütün öğrenciler (49_ogrenci_yonetim.sql) ----------
+const grupKutu = (ad, ...ic) => h("section", { class: "grup", "aria-label": ad }, h("p", { class: "grup-bas" }, ad), ...ic.filter(Boolean));
 async function yonOgrenciler(ic, zorla) {
   ic.append(bas("Öğrenciler", "Bütün öğrencileri, okul sınıflarını ve okul dışı kayıtları buradan yönetin. Silinen öğrenci arşive gider; arşivden geri alınabilir ya da kalıcı silinebilir."));
   const gor = zorla || depo.al("yon_ogr_gor", "ogr"), git = k => { depo.yaz("yon_ogr_gor", k); SAYFA = "ogrenciler"; uygulama(); };
-  ic.append(h("div", { class: "ok-alt", style: "margin:0 0 10px;flex-wrap:wrap" }, h("button", { class: "btn ana", type: "button", on: { click: () => yonYeniOgrenci(r => { SAYFA = "ogrenciler"; uygulama(); ogrBilgiPencere(r, () => { SAYFA = "ogrenciler"; uygulama(); }); }) } }, "＋ Yeni öğrenci"), h("button", { class: "btn ana", type: "button", on: { click: () => yonTopluYukle(() => { SAYFA = "ogrenciler"; uygulama(); }) } }, "⬆ Toplu yükle (sınıfa)")));
-  ic.append(h("div", { class: "devam-sekme", role: "tablist", "aria-label": "Öğrenci görünümü", style: "margin:0 0 12px" }, ...[["ogr", "Tüm öğrenciler"], ["sinif", "Sınıflar ve sonuçlar"], ["bireysel", "Okul dışı"]].map(([k, a]) => h("button", { type: "button", role: "tab", "aria-selected": String(k === gor), on: { click: () => git(k) } }, a))));
+  ic.append(h("div", { class: "grup-iki" }, grupKutu("Öğrenci kaydı", h("div", { class: "ok-alt", style: "flex-wrap:wrap" }, h("button", { class: "btn ana", type: "button", on: { click: () => yonYeniOgrenci(r => { SAYFA = "ogrenciler"; uygulama(); ogrBilgiPencere(r, () => { SAYFA = "ogrenciler"; uygulama(); }); }) } }, "＋ Yeni öğrenci"), h("button", { class: "btn ana", type: "button", on: { click: () => yonTopluYukle(() => { SAYFA = "ogrenciler"; uygulama(); }) } }, "⬆ Toplu yükle (sınıfa)")), h("p", { class: "not", style: "margin:0" }, "Tek tek ekleyin ya da bir sınıfın listesini dosyadan yükleyin.")),
+    grupKutu("Görünüm", h("div", { class: "devam-sekme", role: "tablist", "aria-label": "Öğrenci görünümü" }, ...[["ogr", "Tüm öğrenciler"], ["sinif", "Sınıflar ve sonuçlar"], ["bireysel", "Okul dışı"]].map(([k, a]) => h("button", { type: "button", role: "tab", "aria-selected": String(k === gor), on: { click: () => git(k) } }, a))))));
   const alan = h("div"); ic.append(alan);
   if (gor === "sinif") return yonSinifIc(alan);
   if (gor === "bireysel") return yonBireysel(alan);
@@ -11561,6 +11569,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 125, tarih: "2026-12-25", baslik: "Öğrenciler sayfası gruplandı", maddeler: ["Yönetici → Öğrenciler sayfasındaki alanlar görevlerine göre çerçevelere ayrıldı: Öğrenci kaydı, Görünüm, Genel durum, Süz ve ata (süzgeçler ve toplu öğretmen atama birlikte), Okullar ve sınıflar."] },
   { no: 124, tarih: "2026-12-25", baslik: "Sayfalar geniş ekranda ortada", maddeler: ["Büyük ekranlarda sayfalar artık bütün genişliğe yayılmıyor; içerik ortada, göz yormayan bir genişlikte duruyor (Ana sayfa, Kitaplığım ve diğer sayfalar).", "Test çözme, akıllı tahta, etkinlik, konu anlatımı ve video ekranları geniş kalmaya devam ediyor."] },
   { no: 123, tarih: "2026-12-24", baslik: "Yeni branşlar görünmüyordu", maddeler: ["Sonradan eklenen branşların konuları (Türkçe, Fen Bilimleri …) portal açılırken branş listesine alınmıyordu; kartlarda \"Yakında\" yazıyor, öğrencide hiç çıkmıyordu. Düzeltildi."] },
   { no: 122, tarih: "2026-12-24", baslik: "Branşı sınıflara tek düğmeyle açma", maddeler: ["Öğrenci bir branşı, sınıfının branşları arasındaysa görür. Yeni yüklenen branşlar bu yüzden sınıflarda hemen çıkmıyordu.", "Ayarlar → Branşlar tablosuna \"Sınıflara aç\" düğmesi eklendi: branş, okutulduğu düzeydeki bütün sınıflara tek seferde eklenir (ör. İnkılap Tarihi yalnız 8. ve 12. sınıflara)."] },
