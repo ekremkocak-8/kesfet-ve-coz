@@ -3072,7 +3072,13 @@ const bas = (t, p, sag) => h("div", { class: "baslik-satir" }, h("div", {}, h("h
 function sinifCubugu() {
   const s = h("select", { "aria-label": "Sınıf seç", style: "padding:6px 10px" }); { /* 09.12.2026: seçicide kod yok; "okul · sınıf" yazılır, yalnız aynı ada sahip sınıflar kodun son 3 harfiyle ayrılır */
     const et = x => `${x.okul ? x.okul + " · " : ""}${x.ad}`, say = {}; SINIFLAR.forEach(x => { say[et(x)] = (say[et(x)] || 0) + 1; });
-    SINIFLAR.forEach(x => s.append(h("option", { value: x.id }, `${et(x)}${say[et(x)] > 1 ? ` (${String(x.kod || "").slice(-3)})` : ""}${OGT && x.ogretmen_id !== OGT.id ? " (katıldığım)" : ""}`))); };
+    /* 25.12.2026: okul okul gruplanır (okul adı alfabetik, sınıflar düzey ve şube sırasıyla); seçenekte yalnız sınıf adı yazar */
+    const G = new Map(); SINIFLAR.forEach(x => { const k = x.okul || ""; if (!G.has(k)) G.set(k, []); G.get(k).push(x); });
+    const okullar = [...G.keys()].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b, "tr"));
+    const sirala = (a, b) => (+a.seviye || 99) - (+b.seviye || 99) || String(a.ad).localeCompare(String(b.ad), "tr", { numeric: true });
+    const yaz = x => `${x.ad}${say[et(x)] > 1 ? ` (${String(x.kod || "").slice(-3)})` : ""}${OGT && x.ogretmen_id !== OGT.id ? " · katıldığım" : ""}`;
+    if (okullar.length === 1) G.get(okullar[0]).sort(sirala).forEach(x => s.append(h("option", { value: x.id }, `${x.okul ? x.okul + " · " : ""}${yaz(x)}`)));
+    else okullar.forEach(k => s.append(h("optgroup", { label: k || "Okulu yazılmamış" }, ...G.get(k).sort(sirala).map(x => h("option", { value: x.id }, yaz(x)))))); };
   if (SINIF) s.value = SINIF.id;
   s.onchange = async () => { SINIF = SINIFLAR.find(x => x.id === s.value); SEVIYE_SEC = null; depo.yaz("sinif", SINIF.id); yukleniyor(); await sinifYukle(); uygulama(); };
   return h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end" }, SINIFLAR.length ? h("span", { class: "not" }, "Sınıf") : null, SINIFLAR.length ? s : null,
@@ -11578,6 +11584,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 127, tarih: "2026-12-25", baslik: "Sınıf seçici okul okul", maddeler: ["Öğretmenin sınıf seçicisinde sınıflar artık okul başlıkları altında gruplanıyor; okullar alfabetik, sınıflar düzey ve şube sırasıyla diziliyor.", "Seçenekte yalnız sınıf adı yazıyor (ör. 7-B); başka öğretmenin sınıfına katılınanlar \"katıldığım\" diye işaretli."] },
   { no: 126, tarih: "2026-12-25", baslik: "Toplu öğrenci yükleme düzenlendi", maddeler: ["“Sınıfa toplu öğrenci yükle” penceresi adım adım çerçevelere ayrıldı: 1 Okul, 2 Sınıf, 3 Öğrenciler.", "“Yeni okulun adı” kutusu artık yalnız “Listede yok, yeni okul ekle” seçilince görünüyor.", "Pencerede tek kapatma düğmesi kaldı; öğrenci listesinin nerede açılacağı baştan yazıyor."] },
   { no: 125, tarih: "2026-12-25", baslik: "Öğrenciler sayfası gruplandı", maddeler: ["Yönetici → Öğrenciler sayfasındaki alanlar görevlerine göre çerçevelere ayrıldı: Öğrenci kaydı, Görünüm, Genel durum, Süz ve ata (süzgeçler ve toplu öğretmen atama birlikte), Okullar ve sınıflar."] },
   { no: 124, tarih: "2026-12-25", baslik: "Sayfalar geniş ekranda ortada", maddeler: ["Büyük ekranlarda sayfalar artık bütün genişliğe yayılmıyor; içerik ortada, göz yormayan bir genişlikte duruyor (Ana sayfa, Kitaplığım ve diğer sayfalar).", "Test çözme, akıllı tahta, etkinlik, konu anlatımı ve video ekranları geniş kalmaya devam ediyor."] },
