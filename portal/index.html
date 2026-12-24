@@ -5360,6 +5360,7 @@ const KESFETME = {
   "7.4.2": [["kutuyu-kaplamaya-ne-kadar-kagit", "Kutuyu kaplamaya ne kadar kâğıt yeter?"]],
   "7.4.3": [["hangi-kutuya-daha-cok-seker-sigar", "Hangi kutuya daha çok şeker sığar?"]],
   "7.4.4": [["kamyonetin-kasasina-kac-koli-sigar", "Kamyonetin kasasına kaç koli sığar?"]],
+  "7.4.5": [["akvaryuma-kac-litre-su-gerekir", "Akvaryuma kaç litre su gerekir?"]],
 };
 function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } if (f.etk && KESFETME[f.kod]) f.etk.kesfetme = KESFETME[f.kod].map(x => x[1]); }); }
 // eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
@@ -11482,6 +11483,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 112, tarih: "2026-12-24", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.5 konusuna \"Akvaryuma kaç litre su gerekir?\" keşfetme etkinliği eklendi. Öğrenci 1 litrenin 1 desimetreküpü doldurduğunu görür, hacim birimleri arasındaki 1 000 katı keşfeder ve dereceli kapla hacim ölçer."] },
   { no: 111, tarih: "2026-12-24", baslik: "Rehberlik senaryoları: yeni yapı", maddeler: ["Rehberlik programı ekranında senaryo penceresi beş adımlı yeni yapıya geçti: açılış, duygu, bilgi çekirdeği, küçük adım ve kapanış. Her adımda konuşma metni (duraklama, vurgu ve kamera işaretleriyle), görüntü, ekran yazısı ve beden dili ayrı ayrı yazılıyor.", "Bilgi çekirdeği, seçilen akış, arka plan ve kapanış sorusu alanları eklendi. Konuşma metninin süresi duraklamalarla birlikte canlı hesaplanıyor; hedef 2-3 dakika.", "Senaryo PDF çıktısı yeni yapıyı adım adım basıyor. Eski yapıdaki senaryolar pencerede salt okunur olarak görünmeye devam ediyor.", "5. sınıfın 65 senaryosu yeni kurallara göre baştan yazıldı (307 numaralı SQL)."], kurulum: "Supabase SQL düzenleyicisinde 307_rehberlik_senaryo_5_v2.sql çalıştırılır. Portal dosyası Siteyi_Yukle.bat ile yüklenir." },
   { no: 110, tarih: "2026-12-24", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.4 konusuna \"Kamyonetin kasasına kaç koli sığar?\" keşfetme etkinliği eklendi. Öğrenci kamyonet kasasını birim küp kolilerle doldurur, üç yönden katman sayar ve hacmi taban alanı · yükseklik ile hesaplar."] },
   { no: 109, tarih: "2026-12-23", baslik: "Yeni keşfetme etkinliği", maddeler: ["7.4.3 konusuna \"Hangi kutuya daha çok şeker sığar?\" keşfetme etkinliği eklendi. Öğrenci kutuları kesme şekerle kat kat doldurur, gözün yanılabileceğini görür ve hacmi eş nesneleri sayarak ölçer."] },
@@ -12951,11 +12953,16 @@ function dnStil() { if ($("#dnStil")) return; document.head.append(h("style", { 
 // ---- veri ----
 async function dnYukle(duzey, yeniden) {
   if (!duzey) return null; if (DN.ayar[duzey] && !yeniden) return DN.ayar[duzey];
-  const [a, s] = await Promise.all([q(sb.from("deneme_ayar").select("veri").eq("duzey", duzey).maybeSingle()), q(sb.from("deneme_soru").select("id,tema_no,veri,sekil").eq("duzey", duzey))]);
+  const [a, s] = await Promise.all([q(sb.from("deneme_ayar").select("veri").eq("duzey", duzey).maybeSingle()), dnSoruSayfala(duzey)]);
   DN.ayar[duzey] = a ? a.veri : { temalar: [], sablonlar: [], hazir_denemeler: [] }; DN.soru[duzey] = {};
-  (s || []).forEach(x => DN.soru[duzey][x.id] = Object.assign({}, x.veri, { id: x.id, tema_no: x.tema_no, sekil_svg: x.sekil }));
+  (s || []).forEach(x => DN.soru[duzey][x.id] = Object.assign({}, x.veri, { id: x.id, tema_no: x.tema_no, sekil_svg: "" }));
   return DN.ayar[duzey];
 }
+// 24.12.2026: Supabase tek istekte en çok 1000 satır verir; sorular sayfa sayfa, şekilsiz okunur. Şekiller yalnız açılan soruların kimliğiyle gelir.
+async function dnSoruSayfala(duzey) { const L = [], N = 500;
+  for (let k = 0; ; k += N) { const s = (await q(sb.from("deneme_soru").select("id,tema_no,veri").eq("duzey", duzey).order("id").range(k, k + N - 1))) || []; L.push(...s); if (s.length < N) return L; } }
+async function dnSekilYukle(duzey, idler) { const H = DN.soru[duzey] || {}, G = [...new Set(idler)].filter(id => H[id] && H[id].sekil && !H[id].sekil_svg);
+  for (let k = 0; k < G.length; k += 20) { const s = (await q(sb.from("deneme_soru").select("id,sekil").in("id", G.slice(k, k + 20)))) || []; s.forEach(x => { if (H[x.id]) H[x.id].sekil_svg = x.sekil || ""; }); } }
 const dnSorular = d => Object.values(DN.soru[d] || {});
 const dnTemaSorulari = (d, no) => dnSorular(d).filter(x => +x.tema_no === +no).sort((a, b) => a.id.localeCompare(b.id, "tr", { numeric: true }));
 const dnTemaAd = (d, no) => { const t = ((DN.ayar[d] || {}).temalar || []).find(x => +x.no === +no); return t ? t.ad : `Tema ${no}`; };
@@ -13079,7 +13086,7 @@ const dnKalanSn = r => Math.round((new Date(r.basladi).getTime() + r.sure_dk * 6
 // ---- denemeyi aç: çözme ya da sonuç ----
 async function dnAc(yer, r) {
   const geri = h("button", { class: "btn", type: "button", on: { click: () => { DN_SEC = null; uygulama(); } } }, "← Denemelerim");
-  const duzey = r.duzey; await dnYukle(duzey);
+  const duzey = r.duzey; await dnYukle(duzey); await dnSekilYukle(duzey, r.sorular);
   if (!r.bitti && dnKalanSn(r) <= 0) {   // süre bitmiş: son ara kayıtla gönderilir
     try { await q(sb.rpc("deneme_gonder", { p_id: r.id, p_cevaplar: r.cevaplar || "" })); } catch (e) {}
     const y = await q(sb.from("ogr_deneme").select("*").eq("id", r.id).single()); r = y; }
@@ -13162,7 +13169,7 @@ async function dnHavuzKart(alan) {
   if (ROL !== "ogr") return; let L = [];
   try { L = (await q(sb.rpc("deneme_havuzum"))) || []; } catch (e) { return; }
   if (!L.length) return; dnStil(); await katexYukle();
-  const duzeyler = [...new Set(L.map(x => x.duzey))]; await Promise.all(duzeyler.map(d => dnYukle(d).catch(() => null)));
+  const duzeyler = [...new Set(L.map(x => x.duzey))]; await Promise.all(duzeyler.map(d => dnYukle(d).then(() => dnSekilYukle(d, L.filter(x => x.duzey === d).map(x => x.soru))).catch(() => null)));
   const k = h("section", { class: "kart" }, h("h3", {}, "Deneme hatalarım")), arsiv = h("input", { type: "checkbox" }), liste = h("div", { class: "havuz-liste" });
   k.append(h("p", { class: "not", style: "margin:0 0 8px" }, "Denemelerde yanlış ya da boş bırakıp nedenini seçtiğin sorular. Tekrar çözüp doğru bulunca Arşiv'e geçer."), h("label", { class: "yz-tekrar" }, arsiv, " Arşivi (öğrendiklerimi) göster"), liste);
   const ciz = () => { liste.innerHTML = ""; const G = L.filter(x => arsiv.checked ? x.ogrendim : !x.ogrendim);
@@ -13233,7 +13240,7 @@ function dnSoruHtml(S, no, SC, c) {
 }
 async function dnPdf(duzey, D, o) {
   const B = optikBaski(`${D.ad} · PDF`); await katexYukle();
-  try { await dnYukle(duzey); const SC = DN_HARF.slice(0, dnSik(duzey)), ogr = ROL === "ogr";
+  try { await dnYukle(duzey); await dnSekilYukle(duzey, D.sorular); const SC = DN_HARF.slice(0, dnSik(duzey)), ogr = ROL === "ogr";
     let C = {}; if (o.cozum && !ogr) C = await q(sb.rpc("deneme_ogretmen_cevap", { p_idler: D.sorular })) || {};
     const S = D.sorular.map(id => (DN.soru[duzey] || {})[id]).filter(Boolean), ad = ogr && BEN ? (BEN.ad || BEN.takma_ad || "") : "";
     let govde = `<div class="dn-a4"><div class="dn-bas"><div><small>KEŞFET VE ÇÖZ · ${kac(dnDuzeyAd(duzey))} · MATEMATİK</small><h1>${kac(D.ad)}</h1></div><small>${S.length} soru${D.sure ? ` · ${D.sure} dakika` : ""}</small></div>
@@ -13288,7 +13295,7 @@ function dnRuns(s, o) {   // metin → pptxgenjs metin parçaları
 function svgPng(svg, en) { return new Promise(ok => { const im = new Image(); im.onload = () => { try { const w = (en || im.naturalWidth || 400) * 2, hh = Math.round(w * (im.naturalHeight || 1) / (im.naturalWidth || 1)), c = document.createElement("canvas"); c.width = w; c.height = hh; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, w, hh); g.drawImage(im, 0, 0, w, hh); ok({ data: c.toDataURL("image/png"), w, h: hh }); } catch (e) { ok(null); } }; im.onerror = () => ok(null); im.src = dnSekilAdres(svg); }); }
 async function dnSunum(duzey, D, cozum) {
   if (!(ROL === "ogt" || ROL === "yon")) throw new Error("Sunum yalnız öğretmen hesabıyla hazırlanır.");
-  await Promise.all([pptxYukle(), dnYukle(duzey)]);
+  await Promise.all([pptxYukle(), dnYukle(duzey)]); await dnSekilYukle(duzey, D.sorular);
   let C = {}; if (cozum) C = await q(sb.rpc("deneme_ogretmen_cevap", { p_idler: D.sorular })) || {};
   const P = new window.PptxGenJS(); P.layout = "LAYOUT_WIDE"; P.title = D.ad; P.company = "Keşfet ve Çöz";
   const RENK = "1F3A6E", YAZI = "Segoe UI", SC = DN_HARF.slice(0, dnSik(duzey)), W = 13.333;
@@ -13315,6 +13322,14 @@ async function dnSunum(duzey, D, cozum) {
 }
 // ---- yükleyici: Matematik\<Düzey>\Deneme\ (Yönetici › Ayarlar › Matematik klasörünü seç ve yükle) ----
 // deneme.json, sorular.json, sekil\*.svg ve cevaplar.json veritabanına yazılır (deneme_yukle, yalnız yönetici). "Hazır Denemeler" yüklenmez.
+// 24.12.2026: bütün düzey tek istekte gönderilince veritabanı süre sınırına takılıyordu. Sorular en çok 40'lık ve yaklaşık 700 KB'lık parçalarla gider;
+// süre aşılırsa parça ikiye bölünür. Hazır deneme listesi (deneme.json) EN SON yazılır: yarıda kalan yüklemede öğrenci eksik deneme görmez.
+async function dnParcaliYukle(duzey, ayar, S, Cv, ilerle) { const C = new Map(Cv.map(c => [c.id, c])); let soru = 0, cevap = 0;
+  const gonder = async P => { try { const r = await q(sb.rpc("deneme_yukle", { p_duzey: duzey, p_ayar: null, p_sorular: P, p_cevaplar: P.map(x => C.get(x.id)).filter(Boolean) })); soru += r.soru; cevap += r.cevap; ilerle(soru); }
+    catch (e) { if (P.length < 2 || !/timeout|yanıt vermiyor|57014|fetch/i.test(String((e && (e.code + " " + e.message)) || e))) throw e; const o = P.length >> 1; await gonder(P.slice(0, o)); await gonder(P.slice(o)); } };
+  let P = [], b = 0; for (const x of S) { const n = (x.sekil_svg || "").length + 2000; if (P.length && (P.length >= 40 || b + n > 700000)) { await gonder(P); P = []; b = 0; } P.push(x); b += n; }
+  if (P.length) await gonder(P);
+  await q(sb.rpc("deneme_yukle", { p_duzey: duzey, p_ayar: ayar, p_sorular: [], p_cevaplar: [] })); return { soru, cevap }; }
 async function denemeKlasorYukle(F, yaz) {
   const G = new Map();   // düzey klasörü → { duzey, ayar, sorular: Map(klasör → json), cevap: [], sekil: Map(ad → File) }
   for (const f of F) { const y = (f.webkitRelativePath || f.name).replace(/\\/g, "/"), m = y.match(/^(.*?)([^/]+)\/Deneme\/(.+)$/); if (!m || /(^|\/)Hazır Denemeler\//i.test(m[3])) continue;
@@ -13326,7 +13341,7 @@ async function denemeKlasorYukle(F, yaz) {
     const S = [], Cv = [];
     for (const f of g.sorular) { const j = JSON.parse(await f.text()); for (const x of j.sorular || []) { const o = Object.assign({}, x, { tema_no: j.tema_no }); if (x.sekil && g.sekil.has(x.sekil)) o.sekil_svg = await g.sekil.get(x.sekil).text(); S.push(o); } }
     for (const f of g.cevaplar) { const j = JSON.parse(await f.text()); (j.cevaplar || []).forEach(c => Cv.push({ id: c.id, cevap: c.cevap, cozum: c.cozum || [], celdirici_notlari: c.celdirici_notlari || null })); }
-    const r = await q(sb.rpc("deneme_yukle", { p_duzey: duzey, p_ayar: ayar, p_sorular: S, p_cevaplar: Cv })); DN.ayar[duzey] = null;
+    const r = await dnParcaliYukle(duzey, ayar, S, Cv, n => yaz && yaz(`${dnDuzeyAd(duzey)} denemeleri yükleniyor… ${n} / ${S.length} soru`)); DN.ayar[duzey] = null;
     sonuc.push(`${dnDuzeyAd(duzey)}: ${r.soru} soru, ${r.cevap} cevap`); }
   return sonuc;
 }
