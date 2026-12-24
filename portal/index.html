@@ -9554,6 +9554,11 @@ async function yonYeniOgrenci(kaydedildi) {
     kay.disabled = true; du.textContent = "Kaydediliyor…";
     try { const sid = await sec.coz(); const r = await q(sb.from("ogrenciler").insert({ sinif_id: sid, numara: +no.value, takma_ad: takma, ...(ad.value.trim() ? { ad: ad.value.trim() } : {}), ...(soyad.value.trim() ? { soyad: soyad.value.trim() } : {}), ...(pin.value ? { pin: pin.value } : {}) }).select().single());
       if (ol.checked) { try { r.program_duzey = olDz.value ? +olDz.value : null; await olimpAyarla(r, true); } catch (e) { /* olimpiyat sonradan kartta açılabilir */ } }
+      // 25.12.2026: seçilen sınıfın il, ilçe, okul, düzey ve şubesi öğrencinin kartına da yazılır; kartta aynı bilgiler bir daha sorulmaz
+      try { const x = await q(sb.from("siniflar").select("il,ilce,okul,seviye,ad").eq("id", sid).single());
+        const b_ = { il: x.il || "", ilce: x.ilce || "", okul: x.okul || "", duzey: x.seviye ? String(x.seviye) : "", okul_sinif: x.ad || "" };
+        if (ad.value.trim()) b_.ad = ad.value.trim(); if (soyad.value.trim()) b_.soyad = soyad.value.trim();
+        await q(sb.rpc("ogrenci_bilgi_guncelle", { p_ogr: r.id, p: b_ })); Object.assign(r, b_, { duzey: x.seviye || null }); } catch (e) { /* kartta elle tamamlanabilir */ }
       OZET = null; d.close(); kaydedildi && kaydedildi(r); }
     catch (e) { kay.disabled = false; du.textContent = /row-level|policy/i.test(String(e && e.message)) ? "Kaydedilemedi: öğrenci kaydı yalnız yöneticide (15_ogrenci_kaydi_yonetici.sql)." : /duplicate|unique/i.test(String(e && e.message)) ? "Bu numara ya da şifre o sınıfta/düzeyde zaten var." : hataMetni(e); } } } }, "Kaydet ve kartı aç");
   ic.innerHTML = ""; ic.append(h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0" }, "Yeni öğrenci"),
@@ -11584,6 +11589,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 128, tarih: "2026-12-25", baslik: "Yeni öğrencide bilgiler bir kez soruluyor", maddeler: ["Yönetici yeni öğrenci kaydederken seçtiği okul, il, ilçe, sınıf düzeyi ve şube öğrencinin kartına da yazılıyor; kaydettikten sonra açılan kartta bu bilgiler bir daha istenmiyor."] },
   { no: 127, tarih: "2026-12-25", baslik: "Sınıf seçici okul okul", maddeler: ["Öğretmenin sınıf seçicisinde sınıflar artık okul başlıkları altında gruplanıyor; okullar alfabetik, sınıflar düzey ve şube sırasıyla diziliyor.", "Seçenekte yalnız sınıf adı yazıyor (ör. 7-B); başka öğretmenin sınıfına katılınanlar \"katıldığım\" diye işaretli."] },
   { no: 126, tarih: "2026-12-25", baslik: "Toplu öğrenci yükleme düzenlendi", maddeler: ["“Sınıfa toplu öğrenci yükle” penceresi adım adım çerçevelere ayrıldı: 1 Okul, 2 Sınıf, 3 Öğrenciler.", "“Yeni okulun adı” kutusu artık yalnız “Listede yok, yeni okul ekle” seçilince görünüyor.", "Pencerede tek kapatma düğmesi kaldı; öğrenci listesinin nerede açılacağı baştan yazıyor."] },
   { no: 125, tarih: "2026-12-25", baslik: "Öğrenciler sayfası gruplandı", maddeler: ["Yönetici → Öğrenciler sayfasındaki alanlar görevlerine göre çerçevelere ayrıldı: Öğrenci kaydı, Görünüm, Genel durum, Süz ve ata (süzgeçler ve toplu öğretmen atama birlikte), Okullar ve sınıflar."] },
