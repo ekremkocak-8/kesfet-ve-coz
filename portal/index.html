@@ -287,6 +287,11 @@ textarea.au-yazi,.au-panel textarea{width:100%;resize:vertical}
 .tahta.sunum .tahta-sahne{display:flex;align-items:flex-start}
 .tahta.sunum .calisma-alani{border-top:0;border-left:2px dashed #c9d2de;flex:none}
 .ot-cevap{position:absolute;top:8px;right:8px;width:min(380px,92%);max-height:calc(100% - 16px);overflow:auto;background:var(--yuzey);border:1px solid var(--cizgi);border-left:5px solid var(--iyi);border-radius:16px;box-shadow:0 12px 30px rgba(29,42,58,.18);padding:14px 16px;display:flex;flex-direction:column;gap:10px;z-index:6;line-height:1.55}
+/* 25.12.2026 (inceleme Y14/S12): çözüm paneli sorunun üstüne binmez; genişte yanda ayrı sütun, darda sorunun altında */
+.ot-pano:has(> .ot-cevap){display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,34%);gap:12px;align-items:start}
+.ot-pano:has(> .ot-cevap) > .ot-cevap{position:sticky;top:8px;right:auto;width:auto;max-height:calc(100vh - 120px)}
+@media (max-width:1100px){.ot-pano:has(> .ot-cevap){grid-template-columns:1fr}.ot-pano:has(> .ot-cevap) > .ot-cevap{position:static;max-height:none}.ot-pano:has(> .ot-cevap) .calisma-alani{display:none}}
+/* dar ekranda çözüm açıkken kareli çalışma alanı gizlenir (soru → cevap → açıklama arka arkaya); çözüm kapatılınca alan ve içindeki çizim geri gelir */
 .ot-kapat{position:absolute;top:6px;right:8px;border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--soluk)}
 .ot-harf{display:flex;align-items:center;gap:12px}.ot-harf span{font-weight:800;color:var(--soluk)}.ot-harf b{width:54px;height:54px;border-radius:50%;background:var(--iyi);color:#fff;display:grid;place-items:center;font:700 28px var(--f-baslik)}
 .ot-dagilim{display:flex;flex-direction:column;gap:5px}.ot-bar{display:grid;grid-template-columns:38px 1fr 26px;gap:8px;align-items:center;font-size:13px}.ot-bar span{height:12px;background:var(--kagit);border-radius:6px;overflow:hidden}.ot-bar i{display:block;height:100%;background:var(--soluk)}.ot-bar.dogru i{background:var(--iyi)}.ot-bar.dogru b{color:var(--iyi)}.ot-bar em{font-style:normal;text-align:right}
@@ -574,7 +579,8 @@ table.vt th,table.vt td{text-align:left;font-family:inherit}table.vt td{font-siz
   .karsila{padding:20px}.karsila h2{font-size:26px}.halka{width:96px;height:96px}.halka b{font-size:20px}
   .baslik-satir h2{font-size:24px}
   .izgara.i4:has(>.ozet){grid-template-columns:repeat(2,minmax(0,1fr))}.ozet{padding:14px}.ozet b{font-size:24px}
-  .alt-sekme{overflow-x:auto;flex-wrap:nowrap;width:100%}.alt-sekme button{white-space:nowrap}
+  /* 25.12.2026 (inceleme S06): telefonda alt sekmeler kaydırmada gizlenmez, iki satıra sarılır */
+  .alt-sekme{flex-wrap:wrap;width:100%}.alt-sekme button{white-space:nowrap;flex:1 1 auto;padding:8px 10px}
 }
 /* ---- çalışma programı ---- */
 .tur-secim{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
@@ -1111,6 +1117,8 @@ body.etk-tam{overflow:hidden}
 .sih-soru img{max-width:100%;max-height:160px;object-fit:contain;background:#fff;border-radius:6px}
 .sih-bilgi{display:flex;flex-direction:column;gap:2px;font-weight:700}.sih-dug{display:flex;gap:4px;flex-wrap:wrap}.sih-dug .btn{padding:6px 10px}
 @media (max-width:760px){.sih-soru{grid-template-columns:28px minmax(0,1fr)}.sih-bilgi,.sih-dug{grid-column:2}}
+/* 25.12.2026 (inceleme T14): telefonda önizleme görseli satır genişliğini kullanır, yükseklik sınırı kalkar; dokununca tam boy açılır */
+@media (max-width:760px){.sih-soru img{max-height:none;width:100%;cursor:zoom-in}}
 .o2-ekle{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:10px 0;padding:12px;border-radius:12px;background:var(--kagit)}
 .o2-kapali{display:none}
 .o2-ayr{padding:4px 0 12px 12px;border-left:3px solid var(--cizgi);margin:0 0 6px}
@@ -1924,7 +1932,7 @@ const bugun = (ek = 0) => { const d = new Date(Date.now() + ek * 864e5 - new Dat
 // ---------- durum ----------
 let ROL = null, SAYFA = null, KULLANICI = null, YON_IKI = false, YON_GERCEK = false, ONIZLEME = null;   // YON_IKI: yönetici aynı zamanda öğretmen (iki panel arasında geçer)
 let VELI = null, VELI_DON = (() => { try { return JSON.parse(sessionStorage.getItem("kvc_veli_oturum") || "null"); } catch (e) { return null; } })();
-let BEN = null, SINIF = null, OGT = null, SINIFLAR = [], OGR = [], ODEV = [];
+let BEN = null, SINIF = null, OGT = null, SINIFLAR = [], OGR = [], ODEV = [], SINIF_SAYI = null;
 let SONUC = {};   // ogrenci_id -> test_id -> satır
 let ETKK = {};    // ogrenci_id -> "kod|tur|no" -> true
 let VIDEO = {};   // test_id -> {no: url}
@@ -2419,10 +2427,12 @@ async function yonOdemeler(ic) {
   const yer = h("div", {}); ic.append(yer);
   const sk = h("div", { class: "kart" }, h("p", { class: "not" }, "Yükleniyor…")); yer.append(sk);
   try { const S = await q(sb.from("siparis").select("*").order("olusturma", { ascending: false }).limit(200)); sk.lastChild.remove();
-    const od = S.filter(x => x.durum === "odendi");
-    sk.append(h("p", { class: "not" }, `${od.length} ödeme · toplam ${tlYaz(od.reduce((a, x) => a + x.tutar_kurus, 0))}${ODEME_TEST ? " · deneme ortamı (gerçek para değil)" : ""}`),
+    /* 25.12.2026 (inceleme Y19): deneme ödemeleri satır satır işaretlenir ve gerçek toplamdan ayrılır (365_odeme_deneme_isareti.sql ile kalıcı; sütun yoksa ODEME_TEST'e bakılır) */
+    const den = x => x.deneme != null ? !!x.deneme : ODEME_TEST, od = S.filter(x => x.durum === "odendi"), odG = od.filter(x => !den(x)), odD = od.filter(den);
+    if (ODEME_TEST || odD.length) sk.append(h("div", { class: "kart uyari-kart", style: "margin:0 0 10px" }, h("b", {}, "Deneme ortamı"), h("p", { class: "not", style: "margin:2px 0 0" }, "“deneme” işaretli ödemelerde gerçek para çekilmedi; gelir raporlarına girmez.")));
+    sk.append(h("p", { class: "not" }, `Gerçek: ${odG.length} ödeme · ${tlYaz(odG.reduce((a, x) => a + x.tutar_kurus, 0))}${odD.length ? ` · Deneme: ${odD.length} ödeme · ${tlYaz(odD.reduce((a, x) => a + x.tutar_kurus, 0))} (gerçek değil)` : ""}`),
       S.length ? yonTablo(["Tarih", "Sipariş no", "Çocuk", "Paket", "Tutar", "Durum", "Not"], S.map(x => h("tr", {}, h("td", {}, tarihSaat(x.olusturma)), h("td", {}, x.id), h("td", {}, x.ogrenci_etiket || "–"),
-        h("td", {}, `${x.kredi}${x.bonus ? " + " + x.bonus : ""}`), h("td", { class: "sayi" }, tlYaz(x.tutar_kurus)), h("td", {}, siparisDurum(x.durum)), h("td", { class: "not" }, x.hata || ""))))
+        h("td", {}, `${x.kredi}${x.bonus ? " + " + x.bonus : ""}`), h("td", { class: "sayi" }, tlYaz(x.tutar_kurus), den(x) ? h("small", { class: "etiket e-orta", style: "margin-left:6px" }, "deneme") : null), h("td", {}, siparisDurum(x.durum)), h("td", { class: "not" }, x.hata || ""))))
       : h("p", { class: "ekran-yok" }, "Henüz ödeme yok."));
   } catch (e) { sk.lastChild.textContent = /siparis|PGRST20[25]|does not exist/i.test(String(e && e.message)) ? "Kartla ödeme kurulmamış: Supabase'te 20_odeme.sql çalıştırılmalı." : hataMetni(e); }
 }
@@ -2688,7 +2698,14 @@ async function havuzSayfa(ic) {
           det.append(ic_); liste.append(det); }); };
       fk.onchange = ft.onchange = fo.onchange = fn.onchange = listele;
       alan.append(h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0 0 10px" }, fk, ft, fn, fo, say, h("span", { style: "flex:1" }), kitap),
-        h("p", { class: "not", style: "margin:0 0 8px" }, "Tekrar çözüp doğru bulduğun soru otomatik olarak Arşiv'e taşınır; istersen Arşiv'den geri alabilirsin. Hata kitapçığı, süzgeçteki soruları (konu, tür ve hata nedeni dahil) A4 sayfaya dizer, sonuna cevap anahtarı ekler."), liste)); listele(); dnHavuzKart(alan); return; }
+        h("p", { class: "not", style: "margin:0 0 8px" }, "Tekrar çözüp doğru bulduğun soru otomatik olarak Arşiv'e taşınır; istersen Arşiv'den geri alabilirsin. Hata kitapçığı, süzgeçteki soruları (konu, tür ve hata nedeni dahil) A4 sayfaya dizer, sonuna cevap anahtarı ekler."), liste)); listele(); dnHavuzKart(alan);
+      /* 25.12.2026 (inceleme S16): büyük havuzun önüne bugün için üç soru: en son yapılan hatalardan, mümkünse üç ayrı konudan; çözülenler arşive geçer */
+      { const ac = T.filter(e => !O.has(`${e.t}-${e.n}`)).sort((a, b) => String(b.tarih || "").localeCompare(String(a.tarih || ""))), uc = [], kk = new Set();
+        ac.forEach(e => { if (uc.length < 3 && !kk.has(e.k)) { uc.push(e); kk.add(e.k); } }); ac.forEach(e => { if (uc.length < 3 && !uc.includes(e)) uc.push(e); });
+        if (ac.length > 3) { const bk = h("div", { class: "kart" }, h("h3", { style: "margin:0 0 4px" }, "Bugün için 3 soru"), h("p", { class: "not", style: "margin:0 0 8px" }, `Havuzda ${ac.length} soru var; hepsine bir günde bakmak gerekmez. En son yaptığın hatalardan seçildi. Doğru çözdüğün soru arşive geçer.`));
+          uc.forEach(e => { const k_ = `${e.t}-${e.n}`; bk.append(satir(e, `${e.n}. soru · ${e.tur === "yanlis" ? `yanlış (senin cevabın ${e.sen})` : "boş"}`, [h("button", { class: "btn ana", type: "button", on: { click: () => havuzCoz(e, () => { const S_ = hataOgrendim(); S_.add(k_); depo.yaz(`hata_ogrendim_${BEN.id}`, [...S_]); O.add(k_); ciz(); }) } }, "Çöz")])); });
+          alan.prepend(bk); } }
+      return; }
     alan.append(h("div", { class: "kart" }, h("p", { class: "not" }, "Yükleniyor…")));
     let L; try { L = (await q(sb.rpc(sek === "zor" ? "zor_sorular" : "guzel_sorular", { p_seviye: SINIF && SINIF.seviye ? +SINIF.seviye : null }))) || []; }
     catch (e) { alan.innerHTML = ""; return alan.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, /zor_sorular|guzel_sorular|could not find|PGRST20[25]/i.test(String(e && e.message)) ? "Soru havuzu henüz açılmadı (51_soru_havuzu.sql)." : hataMetni(e)))); }
@@ -2776,6 +2793,8 @@ async function odulKontrol() {
 async function etkYukle(sorgu) { ETKT = {}; try { (typeof sorgu === "function" ? await tumu(sorgu) : await q(sorgu)).forEach(e => { (ETKK[e.ogrenci_id] = ETKK[e.ogrenci_id] || {})[`${e.kod}|${e.tur}|${e.no}`] = true; if (e.tarih) (ETKT[e.ogrenci_id] = ETKT[e.ogrenci_id] || []).push(e.tarih); }); } catch (e) { console.warn("etkinlik kaydı okunamadı", e); } }
 async function ogtYukle() {
   SINIFLAR = (await q(sb.from("siniflar").select("*").order("olusturma"))).filter(x => !x.bireysel || x.ogretmen_id === OGT.id);
+  /* 25.12.2026 (inceleme T01/Y04): seçicide her sınıfın öğrenci sayısı yazılır; aynı adlı boş ve dolu şube karışmaz */
+  try { SINIF_SAYI = {}; (await q(sb.from("ogrenciler").select("sinif_id").neq("durum", "arsiv"))).forEach(o => { SINIF_SAYI[o.sinif_id] = (SINIF_SAYI[o.sinif_id] || 0) + 1; }); } catch (e) { SINIF_SAYI = null; }
   try { SINIF_OGT = await q(sb.from("sinif_ogretmen").select("*")); OGT_ADLARI = {}; (await q(sb.from("ogretmenler").select("id,ad"))).forEach(o => OGT_ADLARI[o.id] = o.ad); } catch (e) { SINIF_OGT = []; }
   const sec = depo.al("sinif", null); SINIF = SINIFLAR.find(s => s.id === sec) || SINIFLAR[0] || null;
   videoYukle(await q(sb.from("videolar").select("test_id,no,url,ogretmen_id")));
@@ -2817,7 +2836,7 @@ const MENU = {
         ["odevler", "Ödevlerim", "odev", null, "turuncu"],
         ["gelisim", "Gelişimim", "karne", [["genel", "Özetim"], ["karne", "Analizim"], ["basari", "Başarılarım"]], "yesil"],
         ["deneme", "Denemeler", "optik", null, "kirmizi"],
-        ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimlerim"]], "pembe"],
+        ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Soru bildirimlerim"]], "pembe"],
         ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"]], "turkuaz"],
         ["rehber", "Rehberlik", "oynat", null, "yesil"],
         ["plan", "Planım", "tablo", [["program", "Programım"], ["yillik", "Yıllık plan"]], "mavi"],
@@ -2847,7 +2866,7 @@ function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayf
   const k = $("#kok"); k.innerHTML = "";
   const nav = h("nav", { "aria-label": "Ana menü" }), mnav = h("nav", { class: "mobil-nav", "aria-label": "Ana menü" });
   MENU[ROL].filter(menuGoster).forEach(m => { const [id, ad, ik, , renk] = m, A = menuAlt(ROL, m), S = A ? A.map(x => x[0]) : [id], aktif = S.includes(SAYFA) || S.includes(((typeof MENU_TAKMA !== "undefined" && MENU_TAKMA[ROL]) || {})[SAYFA]);
-    const git = () => { let s = S[0]; if (A) { const son = depo.al("grup_" + id, ""); if (S.includes(son)) s = son; } SAYFA = s; BRANS_SECIM = bransSorulur(ROL, id) ? { grup: id, hedef: s } : null; uygulama(); scrollTo(0, 0); };
+    const git = () => { let s = S[0]; if (A) { const son = depo.al("grup_" + ROL + (ONIZLEME ? "_oniz" : "") + "_" + id, ""); if (S.includes(son)) s = son; } SAYFA = s; BRANS_SECIM = bransSorulur(ROL, id) ? { grup: id, hedef: s } : null; uygulama(); scrollTo(0, 0); };
     const rz = menuRozet(id), b = () => h("button", { type: "button", class: "r-" + renk, "data-m": id, "aria-current": aktif ? "page" : false, title: rz ? `${ad} · ${rz} ${rozetAd(id)}` : null, on: { click: git } },
       h("span", { class: "nav-ikon" }, ikon(ik), rz ? h("span", { class: "rozet-say", "aria-label": `${rz} ${rozetAd(id)}` }, rz > 9 ? "9+" : String(rz)) : null), h("span", {}, ad)); nav.append(b()); mnav.append(b()); });
   const kim = ROL === "veli" ? h("div", { class: "kim" }, h("b", {}, VELI.ad), (KULLANICI && KULLANICI.email) || "") : ROL === "yon" ? h("div", { class: "kim" }, h("b", {}, "Yönetici"), (KULLANICI && KULLANICI.email) || "") : ROL === "ogr" ? h("div", { class: "kim" }, h("b", {}, BEN.takma_ad || BEN.kullanici_adi || "Öğrenci"), `${SINIF.ad}${/sınıf$/.test(SINIF.ad) ? "" : " sınıfı"}`, KREDI ? h("span", { class: "kredi-cip sayi" }, `${KREDI.bakiye.toplam || 0} kredi`) : null) : h("div", { class: "kim" }, h("b", {}, OGT.ad), SINIF ? `${SINIF.ad} · ${OGR.length} öğrenci` : "Henüz sınıf yok");
@@ -2880,7 +2899,7 @@ function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayf
   if (BRANS_SECIM && (!GRUP || GRUP[0] !== BRANS_SECIM.grup || !bransSorulur(ROL, GRUP[0]))) BRANS_SECIM = null;
   if (BRANS_SECIM && kabuk !== true) { ic.append(bransSecEkrani(GRUP && GRUP[1])); return; }
   const BGRUP = GRUP && bransSorulur(ROL, GRUP[0]); if (BGRUP && kabuk !== true) ic.append(bransBaslik(GRUP));
-  if (GRUP && GRUP[3] && menuAlt(ROL, GRUP).length > 1) { depo.yaz("grup_" + GRUP[0], SAYFA);
+  if (GRUP && GRUP[3] && menuAlt(ROL, GRUP).length > 1) { depo.yaz("grup_" + ROL + (ONIZLEME ? "_oniz" : "") + "_" + GRUP[0], SAYFA);   /* 25.12.2026 (inceleme S06): son açılan alt sekme rol başına ayrı hatırlanır */
     ic.append(h("div", { class: "alt-sekme", role: "tablist", "aria-label": GRUP[1] }, ...menuAlt(ROL, GRUP).map(([sid, sad]) => h("button", { type: "button", role: "tab", "aria-selected": String(sid === SAYFA), on: { click: () => { if (sid !== SAYFA) { SAYFA = sid; uygulama(); } } } }, sad)))); }
   if (kabuk !== true && !BGRUP && ROL !== "yon" && (ROL === "ogr" ? BRANSLI_OGR : BRANSLI_OGT).has(SAYFA)) { const bc = bransCubugu(); if (bc) ic.append(bc); }
   if (kabuk !== true && (ROL === "ogt" || ROL === "yon") && !ONIZLEME) ic.append(sifreIstekSerit());
@@ -2975,24 +2994,33 @@ async function duyuruYonet(ic) {
   ic.append(bas("Duyurular", yon ? "Herkese, öğrencilere, öğretmenlere, bir sınıfa ya da seçtiğiniz öğrencilere duyuru gönderin."
     : "Sınıfınıza ya da seçtiğiniz öğrencilere duyuru gönderin. Öğrenci portala girince ana sayfasında görür."));
   if (DUYURU_YOK) return ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Duyurular kurulmamış: Supabase'te 23_duyuru.sql çalıştırılmalı.")));
-  let SN = yon ? [] : SINIFLAR; if (yon) { try { SN = await q(sb.from("siniflar").select("id,ad,kod,bireysel").eq("bireysel", false).order("ad")); } catch (e) {} }
+  let SN = yon ? [] : SINIFLAR; if (yon) { try { SN = await q(sb.from("siniflar").select("id,ad,kod,bireysel,okul").eq("bireysel", false).order("ad")); } catch (e) {} }
   const hedef = h("select", { "aria-label": "Kime" }); (yon ? [["herkes", "Herkes (öğrenciler ve öğretmenler)"], ["ogrenciler", "Bütün öğrenciler"], ["ogretmenler", "Bütün öğretmenler"], ["sinif", "Bir sınıf"], ["kisi", "Seçtiğim öğrenciler"]]
     : [["sinif", "Bir sınıfım"], ["kisi", "Seçtiğim öğrenciler"]]).forEach(([v, a]) => hedef.append(h("option", { value: v }, a)));
-  const sinifS = h("select", { "aria-label": "Sınıf" }); SN.forEach(x => sinifS.append(h("option", { value: x.id }, `${x.ad} · ${x.kod}`))); if (!yon && SINIF) sinifS.value = SINIF.id;
+  /* 25.12.2026 (inceleme Y09/T20): sınıf okul ve öğrenci sayısıyla yazılır; gönderimden önce alıcı sayısı gösterilir, alıcısız gönderim engellenir */
+  const snAd = x => `${x.okul ? x.okul + " · " : ""}${x.ad}${SINIF_SAYI && SINIF_SAYI[x.id] != null ? ` · ${SINIF_SAYI[x.id]} öğrenci` : SINIF_SAYI ? " · boş" : ""}`;
+  const sinifS = h("select", { "aria-label": "Sınıf" }); SN.forEach(x => sinifS.append(h("option", { value: x.id }, yon ? `${x.okul ? x.okul + " · " : ""}${x.ad}` : snAd(x)))); if (!yon && SINIF) sinifS.value = SINIF.id;
   const ogrK = h("div", { class: "secim-liste" }), sinifSat = h("label", {}, "Sınıf", sinifS);
   const ogrDoldur = async () => { ogrK.innerHTML = ""; let O = []; try { O = await q(sb.from("ogrenciler").select("id,numara,takma_ad").eq("sinif_id", sinifS.value).order("numara")); } catch (e) {}
     O.forEach(o => ogrK.append(h("label", { class: "secim" }, h("input", { type: "checkbox", value: o.id }), ` ${o.numara} · ${o.takma_ad}`))); };
-  const gor = () => { sinifSat.style.display = /sinif|kisi/.test(hedef.value) ? "" : "none"; ogrK.style.display = hedef.value === "kisi" ? "" : "none"; if (ogrK.parentElement && ogrK.parentElement.classList.contains("secim-kutu")) ogrK.parentElement.style.display = ogrK.style.display; if (hedef.value === "kisi") ogrDoldur(); };
-  hedef.onchange = gor; sinifS.onchange = () => { if (hedef.value === "kisi") ogrDoldur(); };
+  const alici = h("p", { class: "not", role: "status", style: "margin:6px 0 0" }); let ALICI = null;
+  const aliciYaz = async () => { const v = hedef.value; ALICI = null;
+    if (v === "kisi") { ALICI = ogrK.querySelectorAll("input:checked").length; alici.textContent = `Alıcı: ${ALICI} seçili öğrenci${sinifS.selectedOptions[0] ? " · " + sinifS.selectedOptions[0].textContent : ""}`; return; }
+    if (v === "sinif") { let n = null; try { const { count } = await sb.from("ogrenciler").select("id", { count: "exact", head: true }).eq("sinif_id", sinifS.value).neq("durum", "arsiv"); n = count; } catch (e) {}
+      ALICI = n; alici.textContent = n == null ? `Alıcı: ${sinifS.selectedOptions[0] ? sinifS.selectedOptions[0].textContent : "sınıf"} (öğrenci sayısı okunamadı)` : n ? `Alıcı: ${n} öğrenci · ${sinifS.selectedOptions[0].textContent.split(" · ").slice(0, -1).join(" · ") || sinifS.selectedOptions[0].textContent}` : "Bu sınıfta henüz öğrenci yok; duyuru kimseye ulaşmaz."; return; }
+    alici.textContent = `Alıcı: ${HEDEF_AD[v] || v}`; };
+  const gor = () => { sinifSat.style.display = /sinif|kisi/.test(hedef.value) ? "" : "none"; ogrK.style.display = hedef.value === "kisi" ? "" : "none"; if (ogrK.parentElement && ogrK.parentElement.classList.contains("secim-kutu")) ogrK.parentElement.style.display = ogrK.style.display; if (hedef.value === "kisi") ogrDoldur(); aliciYaz(); };
+  hedef.onchange = gor; sinifS.onchange = () => { if (hedef.value === "kisi") ogrDoldur(); aliciYaz(); }; ogrK.addEventListener("change", aliciYaz);
   const bas_ = h("input", { maxlength: "120", placeholder: "örn. Yarınki sınav hakkında" }), metin = h("textarea", { rows: "4", maxlength: "3000", placeholder: "Mesajınız…" }), onem = h("input", { type: "checkbox" });
   const durum = h("p", { class: "not", role: "status" });
   const gon = h("button", { class: "btn ana", type: "button", on: { click: async () => { const idler = [...ogrK.querySelectorAll("input:checked")].map(x => x.value);
     if (!bas_.value.trim() || !metin.value.trim()) { durum.textContent = "Başlık ve mesaj yazın."; return; }
     if (hedef.value === "kisi" && !idler.length) { durum.textContent = "En az bir öğrenci seçin."; return; }
+    if (hedef.value === "sinif" && ALICI === 0) { durum.textContent = "Seçilen sınıfta öğrenci yok; önce sınıfı kontrol edin."; return; }
     gon.disabled = true; durum.textContent = "Gönderiliyor…";
     try { await q(sb.rpc("duyuru_gonder", { p_hedef: hedef.value, p_sinif: /sinif|kisi/.test(hedef.value) ? sinifS.value || null : null, p_ogrenciler: hedef.value === "kisi" ? idler : null, p_baslik: bas_.value, p_metin: metin.value, p_onemli: onem.checked }));
       await duyuruYukle(); uygulama(); } catch (e) { durum.textContent = hataMetni(e); gon.disabled = false; } } } }, "📢 Gönder");
-  ic.append(h("div", { class: "kart" }, h("h3", {}, "Yeni duyuru"), h("div", { class: "izgara i2" }, h("label", {}, "Kime", hedef), sinifSat), ogrK,
+  ic.append(h("div", { class: "kart" }, h("h3", {}, "Yeni duyuru"), h("div", { class: "izgara i2" }, h("label", {}, "Kime", hedef), sinifSat), ogrK, alici,
     h("label", { style: "margin-top:10px" }, "Başlık", bas_), h("label", { style: "margin-top:10px" }, "Mesaj", metin),
     h("div", { style: "display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px" }, gon, h("label", { class: "secim" }, onem, " Önemli (öğrenci girişte açılır pencerede görür)"), durum)));
   setTimeout(gor, 0);
@@ -3001,9 +3029,9 @@ async function duyuruYonet(ic) {
   if (!ben.length) L.append(h("p", { class: "ekran-yok" }, "Henüz duyuru göndermediniz."));
   ben.forEach(d => { const ozet = h("span", { class: "not" }), sn = SN.find(x => x.id === d.sinif_id);
     const sil = h("button", { class: "btn", type: "button", on: { click: async () => { if (!confirm(`"${d.baslik}" duyurusu silinsin mi? Alıcılar artık göremez.`)) return; try { await q(sb.rpc("duyuru_sil", { p_id: d.id })); await duyuruYukle(); uygulama(); } catch (e) { ozet.textContent = hataMetni(e); } } } }, "Sil");
-    const k = duyuruKart(d, true); k.querySelector(".duyuru-ust").prepend(h("span", { class: "etiket e-mavi" }, `→ ${HEDEF_AD[d.hedef] || d.hedef}${sn ? " · " + sn.ad : ""}`));
+    const k = duyuruKart(d, true); k.querySelector(".duyuru-ust").prepend(h("span", { class: "etiket e-mavi" }, `→ ${HEDEF_AD[d.hedef] || d.hedef}${sn ? " · " + (sn.okul ? sn.okul + " · " : "") + sn.ad : ""}`));
     k.append(h("div", { style: "display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px" }, ozet, d.gonderen === KULLANICI.id || yon ? sil : null)); L.append(k);
-    q(sb.rpc("duyuru_ozet", { p_id: d.id })).then(z => { if (z) ozet.textContent = z.alici != null ? `${z.okuyan} / ${z.alici} okudu` : `${z.okuyan} kişi okudu`; }).catch(() => {}); });
+    q(sb.rpc("duyuru_ozet", { p_id: d.id })).then(z => { if (!z) return; ozet.textContent = z.alici == null ? `${z.okuyan} kişi okudu` : z.alici === 0 ? `Alıcı yok: hedef sınıfta şu an öğrenci bulunmuyor${z.okuyan ? ` (${z.okuyan} kişi okumuştu)` : ""}` : `${z.okuyan} / ${z.alici} okudu (alıcı sayısı sınıfın bugünkü mevcudu)`; }).catch(() => { ozet.textContent = "Okunma bilgisi alınamadı."; }); });
   ic.append(h("div", { class: "kart" }, h("h3", {}, yon ? "Bütün duyurular" : "Gönderdiklerim"), L));
   if (!yon) { const G = duyuruGelen_(); if (G.length) { const GL = h("div", { class: "gundem-liste" }); G.forEach(d => GL.append(duyuruKart(d))); ic.append(h("div", { class: "kart" }, h("h3", {}, "Yönetimden gelenler"), GL)); } }
 }
@@ -3036,7 +3064,14 @@ function katlanir(kart, h3, acik, form) {
 }
 function ipucu(metin, baslik) { return h("details", { class: "ipucu" }, h("summary", {}, "ⓘ " + (baslik || "Nasıl çalışır?")), h("p", {}, metin)); }
 const ilkCumle = t => { const m = t.trim().match(/^(.{12,70}?)[.!?:;](\s|$)/); return m ? m[1] : null; };
+/* 25.12.2026 (inceleme T02): öğretmen, öğrenci ve veli ekranında teknik kurulum metni ("…sql çalıştırılmalı", "41_gorunum.sql") görünmez; yerine anlaşılır tek cümle yazar. Yönetici ekranı aynen kalır. */
+const TEKNIK_RE = /(Supabase'?(te|de)?[^.]*?)?\b\d{2,3}_[a-z0-9_]+\.sql\b[^.]*\.?/i;
+function teknikMetinTemizle(ic) { if (ROL === "yon") return;
+  const w = document.createTreeWalker(ic, NodeFilter.SHOW_TEXT, { acceptNode: n => /\.sql\b/i.test(n.nodeValue) && !(n.parentElement && n.parentElement.closest("script,style,textarea,input")) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const L = []; while (w.nextNode()) L.push(w.currentNode);
+  L.forEach(n => { n.nodeValue = /kurulmamış|kurulmadı|çalıştırılmalı|çalıştırıldı mı/i.test(n.nodeValue) ? "Bu bölüm henüz hazır değil; yönetici bilgilendirildi." : n.nodeValue.replace(TEKNIK_RE, "bilgi alınamadı").replace(/\s{2,}/g, " "); }); }
 function sadelestir(ic) {
+  try { teknikMetinTemizle(ic); } catch (e) {}
   const anahtar = `${ROL}/${SAYFA}`;
   // 1) sayfa açıklaması
   ic.querySelectorAll(":scope > .baslik-satir > div > p:not([data-sade])").forEach(p => { p.dataset.sade = "1"; const t = p.textContent.trim(); if (t.length < 95) return;
@@ -3076,11 +3111,12 @@ function sinifCubugu() {
     const G = new Map(); SINIFLAR.forEach(x => { const k = x.okul || ""; if (!G.has(k)) G.set(k, []); G.get(k).push(x); });
     const okullar = [...G.keys()].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b, "tr"));
     const sirala = (a, b) => (+a.seviye || 99) - (+b.seviye || 99) || String(a.ad).localeCompare(String(b.ad), "tr", { numeric: true });
-    const yaz = x => `${x.ad}${say[et(x)] > 1 ? ` (${String(x.kod || "").slice(-3)})` : ""}${OGT && x.ogretmen_id !== OGT.id ? " · katıldığım" : ""}`;
+    const sayi = x => SINIF_SAYI ? (SINIF_SAYI[x.id] ? ` · ${SINIF_SAYI[x.id]} öğrenci` : " · boş") : "";
+    const yaz = x => `${x.ad}${say[et(x)] > 1 ? ` (${String(x.kod || "").slice(-3)})` : ""}${sayi(x)}${x.demo ? " · demo" : ""}${OGT && x.ogretmen_id !== OGT.id ? " · katıldığım" : ""}`;
     if (okullar.length === 1) G.get(okullar[0]).sort(sirala).forEach(x => s.append(h("option", { value: x.id }, `${x.okul ? x.okul + " · " : ""}${yaz(x)}`)));
     else okullar.forEach(k => s.append(h("optgroup", { label: k || "Okulu yazılmamış" }, ...G.get(k).sort(sirala).map(x => h("option", { value: x.id }, yaz(x)))))); };
   if (SINIF) s.value = SINIF.id;
-  s.onchange = async () => { SINIF = SINIFLAR.find(x => x.id === s.value); SEVIYE_SEC = null; depo.yaz("sinif", SINIF.id); yukleniyor(); await sinifYukle(); uygulama(); };
+  s.onchange = async () => { SINIF = SINIFLAR.find(x => x.id === s.value); SEVIYE_SEC = null; try { BELGE_SINIF = null; } catch (e) {} depo.yaz("sinif", SINIF.id); yukleniyor(); await sinifYukle(); uygulama(); };
   return h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end" }, SINIFLAR.length ? h("span", { class: "not" }, "Sınıf") : null, SINIFLAR.length ? s : null,
     h("button", { class: "btn", type: "button", title: "Okul ve şube seçerek sınıf aç ya da sınıfa katıl", "aria-label": "Yeni sınıf", on: { click: yeniSinif } }, innerWidth <= 600 ? "＋" : "+ Yeni sınıf"), innerWidth <= 860 && innerWidth > 600 ? h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim") : null, innerWidth <= 860 ? h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış") : null);
 }
@@ -3251,14 +3287,14 @@ karne(ic) {
   const E = Object.entries(R).filter(([k]) => { const f = VERI.find(x => x.kod === k); return f && VB(f); }).sort((a, b) => a[0].localeCompare(b[0], "tr", { numeric: true }));
   if (!E.length) l.append(h("p", { class: "ekran-yok" }, "Henüz test çözmedin."));
   E.forEach(([kod, v]) => { const p = Math.round(100 * v.d / v.n); const f = VERI.find(x => x.kod === kod);
-    const alt = Object.entries(v.s).sort().map(([su, s]) => `${surecAd(su, f)}: %${Math.round(100 * s.d / s.n)}`).join(" · ");
+    const alt = Object.entries(v.s).sort().filter(([su]) => ROL !== "ogr" || surecIsim(su, f)).map(([su, s]) => `${surecAd(su, f)}: %${Math.round(100 * s.d / s.n)}`).join(" · ");
     l.append(h("div", { class: "satir" }, h("div", { class: "ad" }, `${kod} ${f.ad}`, h("small", {}, alt)),
       h("div", { class: "cubuk", role: "img", "aria-label": `%${p}` }, h("i", { style: `width:${p}%;background:var(--${renk(p)})` })), h("span", { class: "etiket e-" + renk(p) + " sayi" }, `%${p}`))); });
   k.append(l); ic.append(k);
   const zayif = E.map(([k, v]) => [k, Math.round(100 * v.d / v.n), v]).filter(x => x[1] < 75).sort((a, b) => a[1] - b[1]);
   if (zayif.length) { const o = h("div", { class: "kart" }, h("h3", {}, "Öneriler"));
     zayif.forEach(([kod, p, v]) => { const f = VERI.find(x => x.kod === kod); const enz = Object.entries(v.s).sort((a, b) => a[1].d / a[1].n - b[1].d / b[1].n)[0];
-      o.append(h("div", { class: "oneri", style: "margin-top:8px" }, h("b", {}, `${kod} ${f.ad} · %${p}`), `En çok ${surecAd(enz[0], f)} sorularında zorlanıyorsun. Konu anlatımının bu bölümünü yeniden okuyabilir, sonra pekiştirme etkinliklerini yapabilirsin.`,
+      o.append(h("div", { class: "oneri", style: "margin-top:8px" }, h("b", {}, `${kod} ${f.ad} · %${p}`), `${zorOneri(enz[0], f)}. Konu anlatımını yeniden okuyabilir, sonra pekiştirme etkinliklerini yapabilirsin.`,
         h("div", { class: "baglar", style: "margin-top:8px" }, h("button", { type: "button", class: "b-konu", on: { click: () => konuOku(f) } }, "Konu anlatımı" + krediEtiket("konu", f.kod)), (f.etk.kesfetme || []).length ? etkBtn(f, "kesfetme", ETK_AD.kesfetme) : null, etkBtn(f, "kesif", ETK_AD.kesif), vidBtn(f), atoBtn(f)))); });
     ic.append(o); }
 },
@@ -3328,13 +3364,14 @@ async function optikAc(tid, ilk, ops) {
   // İşaretlenen cevaplar taslağa yazıldığı için çıkmak bir şey kaybettirmez.
   ic.append(h("div", { class: "don-serit" }, h("button", { class: "btn ana don-dug", type: "button",
     on: { click: () => { if (TUS) removeEventListener("keydown", TUS); if (ROL === "ogr" && x.f) testleriAc(x.f); else { SAYFA = "kitap"; uygulama(); } } } }, "← Testler")));
-  { const ob = optikBar(optikTestT(tid, x, bitti, tekrar)); if (ob) ic.append(ob); }
+  /* 25.12.2026 (inceleme S10): telefonda “Kâğıtta çöz” araçları sorunun altına iner; ilk ekranda soru görünür */
+  const obDar = innerWidth <= 860; let obSonra = null; { const ob = optikBar(optikTestT(tid, x, bitti, tekrar)); if (ob) { if (obDar) obSonra = ob; else ic.append(ob); } }
   const serit = h("div", { class: "no-serit", role: "navigation", "aria-label": "Sorular" });
   const sol = h("section", { class: "kart soru-kart tahta-tam", "aria-live": "polite" });
   const sag = h("aside", { class: "optik yan-optik", "aria-label": "Optik form" });
   const genis = innerWidth > 860, oyn = h("div", { class: "oynat" + (genis ? " tahta-tam ogr-tahta" : "") }, sol, sag); let goster = false;
   if (genis) sol.className = "kart soru-kart ogr-sol";
-  ic.append(serit, oyn);
+  ic.append(serit, oyn); if (obSonra) ic.append(h("details", { class: "kart", style: "margin:10px 0" }, h("summary", {}, "Kâğıtta çözmek istersen: kitapçık ve optik form"), obSonra));
   const kaydet = () => { if (!bitti) depo.yaz(tekrar ? tkA : taslakAnahtar(tid), cev); };
   const isaretle = L => { if (bitti) return; cev[i] = cev[i] === L ? "" : L; kaydet(); ciz(); if (cev[i] && i < n - 1) { const j = i; setTimeout(() => { if (i === j) git(j + 1); }, 650); }   /* 08.12.2026: öğrenci bu sırada başka soruya geçtiyse ikinci kez ilerlemez (cevaplar kayıyordu) */ };
   const git = j => { if (j < 0 || j >= n) return; i = j; goster = false; ciz(); if (innerWidth <= 860) sol.scrollIntoView({ block: "start", behavior: "smooth" }); };
@@ -3612,9 +3649,9 @@ function programYoluSayfa(ic) {
     h("button", { class: "btn", type: "button", on: { click: git_("kitap") } }, "← Kitaplığım"), sira ? h("button", { class: "btn ana", type: "button", on: { click: sira.eylem } }, "Sıradaki adım →") : null)));
   const SN = TS.map(i => (PROG.sonuc[i.id] || []).slice(-1)[0]).filter(Boolean), bas_ = SN.length ? Math.round(SN.reduce((a, x) => a + (+x.yuzde || 0), 0) / SN.length) : null, yz = Math.round(100 * biten / Math.max(1, toplam));
   ic.append(h("section", { class: "ozet3", "aria-label": "Konu özeti" },
-    h("div", {}, h("span", { class: "o-ad" }, "Tamamlanan adım"), h("span", { class: "o-sayi" }, `${biten} / ${toplam}`), h("div", { class: "cub" }, h("i", { style: `width:${yz}%` })), h("span", { class: "o-alt" }, `%${yz}`)),
-    h("div", {}, h("span", { class: "o-ad" }, "Kalan süre (tahmini)"), h("span", { class: "o-sayi" }, sureYaz(Math.max(0, Math.round(kalanDk)))), h("span", { class: "o-alt" }, kalanDk > 0 ? `günde 30 dk ile ${Math.max(1, Math.ceil(kalanDk / 30))} gün` : "bitti")),
-    h("div", {}, h("span", { class: "o-ad" }, "Bu konudaki başarın"), h("span", { class: "o-sayi" }, bas_ == null ? "–" : `%${bas_}`), h("span", { class: "o-alt" + (bas_ == null ? "" : bas_ >= 70 ? " art" : " eks") }, SN.length ? `${SN.length} testte` : "henüz test çözmedin"))));
+    h("div", {}, h("span", { class: "o-ad" }, "Tamamlanan adım"), h("span", { class: "o-sayi" }, `${biten} / ${toplam}`), h("div", { class: "cub" }, h("i", { style: `width:${yz}%` })), h("span", { class: "o-alt" }, `adımların %${yz}’i tamam`)),
+    h("div", {}, h("span", { class: "o-ad" }, "Kalan süre (tahmini)"), h("span", { class: "o-sayi" }, sureYaz(Math.max(0, Math.round(kalanDk)))), h("span", { class: "o-alt" }, kalanDk > 0 ? `günde 30 dk ile ${Math.max(1, Math.ceil(kalanDk / 30))} gün` : "bitti"), /* 25.12.2026 (inceleme S07): büyük toplamın yanında küçük bir ilk oturum */ kalanDk > 0 && typeof sira !== "undefined" && sira ? h("button", { class: "btn ince", type: "button", style: "margin-top:6px", on: { click: sira.eylem } }, `Şimdi 5–10 dk: ${String(sira.ad).replace(/ · .*$/, "")}`) : null),
+    h("div", {}, h("span", { class: "o-ad" }, "Bu konudaki başarın"), h("span", { class: "o-sayi" }, bas_ == null ? "–" : `%${bas_}`), h("span", { class: "o-alt" + (bas_ == null ? "" : bas_ >= 70 ? " art" : " eks") }, SN.length ? `${SN.length} testin son sonuçlarının ortalaması` : "henüz test çözmedin"))));
   const sol = h("div", { class: "sol" }), sag = h("aside", { class: "sag yol-adim", "aria-label": "Adım listesi" }); ic.append(h("div", { class: "ana-iki" }, sol, sag));
   // video alanı
   const vk = h("section", { class: "kart" });
@@ -3655,7 +3692,7 @@ function programYoluSayfa(ic) {
         : x.kilit ? h("span", { class: "yol-d kilit", role: "img", "aria-label": "Kilitli" }, "🔒")
         : x.durum === "yarim" ? h("span", { class: "yol-d yarim", role: "img", "aria-label": `Yüzde ${x.yuzde || 50}`, style: `--y:${x.yuzde || 50}%` })
         : h("span", { class: "yol-d", role: "img", "aria-label": "Başlanmadı" });
-      const sagY = x.sonuc != null ? h("span", { class: "sayi etiket e-" + renk(x.sonuc) }, `%${x.sonuc}`) : x.kilit && x.durum !== "bitti" ? h("span", { class: "yol-fiyat" }, `${x.kilit} kredi`) : x.durum === "yarim" && x.yuzde ? h("span", { class: "not sayi" }, `%${x.yuzde}`) : null;
+      const sagY = x.sonuc != null ? h("span", { class: "sayi etiket e-" + renk(x.sonuc), title: "Bu testteki doğru yüzden", "aria-label": `doğru yüzdesi ${x.sonuc}` }, `%${x.sonuc} doğru`) : x.kilit && x.durum !== "bitti" ? h("span", { class: "yol-fiyat" }, `${x.kilit} kredi`) : x.durum === "yarim" && x.yuzde ? h("span", { class: "not sayi", title: "Bu adımda ne kadar ilerledin" }, `%${x.yuzde} ilerleme`) : null;
       govde.append(h("div", { class: "yol-satir" + (x === sira ? " su" : ""), "data-vids": x.vids || null }, h("button", { type: "button", class: "yol-ana", "aria-current": x === sira ? "step" : null, on: { click: x.eylem } }, dr,
         h("span", { class: "yol-ad" }, h("b", {}, x.ad), h("small", {}, x.alt)), sagY), x.ek || null)); });
     uygula(); });
@@ -3946,6 +3983,7 @@ function sayacCiz(k, o, L, bakis, yenile) {
     k.append(h("div", { class: "sayac-ana", style: `--s-renk:${t.renk || "var(--lacivert)"}` },
       h("div", { class: "sayac-gun" }, h("b", { class: "sayi" }, g > 0 ? String(g) : "Bugün"), g > 0 ? h("span", {}, "gün") : null),
       h("div", { class: "sayac-bilgi" }, h("span", { class: "sayac-etiket" }, t.ad || ilk.sinav), h("strong", {}, ilk.ad), h("small", {}, tarihUzun(ilk.tarih) + (ilk.bitis ? ` – ${new Date(ilk.bitis + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long" })}` : "")),
+        ilk.kaynak ? h("small", { class: "not" }, `Tarihin kaynağı: ${ilk.kaynak}`) : null,   /* 25.12.2026 (inceleme Y21) */
         g > 0 ? h("small", { class: "not" }, `${Math.floor(g / 7)} hafta ${g % 7} gün · ${g > 1 ? "her gün biraz çalış, gerisi gelir." : "yarın sınav, erken uyu!"}`) : h("small", {}, "Başarılar! Sakin ol, bildiğine güven."))));
     if (ilk.aciklama) k.append(h("small", { class: "not" }, ilk.aciklama)); }
   const diger = G.slice(1).filter((x, i, A) => A.findIndex(y => y.sinav === x.sinav) === i || L.length === 1).slice(0, 3);
@@ -4017,13 +4055,23 @@ function ogrAnaSayfa(ic, o, bakis) {
   let P = null, D = null; try { const L = (PLAN_HATA ? [] : ogrPlanlari(o)).filter(planAktifMi); if (L.length) { P = L.find(x => x.id === depo.al("plan_sec", "")) || planSec(L); D = planDurum(P, oid); } } catch (e) {}
   const bugunL = D ? D.bugun : [], kalan = bugunL.filter(x => !gorevBitti(P, x, oid));
   const bekleyenOdev = ODEV.filter(x => !S[x.test_id]).length + (bakis ? 0 : AUODEV.filter(x => { const z = auOzet(x, oid); return z.gon < z.n || z.iade; }).length + DOSYA_ODEV.filter(x => !DOSYA_INDIR.has(x.id)).length);
-  const soz = kalan.length ? `Bugün programında ${kalan.length} görev var.` : bekleyenOdev ? `Seni bekleyen ${bekleyenOdev} ödev var.` : bitmis.length ? "Harika gidiyorsun. Bugün yeni bir konu keşfetmeye ne dersin?" : "İlk testini çözerek başla; ilerlemen burada görünecek.";
+  /* 25.12.2026 (inceleme S01/S02): ana sayfanın tek başlangıç noktası. Öncelik: yakın teslimli öğretmen ödevi → bugünkü program → bekleyen ödev → en zayıf konu → ilk test.
+     Öğretmenin verdiği ödev "ödev", koçun önerdiği çalışma "kişisel çalışma" diye ayrı adlandırılır. */
+  const yakinOdev = ODEV.filter(x => !S[x.test_id] && x.son_gun && x.son_gun <= bugun(1)).sort((a, b) => a.son_gun.localeCompare(b.son_gun))[0];
+  const zayifIlk = Object.entries(R).map(([k, v]) => [VERI.find(x => x.kod === k), Math.round(100 * v.d / v.n)]).filter(([f, p]) => f && VB(f) && p < 70).sort((a, b) => a[1] - b[1])[0];
+  const ADIMS = yakinOdev ? { soz: `${yakinOdev.son_gun < bugun() ? "Teslim günü geçen" : yakinOdev.son_gun === bugun() ? "Bugün teslim edilecek" : "Yarın teslim edilecek"} bir ödevin var: ${TID[yakinOdev.test_id] ? fAd(TID[yakinOdev.test_id].f) : "test"}.`, dug: "Ödeve başla", git: git_("odevler") }
+    : kalan.length ? { soz: `Bugün programında ${kalan.length} görev var.`, dug: "Bugünün işine başla", git: git_("program") }
+    : bekleyenOdev ? { soz: `Öğretmeninin verdiği ${bekleyenOdev} ödev seni bekliyor.`, dug: "Ödevlerime git", git: git_("odevler") }
+    : zayifIlk ? { soz: `Öğretmen ödevin yok. Kendi çalışman için en çok fayda sağlayacak konu: ${zayifIlk[0].ad} (%${zayifIlk[1]}).`, dug: "Bu konuya çalış", git: () => konuYolu(zayifIlk[0], {}) }
+    : bitmis.length ? { soz: "Öğretmen ödevin yok ve zayıf konu görünmüyor. Yeni bir konu keşfetmeye ne dersin?", dug: "Kitaplığım", git: git_("kitap") }
+    : { soz: "İlk testini çözerek başla; ilerlemen burada görünecek.", dug: "Kitaplığım", git: git_("kitap") };
+  const soz = ADIMS.soz;
   const sinifAd = `${SINIF.ad}${/sınıf$/.test(SINIF.ad) ? "" : " sınıfı"}`;
   const karsila = h("section", { class: "karsila" }, h("div", { class: "karsila-yazi" },
     h("span", { class: "karsila-ust" }, `${new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })} · ${sinifAd}`),
     h("h2", {}, bakis ? `${o.numara} · ${o.takma_ad}` : `Merhaba ${o.takma_ad}!`), h("p", {}, soz),
-    bakis ? null : h("div", { class: "karsila-dug" }, h("button", { class: "btn beyaz", type: "button", on: { click: git_(kalan.length ? "program" : "kitap") } }, kalan.length ? "Bugünün işine başla" : "Kitaplığım"),
-      h("button", { class: "btn seffaf", type: "button", on: { click: git_("odevler") } }, "Ödevlerim"))));
+    bakis ? null : h("div", { class: "karsila-dug" }, h("button", { class: "btn beyaz", type: "button", on: { click: ADIMS.git } }, ADIMS.dug),
+      ADIMS.dug.startsWith("Ödev") ? null : h("button", { class: "btn seffaf", type: "button", on: { click: git_("odevler") } }, "Ödevlerim"))));
   // seri
   const seri = seriHesap(oid, !bakis), G = GIRIS[oid] || new Set(), hg = haftaGunleri();
   const F = (typeof KREDI !== "undefined" && KREDI && KREDI.fiyat) || {}, odulSeri = F.odul_seri || 0;
@@ -4042,7 +4090,10 @@ function ogrAnaSayfa(ic, o, bakis) {
     if (!bakis && x) sinavD.append(h("button", { type: "button", class: "btn ince", on: { click: () => sinavlarimPencere(o, sinavCiz) } }, "Sınavlarım")); };
   sinavCiz(); sinavTakvimYukle().then(sinavCiz).catch(() => {});
   const seriD = h("div", { class: "daire-blok" }); seriD.innerHTML = daireSeriSvg(seri, dolu, bI);
-  seriD.append(h("b", { class: "daire-et" }, "Seri"), h("span", { class: "not daire-alt" }, seriAlt));
+  /* 25.12.2026 (inceleme S03): serinin neyle sayıldığı yazılır; giriş günü ile çalışma (test/etkinlik) günü karıştırılmaz */
+  const calisG = (() => { try { const A = aktivite(oid); return hg.filter(g => A[g]).length; } catch (e) { return null; } })();
+  seriD.title = "Seri: portala girdiğin art arda günler. Çalışma günü: test ya da etkinlik tamamladığın gün.";
+  seriD.append(h("b", { class: "daire-et" }, "Giriş serisi"), h("span", { class: "not daire-alt" }, seriAlt), calisG != null ? h("span", { class: "not daire-alt" }, `Bu hafta ${calisG} gün test ya da etkinlik yaptın`) : null);
   const seriKart = h("section", { class: "seri-kart daireler", "aria-label": "Giriş serisi ve sınava kalan gün", "data-kutu": "seri" }, seriD, sinavD);
   ic.append(h("div", { class: "ana-ust" }, karsila, seriKart));
   // özet kutuları
@@ -4054,9 +4105,11 @@ function ogrAnaSayfa(ic, o, bakis) {
   ic.append(h("section", { class: "ozet3", "aria-label": "Özet", "data-kutu": "ozet" },
     D && bugunL.length ? kutu("Bugünkü hedef", `${bugunL.length - kalan.length} / ${bugunL.length}`, P.ad, null, Math.round(100 * (bugunL.length - kalan.length) / bugunL.length)) : kutu("Çözülen test", String(bitmis.length), `bu hafta ${buHafta}`),
     kutu("Test ortalaması", ort == null ? "–" : `%${ort}`, oB != null && oG != null ? `geçen haftaya göre ${oB - oG >= 0 ? "+" : ""}${oB - oG}` : buHafta ? `bu hafta ${buHafta} test` : "henüz bu hafta test yok", oB != null && oG != null ? (oB >= oG ? "art" : "eks") : null),
-    (() => { const k = kutu("Bekleyen ödev", String(bekleyenOdev), bekleyenOdev ? "Ödevlerim'e git →" : "hepsi tamam", bekleyenOdev ? null : "art"); if (!bakis) { k.classList.add("tikla-kutu"); k.setAttribute("role", "link"); k.tabIndex = 0; k.addEventListener("click", git_("odevler")); k.addEventListener("keydown", e => { if (e.key === "Enter") git_("odevler")(); }); } return k; })(),
+    (() => { const k = kutu("Öğretmen ödevi", String(bekleyenOdev), bekleyenOdev ? "bekliyor · Ödevlerim'e git →" : "bekleyen yok", bekleyenOdev ? null : "art"); if (!bakis) { k.classList.add("tikla-kutu"); k.setAttribute("role", "link"); k.tabIndex = 0; k.addEventListener("click", git_("odevler")); k.addEventListener("keydown", e => { if (e.key === "Enter") git_("odevler")(); }); } return k; })(),
     !bakis && KREDI ? (() => { const k = kutu("Kalan kredi", String(KREDI.bakiye.toplam || 0), "hesaplanıyor…"); k.classList.add("tikla-kutu", "kredi-ana"); k.setAttribute("role", "link"); k.tabIndex = 0; k.addEventListener("click", git_("kredi")); k.addEventListener("keydown", e => { if (e.key === "Enter") git_("kredi")(); });
       q(sb.from("kredi_hareket").select("tur,ucretli,ucretsiz,kurum").limit(5000)).then(L => { const T = krediToplam(L), a = k.querySelector(".o-alt"); if (a) a.textContent = `toplam ${T.yuk} · harcanan ${T.har}`; }).catch(() => { const a = k.querySelector(".o-alt"); if (a) a.textContent = "Kredilerim →"; }); return k; })() : null));
+  /* 25.12.2026 (inceleme S20): iki ortalamanın farkı yazılır: burada her test eşit sayılır, Analizim'de her soru eşit sayılır */
+  { const oz = ic.querySelector('[data-kutu="ozet"]'); const t = oz && [...oz.querySelectorAll(".o-ad")].find(x => x.textContent === "Test ortalaması"); if (t) { t.parentElement.title = `${bitmis.length} testin yüzdelerinin ortalaması; her test eşit sayılır. Analizim'deki oran ise bütün soruların doğru yüzdesidir, bu yüzden 1–2 puan farklı olabilir.`; t.parentElement.append(h("span", { class: "o-alt", style: "opacity:.8" }, "her test eşit sayılır")); } }
   ic.append(sinavTakvimSatir(o, bakis));
   const sol = h("div", { class: "sol" }), sag = h("div", { class: "sag" });
   ic.append(h("div", { class: "ana-iki" }, sol, sag));
@@ -4067,6 +4120,8 @@ function ogrAnaSayfa(ic, o, bakis) {
   // geliştirmen gereken noktalar
   const zk = h("section", { class: "kart", "data-kutu": "gelistir" }, h("div", { class: "baslik-satir", style: "margin-bottom:6px" }, h("h3", { style: "margin:0" }, "Geliştirmen gereken noktalar"),
     bakis ? null : h("button", { class: "btn", type: "button", on: { click: git_("karne") } }, "Bütün konularım")));
+  /* 25.12.2026 (inceleme S14): eşik ve renk anlamı kartın içinde yazar */
+  zk.append(h("p", { class: "not", style: "margin:0 0 8px" }, "Doğru oranı %70’in altındaki en fazla 3 konu. Renkler: yeşil %75 ve üzeri, sarı %50–74, kırmızı %50’nin altı. %40’ın altı “Kritik” diye işaretlenir."));
   const Z = Object.entries(R).map(([k, v]) => [VERI.find(x => x.kod === k), Math.round(100 * v.d / v.n), v.n]).filter(([f, p]) => f && VB(f) && p < 70).sort((a, b) => a[1] - b[1]).slice(0, 3);
   if (!Z.length) zk.append(bitmis.length ? bosEkran("✓", "Zayıf konu görünmüyor", "Çözdüğün testlerin hepsinde %70 ve üstündesin.") : bosEkran("✎", "Henüz test çözmedin", "İlk testini çözünce en çok çalışman gereken konular burada çıkar.", bakis ? null : h("button", { class: "btn ana", type: "button", on: { click: git_("kitap") } }, "Kitaplığım")));
   Z.forEach(([f, p, n]) => { const c = p < 40 ? "z" : "o";
@@ -4186,14 +4241,26 @@ async function ogtAnaSayfa(ic) {
   const acik = ODEV.filter(o => !o.son_gun || o.son_gun >= bugun()); let bek = 0, yarin = 0;
   acik.forEach(o => { const n = OGR.filter(s => !(SONUC[s.id] || {})[o.test_id]).length; bek += n; if (o.son_gun && o.son_gun <= bugun(1)) yarin += n; });
   const kutu = (ad, sayi, alt, cls) => h("div", {}, h("span", { class: "o-ad" }, ad), h("span", { class: "o-sayi" }, sayi), h("span", { class: "o-alt" + (cls ? " " + cls : "") }, alt));
-  ic.append(h("section", { class: "ozet3", "aria-label": "Özet" }, kutu("Öğrenci", String(OGR.length), GIRIS_HATA() ? "giriş bilgisi için 41_gorunum.sql" : `bu hafta giren: ${giren}`),
+  ic.append(h("section", { class: "ozet3", "aria-label": "Özet" }, kutu("Öğrenci", String(OGR.length), GIRIS_HATA() ? "haftalık giriş sayısı alınamadı" : `bu hafta giren: ${giren}`),
     kutu("Bekleyen ödev teslimi", String(bek), yarin ? `yarına kadar: ${yarin} teslim` : acik.length ? `${acik.length} açık test ödevi` : "açık ödev yok", yarin ? "eks" : null),
-    kutu("Sınıf ortalaması", ort == null ? "–" : `%${ort}`, `bu hafta ${buH} test çözüldü`)));
+    kutu("Sınıf ortalaması", ort == null ? "–" : `%${ort}`, ort == null ? "henüz test çözülmedi" : `${T.length} test çözümünün ortalaması (tüm zamanlar) · bu hafta ${buH} test`)));
+  /* 25.12.2026 (inceleme T03): kısayolların yanında sınıfın durumuna göre tek bir "sıradaki iş" önerilir */
+  { const yarinOdev = acik.find(o => o.son_gun && o.son_gun <= bugun(1));
+    const [bas_, alt, s_, dug] = !OGR.length ? ["Sınıfa öğrenci ekleyin", "Bu şube boş. Öğrenciler eklenince sonuçlar burada görünür.", "ogrenci", "Öğrencileri aç"]
+      : yarinOdev ? ["Yarın teslim edilecek ödev var", `${yarin} öğrencinin teslimi eksik. Hatırlatma duyurusu gönderebilirsiniz.`, "duyuru", "Duyuru yaz"]
+      : !T.length ? ["İlk test ödevini verin", "Henüz kimse test çözmedi. Kısa bir tanılama testi sınıfın başlangıç durumunu gösterir.", "odev", "Ödev ver"]
+      : !buH ? ["Bu hafta test çözülmedi", `Son ortalama %${ort}. Bu haftanın konusundan kısa bir test ödevi güncel tabloyu verir.`, "odev", "Ödev ver"]
+      : ["Bu haftanın sonuçlarına bakın", `Bu hafta ${buH} test çözüldü. En çok yanlış yapılan soruları Soru analizinde görebilirsiniz.`, "analiz", "Soru analizini aç"];
+    ic.append(h("section", { class: "kart sirada-is", style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap" }, h("div", { style: "flex:1;min-width:220px" }, h("span", { class: "not" }, "Sıradaki iş"), h("h3", { style: "margin:2px 0" }, bas_), h("p", { class: "not", style: "margin:0" }, alt)),
+      menuVar("ogt", s_) ? h("button", { class: "btn ana", type: "button", on: { click: git_(s_) } }, dug) : null)); }
   const sol = h("div", { class: "sol" }), sag = h("div", { class: "sag" }); ic.append(h("div", { class: "ana-iki" }, sol, sag));
   // konu haritası: öğrenci × konu (en son çalışılan 8 konu)
   const son = {}; T.forEach(s => { const x = TID[s.test_id]; if (x && s.tarih && (!son[x.f.kod] || s.tarih > son[x.f.kod])) son[x.f.kod] = s.tarih; });
   const kodlar = Object.keys(son).sort((a, b) => son[b].localeCompare(son[a])).slice(0, 8).sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
-  const hk = h("section", { class: "kart" }, h("div", { class: "baslik-satir", style: "margin-bottom:8px" }, h("h3", { style: "margin:0" }, `${SINIF.ad} · konu haritası`),
+  /* 25.12.2026 (inceleme T06): haritanın kapsamı başlıkta yazar (son çalışılan en çok 8 konu); bütün konular Sınıf tablosunda */
+  const topKonu = new Set(T.map(s => (TID[s.test_id] || {}).f).filter(Boolean).map(f => f.kod)).size;
+  const hk = h("section", { class: "kart" }, h("div", { class: "baslik-satir", style: "margin-bottom:8px" }, h("div", {}, h("h3", { style: "margin:0" }, `${SINIF.ad} · konu haritası`),
+      kodlar.length ? h("small", { class: "not" }, `Son çalışılan ${kodlar.length} konu gösteriliyor${topKonu > kodlar.length ? ` (test çözülen ${topKonu} konudan)` : ""} · `, menuVar("ogt", "tablo") ? h("button", { type: "button", class: "gb-hedef", on: { click: git_("tablo") } }, "bütün konular: Sınıf tablosu") : null) : null),
     h("div", { class: "isi-not", style: "color:inherit" }, h("i", { style: "background:#c8414f" }), "%0–39", h("i", { style: "background:#e7b04a" }), "%40–69", h("i", { style: "background:#2f8a57" }), "%70+", h("i", { style: "background:color-mix(in srgb,var(--soluk) 15%,transparent)" }), "çözmedi")));
   if (!kodlar.length) hk.append(bosEkran("▦", "Henüz test çözülmedi", "Öğrenciler test çözdükçe her konunun başarısı burada renkli karelerle görünür.", h("button", { class: "btn ana", type: "button", on: { click: git_("odev") } }, "Test ödevi ver")));
   else { const zs = h("select", { "aria-label": "Soru zorluğu", style: "background:var(--yuzey);color:var(--murekkep)" }, h("option", { value: "" }, "Bütün sorular"), ...Object.entries(ZORLUK).map(([k, a]) => h("option", { value: k }, `${a} sorular`)));
@@ -4420,8 +4487,8 @@ function konuYoluSayfa(ic) {
     sira ? h("button", { class: "btn ana yol-ust-dug", type: "button", on: { click: sira.eylem } }, "Sıradaki adım →") : null)));
   const R = cikti(oid)[f.kod], bas_ = R ? Math.round(100 * R.d / R.n) : null, yz = Math.round(100 * biten / Math.max(1, toplam));
   ic.append(h("section", { class: "ozet3", "aria-label": "Konu özeti" },
-    h("div", {}, h("span", { class: "o-ad" }, "Tamamlanan adım"), h("span", { class: "o-sayi" }, `${biten} / ${toplam}`), h("div", { class: "cub" }, h("i", { style: `width:${yz}%` })), h("span", { class: "o-alt" }, `%${yz}`)),
-    h("div", {}, h("span", { class: "o-ad" }, "Kalan süre (tahmini)"), h("span", { class: "o-sayi" }, sureYaz(Math.max(0, dk(kalanDk)))), h("span", { class: "o-alt" }, kalanDk > 0 ? `günde 30 dk ile ${Math.max(1, Math.ceil(kalanDk / 30))} gün` : "bitti")),
+    h("div", {}, h("span", { class: "o-ad" }, "Tamamlanan adım"), h("span", { class: "o-sayi" }, `${biten} / ${toplam}`), h("div", { class: "cub" }, h("i", { style: `width:${yz}%` })), h("span", { class: "o-alt" }, `adımların %${yz}’i tamam`)),
+    h("div", {}, h("span", { class: "o-ad" }, "Kalan süre (tahmini)"), h("span", { class: "o-sayi" }, sureYaz(Math.max(0, dk(kalanDk)))), h("span", { class: "o-alt" }, kalanDk > 0 ? `günde 30 dk ile ${Math.max(1, Math.ceil(kalanDk / 30))} gün` : "bitti"), /* 25.12.2026 (inceleme S07): büyük toplamın yanında küçük bir ilk oturum */ kalanDk > 0 && typeof sira !== "undefined" && sira ? h("button", { class: "btn ince", type: "button", style: "margin-top:6px", on: { click: sira.eylem } }, `Şimdi 5–10 dk: ${String(sira.ad).replace(/ · .*$/, "")}`) : null),
     h("div", {}, h("span", { class: "o-ad" }, "Bu konudaki başarın"), h("span", { class: "o-sayi" }, bas_ == null ? "–" : `%${bas_}`), h("span", { class: "o-alt" + (bas_ == null ? "" : bas_ >= 70 ? " art" : " eks") }, R ? `${R.n} soruda` : "henüz test çözmedin"))));
   const sol = h("div", { class: "sol" }), sag = h("aside", { class: "sag yol-adim", "aria-label": "Adım listesi" }); ic.append(h("div", { class: "ana-iki" }, sol, sag));
   // video alanı
@@ -4483,15 +4550,16 @@ function konuYoluSayfa(ic) {
         : x.kilit ? h("span", { class: "yol-d kilit", role: "img", "aria-label": "Kilitli" }, "🔒")
         : x.durum === "yarim" ? h("span", { class: "yol-d yarim", role: "img", "aria-label": `Yüzde ${x.yuzde || 50}`, style: `--y:${x.yuzde || 50}%` })
         : h("span", { class: "yol-d", role: "img", "aria-label": "Başlanmadı" });
-      const sagY = x.sonuc != null ? h("span", { class: "sayi etiket e-" + renk(x.sonuc) }, `%${x.sonuc}`) : x.kilit && x.durum !== "bitti" ? h("span", { class: "yol-fiyat" }, `${x.kilit} ${x.kilitAd || "kredi"}`) : x.durum === "yarim" && x.yuzde ? h("span", { class: "not sayi" }, `%${x.yuzde}`) : null;
+      const sagY = x.sonuc != null ? h("span", { class: "sayi etiket e-" + renk(x.sonuc), title: "Bu testteki doğru yüzden", "aria-label": `doğru yüzdesi ${x.sonuc}` }, `%${x.sonuc} doğru`) : x.kilit && x.durum !== "bitti" ? h("span", { class: "yol-fiyat" }, `${x.kilit} ${x.kilitAd || "kredi"}`) : x.durum === "yarim" && x.yuzde ? h("span", { class: "not sayi", title: "Bu adımda ne kadar ilerledin" }, `%${x.yuzde} ilerleme`) : null;
       govde.append(h("div", { class: "yol-satir" + (x === sira ? " su" : ""), "data-vids": x.vids || null }, h("button", { type: "button", class: "yol-ana", "aria-current": x === sira ? "step" : null, on: { click: x.eylem } }, dr,
         h("span", { class: "yol-ad" }, h("b", {}, x.ad), h("small", {}, x.alt)), x.odev ? h("span", { class: "etiket e-mavi" }, "ödev") : null, x.egilim || null, sagY), x.ek || null)); });
     uygula(); });
   // çözüm sayfaları: test değil; bütün testler bitince en sonda açılır (22.12.2026)
   if (kip === "test" && cozumVar && A4.length) { const hazir = testBitti >= A4.length, kil = !krediAcik("konu", f.kod) ? krediFiyat("konu") : 0;
     sag.append(h("div", { class: "yol-cozum" + (hazir ? " acik" : "") },
-      h("div", { class: "yc-ust" }, h("span", { class: "yc-ikon", "aria-hidden": "true" }, hazir ? "📘" : "🔒"), h("div", {}, h("b", {}, "Çözüm sayfaları"),
-        h("small", { class: "not" }, hazir ? "Bütün testleri bitirdin. Yanlışlarını çözümlerle karşılaştır." : `Bütün testleri bitirince açılır · ${testBitti}/${A4.length} test bitti`))),
+      h("div", { class: "yc-ust" }, h("span", { class: "yc-ikon", "aria-hidden": "true" }, hazir ? "📘" : "🔒"), h("div", {}, h("b", {}, "Konunun çözüm kitapçığı"),
+        /* 25.12.2026 (inceleme S13): bitirdiğin testin çözümü testin içinde hemen açıktır; kilitli olan yalnız bütün çözümlerin toplu kitapçığıdır */
+        h("small", { class: "not" }, hazir ? "Bütün testleri bitirdin. Yanlışlarını toplu çözüm kitapçığıyla karşılaştır." : `Bitirdiğin testlerin çözümleri testin içinde açık. Bütün çözümlerin toplu kitapçığı ${A4.length} testin hepsi bitince açılır · ${testBitti}/${A4.length} bitti`))),
       hazir ? h("button", { class: "btn ana", type: "button", on: { click: () => cozumSayfaAc(f) } }, kil ? `Çözümleri aç · ${kil} kredi` : "Çözümleri aç")
         : h("div", { class: "cub", "aria-hidden": "true" }, h("i", { style: `width:${Math.round(100 * testBitti / A4.length)}%` })))); }
 }
@@ -4925,7 +4993,7 @@ async function ogtSinavSayfa(ic, yaprakModu) {
 }
 function sinavSihirbazi(o, yaprak, bitince) {
   o = o || {}; const kap = h("section", { class: "kart sihirbaz", "data-katla": "yok" });
-  const K = VERI.filter(f => !f.ek && fBrans(f) === BRANS && +(f.seviye || 7) === aktifSeviye());
+  const K = VERI.filter(f => !f.ek && fBrans(f) === BRANS && fSev(f) === aktifSeviye());
   const D = { konular: [], tipler: ["F", "S", "B"], zorluk: "", n: 20, sure: 40, baslik: "", b: true, sorular: [], cevapAnahtari: true };
   let adim = 1; const ust = h("div", { class: "sih-adim", role: "tablist" }), gov = h("div"), alt = h("div", { class: "ok-alt", style: "justify-content:space-between" });
   const ADIM = ["Konular", "Ayarlar", "Önizleme", yaprak ? "Yazdır" : "Kaydet"];
@@ -4933,12 +5001,15 @@ function sinavSihirbazi(o, yaprak, bitince) {
     gov.innerHTML = ""; alt.innerHTML = ""; [null, adim1, adim2, adim3, adim4][adim](); };
   const H = () => havuz(D.konular, D.tipler, D.zorluk);
   function adim1() {
-    const say = h("span", { class: "not" }), guncelle = () => { say.textContent = D.konular.length ? `${D.konular.length} konu · havuzda ${H().length} soru` : "Konu seçin."; ileri.disabled = !D.konular.length || !H().length; };
+    /* 25.12.2026 (inceleme T13): konu satırındaki sayı da seçili soru türlerine göre hesaplanır; alt özetle aynı tabandan gelir, farkı tür seçimi açıklar */
+    const sayEl = [], tumSay = () => TEST.filter(x => D.konular.includes(x.f.kod)).reduce((a, x) => a + x.t.sorular.length, 0);
+    const say = h("span", { class: "not" }), guncelle = () => { sayEl.forEach(([f, el]) => { const n = TEST.filter(x => x.f === f && D.tipler.includes(x.t.tip)).reduce((a, x) => a + x.t.sorular.length, 0), t = TEST.filter(x => x.f === f).reduce((a, x) => a + x.t.sorular.length, 0); el.textContent = ` · ${n} soru${t > n ? ` (tüm türlerde ${t})` : ""}`; });
+      const m = H().length, t = tumSay(); say.textContent = D.konular.length ? `${D.konular.length} konu · seçili türlerde ${m} soru${t > m ? ` · tüm türler açılırsa ${t}` : ""}` : "Konu seçin."; ileri.disabled = !D.konular.length || !m; };
     let son = null, grp = null; const liste = h("div", { class: "sih-konu" });
     K.forEach(f => { const tk = `${f.dizi}|${f.tema_no}`; if (tk !== son) { son = tk; grp = h("div", { class: "sih-tema" }, h("b", {}, f.dizi === "LGS" ? `LGS · Ünite ${f.tema_no} · ${f.tema}` : `Tema ${f.tema_no} · ${f.tema}`)); liste.append(grp); }
       const n = TEST.filter(x => x.f === f).reduce((a, x) => a + x.t.sorular.length, 0), c = h("input", { type: "checkbox", checked: D.konular.includes(f.kod) });
       c.onchange = () => { D.konular = c.checked ? [...D.konular, f.kod] : D.konular.filter(k => k !== f.kod); guncelle(); };
-      grp.append(h("label", { class: "secim" }, c, ` ${f.kod} ${f.ad}`, h("small", { class: "not" }, ` · ${n} soru`))); });
+      const el = h("small", { class: "not" }, ` · ${n} soru`); sayEl.push([f, el]); grp.append(h("label", { class: "secim" }, c, ` ${f.kod} ${f.ad}`, el)); });
     const tipler = h("div", { style: "display:flex;gap:12px;flex-wrap:wrap" }, ...HAVUZ_TIP.map(([t, a]) => { const c = h("input", { type: "checkbox", checked: D.tipler.includes(t) }); c.onchange = () => { D.tipler = c.checked ? [...D.tipler, t] : D.tipler.filter(x => x !== t); guncelle(); }; return h("label", { class: "secim" }, c, " " + a); }));
     const ileri = h("button", { class: "btn ana", type: "button", on: { click: () => { adim = 2; ciz(); } } }, "Ayarlar →");
     gov.append(h("p", { class: "not", style: "margin:0 0 8px" }, `${SINIF.ad} · ${BRANS_AD[BRANS] || BRANS} · ${aktifSeviye()}. sınıf konuları`), tipler, liste); alt.append(say, ileri); guncelle(); }
@@ -4955,7 +5026,7 @@ function sinavSihirbazi(o, yaprak, bitince) {
     const yuk = h("p", { class: "not" }, "Sorular yükleniyor…"); gov.append(yuk); const L = h("div", { class: "sih-liste" }); gov.append(L);
     Promise.all([...new Set(D.sorular.map(sTid))].map(t => soruPaketi(t).catch(() => null))).then(() => { yuk.textContent = `${D.sorular.length} soru · sorunun yerini değiştirmek için oklarını, yerine başka soru koymak için "Değiştir"i kullanın.`; liste(); });
     const liste = () => { L.innerHTML = ""; D.sorular.forEach((s, i) => { const f = VERI.find(x => x.kod === s.k), img = soruResmi(s.t, s.n);
-      L.append(h("div", { class: "sih-soru" }, h("b", { class: "sayi" }, `${i + 1}.`), img ? (() => { const el = h("img", { src: img, alt: `${i + 1}. soru`, loading: "lazy" }); soruKirp(img).then(k => { if (k !== img) el.src = k; }); return el; })() : h("span", { class: "not" }, "görsel yok"),
+      L.append(h("div", { class: "sih-soru" }, h("b", { class: "sayi" }, `${i + 1}.`), img ? (() => { const el = h("img", { src: img, alt: `${i + 1}. soru`, loading: "lazy", title: "Büyütmek için dokunun", on: { click: () => window.open(el.src, "_blank", "noopener") } }); soruKirp(img).then(k => { if (k !== img) el.src = k; }); return el; })() : h("span", { class: "not" }, "görsel yok"),
         h("div", { class: "sih-bilgi" }, h("small", {}, `${s.k} · ${ZORLUK[s.z] || "–"} · ${TID[s.t] ? tad(TID[s.t].t) : s.t} ${s.n}. soru`), f ? h("small", { class: "not" }, f.ad) : null),
         h("div", { class: "sih-dug" }, h("button", { class: "btn", type: "button", "aria-label": "Yukarı", disabled: !i, on: { click: () => { [D.sorular[i - 1], D.sorular[i]] = [D.sorular[i], D.sorular[i - 1]]; liste(); } } }, "↑"),
           h("button", { class: "btn", type: "button", "aria-label": "Aşağı", disabled: i === D.sorular.length - 1, on: { click: () => { [D.sorular[i + 1], D.sorular[i]] = [D.sorular[i], D.sorular[i + 1]]; liste(); } } }, "↓"),
@@ -5251,7 +5322,7 @@ function o2Tablo(d) {
     h("p", { class: "not" }, d.ogeler.map((e, i) => `${i + 1}. ${o2OgeAd(e)}`).join(" · ")));
 }
 function o2Form() {
-  const K = VERI.filter(f => !f.ek && fBrans(f) === BRANS && +(f.seviye || 7) === aktifSeviye()), O = [];
+  const K = VERI.filter(f => !f.ek && fBrans(f) === BRANS && fSev(f) === aktifSeviye()), O = [];
   const bs = h("input", { maxlength: "120", placeholder: "örn. Tam sayılar haftalık ödev" }), ack = h("textarea", { rows: 2, maxlength: "1000", placeholder: "İsteğe bağlı açıklama" }), sg = h("input", { type: "date", value: bugun(7) });
   const liste = h("div", { class: "liste" }), d_ = h("p", { class: "not", role: "status" });
   const ciz = () => { liste.innerHTML = ""; if (!O.length) liste.append(h("p", { class: "ekran-yok" }, "Aşağıdan öğe ekleyin."));
@@ -5456,6 +5527,14 @@ const KESFETME = {
   "5.3.5": [["dogrular-hangi-sekli-olusturur", "Doğrular hangi şekli oluşturur?"]],
   "5.3.6": [["ucgenin-acilari-neye-esit", "Üçgenin açıları neye eşit?"]],
   "5.3.7": [["cemberler-hangi-ucgeni-verir", "Çemberler hangi üçgeni verir?"]],
+  "5.4.1": [["ayni-citle-kac-farkli-bahce", "Aynı çitle kaç farklı bahçe?"]],
+  "5.4.2": [["zemine-kac-karo-dosenir", "Zemine kaç karo döşenir?"]],
+  "5.4.3": [["ayni-alan-ayni-cevre-mi", "Aynı alan, aynı çevre mi?"]],
+  "5.4.4": [["bahceye-ne-kadar-cit-gerekir", "Bahçeye ne kadar çit gerekir?"]],
+  "5.5.1": [["anket-sonucu-nasil-gosterilir", "Anket sonucu nasıl gösterilir?"]],
+  "5.5.2": [["bu-grafik-dogru-mu-soyluyor", "Bu grafik doğru mu söylüyor?"]],
+  "5.6.1": [["olasilik-cizgisinde-nerede", "Olasılık çizgisinde nerede?"]],
+  "5.6.2": [["hangi-renk-cok-olasilikli", "Hangi renk çok olasılıklı?"]],
 };
 function etkPekGizle() { VERI.forEach(f => { if (f.etk && !f.etkPekEski) { f.etkPekEski = f.etk.pek || []; f.etk.pek = []; } if (f.etk && KESFETME[f.kod]) f.etk.kesfetme = KESFETME[f.kod].map(x => x[1]); }); }
 // eski keşif dosyalarının içindeki adlar açılırken çevrilir; dosyalar ve sesler değişmez ("keşfetmek", "Keşfettim" gibi fiiller kalır)
@@ -5555,9 +5634,11 @@ function atolyeAc(kod, i) {
   ic.append(bas(`${f.kod} ${f.ad}`, "Atölye", h("button", { class: "btn yol-ust-dug", type: "button", on: { click: () => { SAYFA = geri || "kitap"; uygulama(); } } }, "← Geri")));
   if (L.length > 1) { const sekme = h("div", { class: "sekme", role: "tablist", style: "background:var(--cizgi);flex-wrap:wrap" });
     L.forEach((x, j) => sekme.append(h("button", { type: "button", role: "tab", "aria-selected": String(j === i), on: { click: () => atolyeAc(kod, j) } }, x[1]))); ic.append(sekme); }
-  const fr = h("iframe", { class: "etk-cerceve", title: a[1], allow: "fullscreen; autoplay" }), kap = h("div", { class: "etk-kap" }, h("p", { class: "not etk-yuk" }, "Atölye yükleniyor…"), fr);
+  const fr = h("iframe", { class: "etk-cerceve", title: a[1], allow: "fullscreen; autoplay" }), kap = h("div", { class: "etk-kap" }, fr);
+  const atoYeni = async () => { const w = window.open("", "_blank"); try { const u = await atoAdres(a); if (w) w.location = u; } catch (x) { if (w) w.close(); bilgi(`<p>${kac(hataMetni(x))}</p>`); } };
+  const izle = cerceveIzle(fr, kap, "Atölye", () => atolyeAc(kod, i), atoYeni);
   ic.append(h("div", { class: "etk-ust" }, h("b", {}, a[1]), h("button", { class: "btn gb-kucuk tam-yanip", type: "button", on: { click: async e => { const w = window.open("", "_blank"); try { const u = await atoAdres(a); if (w) w.location = u; } catch (x) { if (w) w.close(); bilgi(`<p>${kac(hataMetni(x))}</p>`); } } } }, "Tam ekran aç ↗")), kap);
-  atoAdres(a).then(u => { fr.src = u; const y = kap.querySelector(".etk-yuk"); if (y) y.remove(); }).catch(e => { kap.innerHTML = ""; kap.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, hataMetni(e)))); });
+  atoAdres(a).then(u => { fr.src = u; }).catch(e => izle.hata("Adres alınamadı: " + hataMetni(e) + "."));
 }
 // 28.11.2026 (Ekrem KOÇAK): öğretmen ve yönetici için simülasyon galerisi. Bütün atölyeler konu konu tek sayfada;
 // öğretmen derste ekran paylaşarak istediğini açar. Arama kutusu ve düzey süzgeci var.
@@ -5565,7 +5646,7 @@ function simGaleri(ic) {
   const grup = f => f.dizi || `${f.seviye || ""}. sınıf`, L = VERI.filter(f => ATOLYE[f.kod]), G = [...new Set(L.map(grup))];
   const sec = depo.al("simgal_grup", "tumu"), ara = depo.al("simgal_ara", "");
   const tekil = new Set(Object.values(ATOLYE).flat().map(a => a[0])).size;
-  ic.append(bas("Simülasyonlar", `${tekil} etkileşimli sayfa · ${L.length} konu · derste ekran paylaşarak açabilirsin`));
+  ic.append(bas("Simülasyonlar", `${tekil} etkileşimli sayfa, ${L.length} konuya dağılmış (bir sayfa birden çok konuda kullanılabilir) · derste ekran paylaşarak açabilirsin`));
   const kutu = h("input", { type: "search", placeholder: "Konu ya da simülasyon ara", value: ara, style: "width:100%;max-width:420px;margin-bottom:10px",
     on: { input: e => { depo.yaz("simgal_ara", e.target.value); yaz(); } } });
   const sk = h("div", { class: "sekme", role: "tablist", style: "flex-wrap:wrap;margin-bottom:12px" });
@@ -5767,16 +5848,29 @@ function etkBittiMi(d, tur) {
   const sg = d.querySelector("#liste > section.goster");
   const F = [...(sg || d).querySelectorAll(".fb")]; return F.length > 0 && F.every(x => !x.hidden && x.classList.contains("ok"));
 }
+/* 25.12.2026 (inceleme Y13): gömülü çerçeve (etkinlik, atölye) açılamaz ya da boş kalırsa beyaz alan yerine durum ve çıkış yolu gösterilir */
+function cerceveIzle(fr, kap, ad, yenidenDene, yeniSekme) {
+  let bitti = false; const durum = h("p", { class: "not etk-yuk", role: "status" }, `${ad} yükleniyor…`); kap.prepend(durum);
+  const hata = neden => { if (bitti) return; bitti = true; durum.remove(); fr.style.display = "none";
+    kap.append(h("div", { class: "kart cerceve-hata", role: "alert" }, h("b", {}, `${ad} açılmadı.`), h("p", { class: "not", style: "margin:4px 0 8px" }, neden + " Bu, internet bağlantısına ya da tarayıcının çerçeve ayarına bağlı olabilir; içeriğin kendisi silinmiş değildir."),
+      h("div", { class: "ok-alt", style: "flex-wrap:wrap" }, yenidenDene ? h("button", { class: "btn ana", type: "button", on: { click: yenidenDene } }, "Yeniden dene") : null, yeniSekme ? h("button", { class: "btn", type: "button", on: { click: yeniSekme } }, "Yeni sekmede aç ↗") : null))); };
+  const zaman = setTimeout(() => hata("Sayfa 20 saniyede yüklenmedi."), 20000);
+  fr.addEventListener("load", () => { if (!fr.src || fr.src === "about:blank") return; clearTimeout(zaman);
+    setTimeout(() => { if (bitti) return; let bos = false; try { const d = fr.contentDocument; bos = !!d && (!d.body || (!d.body.children.length && !d.body.textContent.trim())); } catch (e) { bos = false; }
+      if (bos) hata("Sayfa yüklendi ama içi boş görünüyor."); else { bitti = true; durum.remove(); } }, 2500); }, { once: false });
+  return { hata: m => { clearTimeout(zaman); hata(m); } };
+}
 function etkCerceve(f, tur, no, baslik, bitti) {
-  const fr = h("iframe", { class: "etk-cerceve", title: baslik, allow: "autoplay; fullscreen" }), kap = h("div", { class: "etk-kap" }, h("p", { class: "not etk-yuk" }, "Etkinlik yükleniyor…"), fr);
+  const fr = h("iframe", { class: "etk-cerceve", title: baslik, allow: "autoplay; fullscreen" }), kap = h("div", { class: "etk-kap" }, fr);
+  const izle = cerceveIzle(fr, kap, "Etkinlik", () => kap.replaceWith(etkCerceve(f, tur, no, baslik, bitti)), () => etkYeniSekme(f, tur, no));
   // 22.11.2026 Denetçi: öğrenci son ekrandan hemen sonra öbür etkinliğe geçince 1,2 sn'lik yoklama yetişmiyordu (kayıt düşmüyordu).
   // Çerçevedeki her değişiklik anında da bakılır (MutationObserver); bitti() yalnız bir kez çağrılır.
   if (bitti) { let tamam = false, mo = null; const bak = () => { if (tamam) return; let d = null; try { d = fr.contentDocument; } catch (e) { return; }
       if (etkBittiMi(d, tur)) { tamam = true; clearInterval(zam); if (mo) mo.disconnect(); bitti(); } };
     const zam = setInterval(() => { if (!fr.isConnected) { clearInterval(zam); if (mo) mo.disconnect(); return; } bak(); }, 1200);
     fr.addEventListener("load", () => { try { const d = fr.contentDocument; if (mo) mo.disconnect(); if (d && d.body && !tamam) { mo = new MutationObserver(bak); mo.observe(d.body, { subtree: true, childList: true, attributes: true, characterData: true }); } } catch (e) {} }); }
-  etkAdres(f, tur, no).then(u => { fr.src = etkHedef(u, tur, no); const y = kap.querySelector(".etk-yuk"); if (y) y.remove(); etkSigdir(); })
-    .catch(e => { kap.innerHTML = ""; kap.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, hataMetni(e)))); });
+  etkAdres(f, tur, no).then(u => { fr.src = etkHedef(u, tur, no); etkSigdir(); })
+    .catch(e => izle.hata("Adres alınamadı: " + hataMetni(e) + "."));
   return kap;
 }
 async function etkYeniSekme(f, tur, no, dug) {
@@ -5849,7 +5943,14 @@ function etkSigdir() {
 addEventListener("resize", () => { if (document.querySelector(".etk-ana .etk-cerceve")) etkSigdir(); });
 
 // ---------- öğretmen sayfaları ----------
-const soruGorBtn = (tid, no) => h("button", { class: "btn", type: "button", on: { click: async () => { try { await soruPaketi(tid); $("#dlgIc").innerHTML = ""; $("#dlgIc").append(h("h3", { style: "margin-bottom:8px" }, `${no}. soru`), h("img", { src: soruResmi(tid, no), alt: `${no}. soru`, style: "max-width:100%;background:#fff;border-radius:8px" })); const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } } catch (e) { bilgi(`<p>${kac(hataMetni(e))}</p>`); } } } }, "Soruyu gör");
+/* 25.12.2026 (inceleme T08): soru penceresi sınıf sonucunu kaybetmeden doğru cevabı, sınıfın en çok seçtiği yanlışı ve yazılı çözümü gösterir; şıktan kesin tanı çıkarılmaz */
+const soruGorBtn = (tid, no, ek) => h("button", { class: "btn", type: "button", on: { click: async () => { try { await soruPaketi(tid); $("#dlgIc").innerHTML = "";
+  const ic_ = h("div", { style: "display:flex;flex-direction:column;gap:10px" }, h("h3", { style: "margin:0" }, `${no}. soru${ek && ek.p != null ? ` · sınıfta %${ek.p} doğru` : ""}`), h("img", { src: soruResmi(tid, no), alt: `${no}. soru`, style: "max-width:100%;background:#fff;border-radius:8px" }));
+  if (ek) { ic_.append(h("div", { class: "kart", style: "margin:0;display:flex;flex-direction:column;gap:6px" }, h("div", {}, h("b", {}, "Doğru cevap: "), ek.c || "?"),
+      ek.yz && ek.yz[1] ? h("div", {}, h("b", {}, "En çok seçilen yanlış: "), `${ek.yz[0]} (${ek.yz[1]} öğrenci)`, h("small", { class: "not", style: "display:block" }, "Bu şıkkı seçenlerin düşünme biçimi farklı olabilir; derste 1–2 öğrenciye seçimini gerekçesiyle anlattırmak nedeni ortaya çıkarır.")) : null,
+      ek.bos ? h("div", { class: "not" }, `${ek.bos} öğrenci boş bıraktı.`) : null));
+    try { const coz = await cozumAl(tid); if (coz && coz[no]) ic_.append(h("details", { open: true }, h("summary", {}, h("b", {}, "Çözüm")), h("div", { class: "cozum-metin", html: coz[no] }))); } catch (e) {} }
+  $("#dlgIc").append(ic_); const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } } catch (e) { bilgi(`<p>${kac(hataMetni(e))}</p>`); } } } }, "Soruyu gör");
 const KODLAR = () => { const k = new Set(); ODEV.forEach(o => TID[o.test_id] && k.add(TID[o.test_id].f.kod)); Object.values(SONUC).forEach(S => Object.keys(S).forEach(t => TID[t] && k.add(TID[t].f.kod))); return [...k].sort((a, b) => a.localeCompare(b, "tr", { numeric: true })); };
 function indir(ad, satirlar) { const csv = "﻿" + satirlar.map(r => r.map(x => { x = String(x ?? ""); return /[;"\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; }).join(";")).join("\r\n");
   const a = h("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), download: ad }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
@@ -5872,12 +5973,15 @@ tablo(ic) {
   const dolu = sinifOrt.filter(x => x != null);
   const zayifK = K.map((k, i) => [k, sinifOrt[i]]).filter(x => x[1] != null).sort((a, b) => a[1] - b[1])[0];
   const risk = OGR.filter((o, i) => { const v = Object.values(tum[i]); const d = v.reduce((a, x) => a + x.d, 0), n = v.reduce((a, x) => a + x.n, 0); return n && d / n < .5; });
-  ic.append(h("div", { class: "izgara i3" }, h("div", { class: "kart ozet" }, h("b", {}, dolu.length ? "%" + Math.round(dolu.reduce((a, b) => a + b, 0) / dolu.length) : "-"), h("span", {}, "sınıf ortalaması")),
+  ic.append(h("div", { class: "izgara i3" }, h("div", { class: "kart ozet" }, h("b", {}, dolu.length ? "%" + Math.round(dolu.reduce((a, b) => a + b, 0) / dolu.length) : "-"), h("span", {}, "sınıf ortalaması"), h("small", { class: "not" }, `${dolu.length} konunun soru ağırlıklı başarılarının ortalaması`)),
     h("div", { class: "kart ozet" }, h("b", {}, zayifK ? zayifK[0] : "-"), h("span", {}, zayifK ? `en zayıf çıktı · %${zayifK[1]}` : "")),
     h("div", { class: "kart ozet" }, h("b", {}, String(risk.length)), h("span", {}, "öğrenci %50'nin altında"))));
+  ic.append(h("p", { class: "not", style: "margin:0 0 6px" }, "Hücre: o konudaki bütün test sorularında doğru yüzdesi (üzerine gelince kaç sorudan kaç doğru). “–”: o konuda test çözmedi, başarıya 0 olarak katılmaz. Etkinlik tamamlama ayrı sekmede."));
   const t = h("table", { class: "isi" }); const th = h("tr", {}, h("th", {}, "Öğrenci")); K.forEach(k => th.append(h("th", { title: VERI.find(f => f.kod === k).ad }, k))); th.append(h("th", {}, "Genel")); t.append(h("thead", {}, th));
   const tb = h("tbody"); OGR.forEach((o, i) => { const R = tum[i]; const tr = h("tr", {}, h("td", {}, `${o.numara} · ${o.takma_ad}`)); let D = 0, N = 0;
-    K.forEach(k => { const v = R[k]; if (!v) { tr.append(h("td", {}, h("span", { class: "hucre", style: "color:var(--soluk)" }, "–"))); return; } D += v.d; N += v.n; const p = Math.round(100 * v.d / v.n); tr.append(h("td", {}, h("span", { class: "hucre", style: `background:var(--${renk(p)}2);color:var(--${renk(p)})` }, p))); });
+    /* 25.12.2026 (inceleme T04): hücre üstünde dayanak yazar (kaç sorudan kaç doğru); çözülmemiş konu "–" ve 0 sayılmaz */
+    K.forEach(k => { const v = R[k]; if (!v) { tr.append(h("td", {}, h("span", { class: "hucre", style: "color:var(--soluk)", title: `${o.takma_ad} · ${k}: bu konuda test çözmedi (başarıya 0 olarak katılmaz)` }, "–"))); return; } D += v.d; N += v.n; const p = Math.round(100 * v.d / v.n);
+      tr.append(h("td", {}, h("span", { class: "hucre", style: `background:var(--${renk(p)}2);color:var(--${renk(p)})`, title: `${o.takma_ad} · ${k}: ${v.n} sorudan ${v.d} doğru (%${p})`, "aria-label": `${k}: ${v.n} sorudan ${v.d} doğru, yüzde ${p}` }, p))); });
     const g = N ? Math.round(100 * D / N) : null; tr.append(h("td", {}, h("span", { class: "hucre", style: g == null ? "" : `background:var(--${renk(g)}2);color:var(--${renk(g)})` }, g ?? "–"))); tb.append(tr); });
   const ort = h("tr", {}, h("td", {}, "Sınıf")); sinifOrt.forEach(p => ort.append(h("td", {}, h("span", { class: "hucre", style: p == null ? "" : `background:var(--${renk(p)}2);color:var(--${renk(p)});font-weight:800` }, p ?? "–")))); ort.append(h("td")); tb.append(ort);
   t.append(tb); ic.append(h("div", { class: "kart yatay" }, t), h("p", { class: "not" }, "Yeşil %75 ve üzeri · sarı %50–74 · kırmızı %50'nin altı · – henüz çözülmedi. Sütun başlığının üstünde durunca çıktının adı görünür."));
@@ -5898,18 +6002,36 @@ odev(ic) {
     if (t === "coklu" && !cokluCizildi) { cokluCizildi = true; ogtCokluSayfa(cokluAlan, true).then(() => { try { sadelestir(cokluAlan); } catch (e) {} }); } };
   [["test", "Tek test"], ["dosya", "Dosya (PDF vb.)"], ["coklu", "Çoklu (video + test + etkinlik)"]].forEach(([t, a]) => sek.append(h("button", { type: "button", role: "tab", "data-t": t, on: { click: () => sekSec(t) } }, a)));
   ic.append(sek, testAlan, dosyaAlan, cokluAlan); dosyaOdevOgt(dosyaAlan); sekSec(depo.al("odev_sekme", "test"));
-  testAlan.append(h("div", { class: "kart" }, h("h3", {}, "Yeni test ödevi"), h("div", { class: "izgara i3", style: "align-items:end" }, h("label", {}, "Konu", fs), h("label", {}, "Test", ts), h("label", {}, "Son gün", tr)),
+  /* 25.12.2026 (inceleme T10): atamadan önce kime, ne, ne zaman özeti; öğrencisiz sınıf, geçmiş tarih ve yinelenen ödev düğmeye basmadan görünür */
+  const ozet = h("div", { class: "kart", style: "margin:12px 0 0;padding:10px 12px;display:flex;flex-direction:column;gap:4px", "aria-live": "polite" });
+  const ozetCiz = () => { const f = VERI[+fs.value], t = f && f.testler.find(x => `${f.kod}-${x.tip}${x.no}` === ts.value), n = OGR.length, ik = [];
+    if (!n) ik.push("Bu sınıfta öğrenci yok; ödev kimseye ulaşmaz."); if (tr.value && tr.value < bugun(0)) ik.push("Son gün geçmiş bir tarih."); if (!tr.value) ik.push("Son gün seçilmedi; ödev süresiz görünür.");
+    if (ODEV.some(o => o.test_id === ts.value)) ik.push("Bu test bu sınıfa zaten verilmiş.");
+    ozet.innerHTML = ""; ozet.append(h("div", {}, h("b", {}, "Alıcı: "), `${SINIF.okul ? SINIF.okul + " · " : ""}${SINIF.ad} · ${n} öğrenci${SINIF.demo ? " (demo sınıf)" : ""}`),
+      h("div", {}, h("b", {}, "Ödev: "), f ? `${fAd(f)} · ${t ? `${tad(t)} · ${t.sorular.length} soru` : "-"}` : "-"), h("div", {}, h("b", {}, "Son gün: "), tr.value ? gun(tr.value) : "yok"),
+      ...ik.map(x => h("small", { style: "color:var(--kirmizi)" }, "• " + x))); };
+  fs.addEventListener("change", ozetCiz); ts.addEventListener("change", ozetCiz); tr.addEventListener("input", ozetCiz); tr.addEventListener("change", ozetCiz); ozetCiz();
+  testAlan.append(h("div", { class: "kart" }, h("h3", {}, "Yeni test ödevi"), h("div", { class: "izgara i3", style: "align-items:end" }, h("label", {}, "Konu", fs), h("label", {}, "Test", ts), h("label", {}, "Son gün", tr)), ozet,
     h("div", { style: "margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, h("button", { class: "btn ana", type: "button", on: { click: async () => {
+      if (!OGR.length) { durum.textContent = "Bu sınıfta öğrenci yok. Önce Öğrenciler bölümünden ekleyin."; return; }
       if (ODEV.some(o => o.test_id === ts.value)) { durum.textContent = "Bu test bu sınıfa zaten ödev verilmiş."; return; }
-      try { const r = await q(sb.from("odevler").insert({ sinif_id: SINIF.id, test_id: ts.value, son_gun: tr.value || null }).select().single()); ODEV.unshift(r); durum.textContent = "Ödev verildi."; ciz(); } catch (e) { durum.textContent = hataMetni(e); } } } }, "Sınıfa ata"), durum)),
+      try { const r = await q(sb.from("odevler").insert({ sinif_id: SINIF.id, test_id: ts.value, son_gun: tr.value || null }).select().single()); ODEV.unshift(r); durum.textContent = `Ödev verildi: ${SINIF.ad} · ${OGR.length} öğrenci.`; ciz(); ozetCiz(); } catch (e) { durum.textContent = hataMetni(e); } } } }, "Sınıfa ata"), durum)),
     h("div", { class: "kart" }, h("h3", {}, "Verilen test ödevleri"), liste)); ciz();
 },
 analiz(ic) {
   ic.append(bas("Soru analizi", "Bir test seçin: her sorunun doğru yüzdesi ve en çok seçilen yanlış şık."));
   const tids = [...new Set([...ODEV.map(o => o.test_id), ...Object.values(SONUC).flatMap(S => Object.keys(S))])].filter(t => TID[t] && VB(TID[t].f)).sort((a, b) => TID[a].fi - TID[b].fi || a.localeCompare(b, "tr", { numeric: true }));
   if (!tids.length) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Analiz için önce sınıfa ödev verin ya da öğrencilerin test çözmesini bekleyin."))); return; }
-  const ts = h("select", { id: "analizTest" }); tids.forEach(t => { const x = TID[t]; ts.append(h("option", { value: t }, `${fAd(x.f)} · ${tlabel(x)}`)); });
-  const alan = h("div", { style: "display:flex;flex-direction:column;gap:14px" }); ic.append(ts, alan);
+  /* 25.12.2026 (inceleme T07): önce konu (son çözülenler üstte, test ve katılım sayısıyla), sonra o konunun testleri (katılım, son tarih, en düşük soru) */
+  const katil = t => OGR.filter(o => SONUC[o.id]?.[t]).length, sonT = t => OGR.map(o => SONUC[o.id]?.[t]?.tarih).filter(Boolean).sort().pop() || "";
+  const KG = new Map(); tids.forEach(t => { const k = TID[t].f.kod; if (!KG.has(k)) KG.set(k, []); KG.get(k).push(t); });
+  const konular = [...KG.keys()].sort((a, b) => (KG.get(b).map(sonT).sort().pop() || "").localeCompare(KG.get(a).map(sonT).sort().pop() || "") || a.localeCompare(b, "tr", { numeric: true }));
+  const ks = h("select", { "aria-label": "Konu" }); konular.forEach(k => { const L = KG.get(k), f = TID[L[0]].f, son = L.map(sonT).sort().pop();
+    ks.append(h("option", { value: k }, `${fAd(f)} · ${L.length} test${son ? ` · son çözüm ${gun(son)}` : " · henüz çözülmedi"}`)); });
+  const ts = h("select", { id: "analizTest", "aria-label": "Test" });
+  const tsDoldur = () => { ts.innerHTML = ""; KG.get(ks.value).forEach(t => { const x = TID[t], n = katil(t), son = sonT(t); ts.append(h("option", { value: t }, `${tlabel(x)} · ${n ? `${n} öğrenci${son ? " · " + gun(son) : ""}` : "çözen yok"}`)); }); };
+  const once = depo.al("analiz_test", ""); if (once && TID[once] && KG.has(TID[once].f.kod)) ks.value = TID[once].f.kod; tsDoldur(); if (once && [...ts.options].some(o => o.value === once)) ts.value = once;
+  const alan = h("div", { style: "display:flex;flex-direction:column;gap:14px" }); ic.append(h("div", { class: "ok-alt", style: "flex-wrap:wrap;margin:0 0 10px" }, h("label", { style: "flex:1;min-width:240px" }, "Konu", ks), h("label", { style: "flex:1;min-width:240px" }, "Test", ts)), alan);
   const ciz = async () => { alan.innerHTML = ""; alan.append(h("p", { class: "not" }, "Yükleniyor…")); const tid = ts.value, x = TID[tid]; const yap = OGR.filter(o => SONUC[o.id]?.[tid]);
     let anah; try { anah = await anahtarAl(tid); } catch (e) { alan.innerHTML = ""; alan.append(h("p", { class: "ekran-yok" }, hataMetni(e))); return; }
     alan.innerHTML = "";
@@ -5919,13 +6041,13 @@ analiz(ic) {
     const g = h("div", { class: "analiz-cubuk", role: "img", "aria-label": "Soruların doğru yüzdeleri" });
     st.forEach(s => g.append(h("div", { title: `${s.no}. soru · %${s.p} doğru` }, h("span", {}, s.p), h("i", { style: `height:${Math.max(4, s.p * 1.4)}px;background:var(--${renk(s.p)})` }), h("span", {}, String(s.no)))));
     alan.append(h("div", { class: "kart" }, h("h3", {}, `${yap.length} öğrenci çözdü · doğru yüzdesi`), g));
-    const l = h("div", { class: "liste" }); st.slice().sort((a, b) => a.p - b.p).slice(0, 5).forEach(s => l.append(h("div", { class: "satir" }, h("div", { class: "ad" }, `${s.no}. soru`, h("small", {}, `Doğru cevap ${s.c} · ${SURECA[s.su] || ""}`)), soruGorBtn(tid, s.no),
+    const l = h("div", { class: "liste" }); st.slice().sort((a, b) => a.p - b.p).slice(0, 5).forEach(s => l.append(h("div", { class: "satir" }, h("div", { class: "ad" }, `${s.no}. soru`, h("small", {}, `Doğru cevap ${s.c}${s.su ? " · " + surecAd(s.su, x.f) : ""}`)), soruGorBtn(tid, s.no, s),
       h("span", { class: "etiket e-" + renk(s.p) }, `%${s.p} doğru`), s.yz && s.yz[1] ? h("span", { class: "etiket e-zayif" }, `en çok seçilen yanlış: ${s.yz[0]} (${s.yz[1]} kişi)`) : null, s.bos ? h("span", { class: "etiket e-mavi" }, `${s.bos} boş`) : null)));
     alan.append(h("div", { class: "kart" }, h("h3", {}, "En çok zorlanılan 5 soru"), l, h("p", { class: "not" }, "Aynı yanlış şıkkı çok kişi seçtiyse o şıktaki düşünme hatasını derste ele alın.")));
     const ls = h("div", { class: "liste" }); yap.forEach(o => { const s = SONUC[o.id][tid]; ls.append(h("div", { class: "satir" }, h("div", { class: "ad" }, `${o.numara} · ${o.takma_ad}`, h("small", {}, `${gun(s.tarih)} · ${s.dogru} D · ${s.yanlis} Y · ${s.bos} B`)), h("span", { class: "etiket e-" + renk(s.yuzde) }, `%${s.yuzde}`),
       h("button", { class: "btn", type: "button", on: { click: async e => { const b = e.currentTarget; if (!b.dataset.emin) { b.dataset.emin = 1; b.textContent = "Emin misiniz? Sonuç silinecek"; return; } try { await q(sb.from("sonuclar").delete().eq("id", s.id)); delete SONUC[o.id][tid]; ciz(); } catch (er) { b.textContent = hataMetni(er); } } } }, "Yeniden çözdür"))); });
     alan.append(h("div", { class: "kart" }, h("h3", {}, "Öğrenci sonuçları"), ls)); };
-  ts.onchange = ciz; ciz();
+  ts.onchange = () => { depo.yaz("analiz_test", ts.value); ciz(); }; ks.onchange = () => { tsDoldur(); depo.yaz("analiz_test", ts.value); ciz(); }; ciz();
 },
 etkinlik(ic, gomulu) {
   if (gomulu) ic.append(h("p", { class: "not", style: "margin-top:0" }, "Öğrencilerin tamamladığı pekiştirme etkinlikleri. Bir konu seçerek etkinlik etkinlik ayrıntıya bakabilirsiniz."));
@@ -6030,7 +6152,12 @@ function tahtaBilesen(anahtar, kaynak, { kalemAcik = false, buyuk = false, alanA
   const cizDug = salt ? null : h("button", { type: "button", class: "tahta-ciz-dug", "aria-expanded": "false", on: { click: () => { const a = kok.classList.toggle("cizim-acik"); cizDug.setAttribute("aria-expanded", String(a)); cizDug.textContent = a ? "✕ Çizimi kapat" : "✏️ Çiz"; kayar.scrollLeft = 0; setTimeout(() => { kayar.scrollLeft = 0; dispatchEvent(new Event("resize")); }, 30); } } }, "✏️ Çiz");
   const kayar = h("div", { class: "tahta-kayar" });
   const sahne = h("div", { class: "tahta-sahne" });
-  const resim = h("img", { class: "soru-resim", alt: "Soru", decoding: "async", draggable: "false" });
+  /* 25.12.2026 (inceleme S11): görselin adı soru numarasını taşır; telefonda el aracıyla dokununca soru gerçek boyutunda, kaydırılabilir pencerede açılır */
+  const sNo = String(anahtar || "").match(/-(\d+)$/), resim = h("img", { class: "soru-resim", alt: sNo ? `${sNo[1]}. soru` : "Soru görseli", decoding: "async", draggable: "false" });
+  resim.addEventListener("click", () => { if (innerWidth > 860 || arac !== "el" || !resim.src) return; const d = $("#dlg"); $("#dlgIc").innerHTML = "";
+    $("#dlgIc").append(h("div", { style: "width:min(96vw,1100px);max-height:80vh;overflow:auto;-webkit-overflow-scrolling:touch" }, h("img", { src: resim.src, alt: resim.alt, style: `width:${Math.max(resim.naturalWidth || 880, 700)}px;max-width:none;background:#fff` })),
+      h("p", { class: "not", style: "margin:6px 0 0" }, "Sağa sola kaydırarak oku. Kapatıp cevabını işaretle."));
+    try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } });
   const alan = h("div", { class: "calisma-alani z-" + (TAHTA_AYAR.zemin || "kare"), hidden: !(alanAcik || sunum) });
   const tuval = h("canvas", { class: "tahta-tuval" });
   const perde = h("div", { class: "perde", hidden: true }, h("div", { class: "perde-tutamak", title: "Perdeyi sürükleyin" }, "⇕ Perde"));
@@ -6603,7 +6730,8 @@ function auSonuclar(alan) {
       h("button", { class: "btn", type: "button", on: { click: () => indir(`${o.baslik}_acik_uclu.csv`, [["Numara", "Takma ad", ...o.sorular.map(n => `S${n} (${auPuan(o.cikti_kod, n)})`), "Toplam", "Yüzde"],
         ...ogr.map(x => { const r = satir(x); return [x.numara, x.takma_ad, ...r.hucre.map(c => !c ? "" : c.durum === "puanlandi" ? c.puan : c.durum === "iade" ? "düzeltme" : "bekliyor"), r.top, r.pu ? Math.round(100 * r.top / maks) : ""]; })]) } }, "Excel'e aktar")));
     if (!ogr.length) { yer.append(h("p", { class: "ekran-yok" }, "Bu ödev seçili sınıftaki hiçbir öğrenciye atanmamış.")); return; }
-    const t = h("table", { class: "isi" }); const th = h("tr", {}, h("th", {}, "Öğrenci")); o.sorular.forEach(n => th.append(h("th", { title: `${auPuan(o.cikti_kod, n)} puan` }, `S${n}`))); th.append(h("th", {}, "Toplam")); t.append(h("thead", {}, th));
+    ic.append(h("p", { class: "not", style: "margin:0 0 6px" }, "Hücre: o konudaki bütün test sorularında doğru yüzdesi (üzerine gelince kaç sorudan kaç doğru). “–”: o konuda test çözmedi, başarıya 0 olarak katılmaz. Etkinlik tamamlama ayrı sekmede."));
+  const t = h("table", { class: "isi" }); const th = h("tr", {}, h("th", {}, "Öğrenci")); o.sorular.forEach(n => th.append(h("th", { title: `${auPuan(o.cikti_kod, n)} puan` }, `S${n}`))); th.append(h("th", {}, "Toplam")); t.append(h("thead", {}, th));
     const tb = h("tbody"); const sira = auSirala(AUCEVAP.filter(c => c.odev_id === o.id)).map(c => c.id);
     ogr.forEach(x => { const r = satir(x), tr = h("tr", {}, h("td", {}, `${x.numara} · ${x.takma_ad}`));
       r.hucre.forEach((c, j) => { const no = o.sorular[j];
@@ -6617,6 +6745,8 @@ function auSonuclar(alan) {
 const BRANS_AD = { MAT: "Matematik", TUR: "Türkçe", FEN: "Fen Bilimleri", SOS: "Sosyal Bilgiler", TAR: "İnkılap Tarihi", ING: "İngilizce", DIN: "Din Kültürü" };
 const BRANS_RENK = { MAT: "#24466b", TUR: "#8a3ffc", FEN: "#1f9d55", SOS: "#c98a12", TAR: "#b5302a", ING: "#1f6fd1", DIN: "#5e6b7a" };
 const fBrans = f => f.brans || "MAT";
+/* 25.12.2026 (inceleme Y10/T10/S05): sınıf düzeyi. TYT, KPSS, ALES gibi sınav programı birimlerinin düzeyi yoktur; eskiden (f.seviye || 7) yüzünden 7. sınıf sayılıyor, 7. sınıf okul listelerine karışıyordu. Program birimi için 0 döner. */
+const fSev = f => f && f.seviye != null && f.seviye !== "" ? +f.seviye : (f && (f.program || ["TYT", "AYT", "KPSS", "ALES"].includes(f.dizi)) ? 0 : 7);
 // 24.12.2026 (çok branşa hazırlık): branş adları, renkleri ve durumları veritabanındaki branslar tablosundan okunur.
 // durum: acik (içeriği varsa öğrenciye görünür), yakinda (öğretmen ve yönetici "yakında" diye görür), kapali (hiç görünmez).
 // Tablo okunamazsa yukarıdaki sabit adlar kullanılır; portal eskisi gibi çalışır.
@@ -6648,11 +6778,12 @@ const bransliGrup = (rol, id) => (MENU_BRANSLI[rol] || []).includes(id);
 const bransSorulur = (rol, id) => bransliGrup(rol, id) && bransSecenekleri().length > 1;
 function bransSecEkrani(grupAd) {
   const S = bransSecenekleri(), k = h("div", { class: "brans-sec" });
-  const konuSay = b => VERI.filter(f => fBrans(f) === b && (ROL === "yon" || f.program || +(f.seviye || 7) === aktifSeviye())).length;
+  /* 25.12.2026 (inceleme S05/Y11): sayı, öğrencinin gerçekten açabileceği konular: kendi düzeyi + kendi programları (öğretmen: sınıf düzeyi; yönetici: hepsi) */
+  const konuSay = b => VERI.filter(f => fBrans(f) === b && !f.ek && (ROL === "yon" || (f.program ? (benProgramlar() || []).includes(fProgram(f)) : fSev(f) === aktifSeviye()))).length;
   S.forEach(([b, acik]) => { const n = konuSay(b);
     k.append(h("button", { type: "button", class: "brans-kart", style: `--br:${BRANS_RENK[b] || "#24466b"}`, "aria-current": b === BRANS ? "true" : null, disabled: acik ? null : "",
       on: { click: () => { if (!acik) return; BRANS = b; depo.yaz("brans", b); const hd = BRANS_SECIM && BRANS_SECIM.hedef; BRANS_SECIM = null; if (hd) SAYFA = hd; uygulama(); scrollTo(0, 0); } } },
-      h("b", {}, BRANS_AD[b] || b), h("small", {}, acik ? (n ? `${n} konu` : "İçerik hazırlanıyor") : "Yakında"), b === BRANS ? h("span", { class: "etiket e-mavi" }, "Son çalıştığın") : null)); });
+      h("b", {}, BRANS_AD[b] || b), h("small", {}, acik ? (n ? `${n} konu${ROL === "yon" ? " · bütün düzeyler ve programlar" : ROL === "ogr" ? "" : ` · ${aktifSeviye()}. sınıf`}` : "İçerik hazırlanıyor") : "Yakında"), b === BRANS ? h("span", { class: "etiket e-mavi" }, "Son çalıştığın") : null)); });
   return h("div", {}, bas(grupAd || "Branş seç", "Hangi dersle çalışmak istediğini seç."), k);
 }
 function bransBaslik(grup) {
@@ -6681,15 +6812,22 @@ const aktifSeviye = () => ROL === "ogr" ? +((typeof BEN !== "undefined" && BEN &
 const fProgram = f => f && f.program ? f.program : f && f.dizi === "LGS" ? "lgs" : "okul";   // 17.11.2026: birim.json program alanı (tyt, kpss, ales …)
 const VERI_PROG = ["okul", "lgs", "tyt", "kpss", "ales"];                 // içeriği VERI'de duran programlar
 const benProgramlar = () => ROL === "ogr" && typeof BEN !== "undefined" && BEN ? programlarim(BEN) : null;
-const VB = f => { if (fBrans(f) !== BRANS || (!f.program && +(f.seviye || 7) !== aktifSeviye())) return false;   // sınav programı birimleri düzeyden bağımsız
-  const PL = benProgramlar(); return !PL || PL.includes(fProgram(f)); };
+/* 25.12.2026 (inceleme Y10/T10/T07): öğretmen ve yöneticide sınav programı birimleri (TYT, KPSS, ALES) okul düzeyi listelerine kendiliğinden karışmaz; "Sınav programlarını da göster" açılınca eklenir. Öğrencide programlarım belirler. */
+let PROG_GOSTER = !!depo.al("prog_goster", false);
+const VB = f => { if (fBrans(f) !== BRANS || (!f.program && fSev(f) !== aktifSeviye())) return false;   // sınav programı birimleri düzeyden bağımsız
+  const PL = benProgramlar(); if (!PL && f.program && !PROG_GOSTER) return false; return !PL || PL.includes(fProgram(f)); };
 const VBK = (f, pr) => fProgram(f) === pr && VB(f);
 // seçili branş, seviye ve programda yayımlanmış konu var mı? (yoksa öğrenciye boş ekran)
 const seviyeIcerikVar = pr => VERI.some(f => pr ? VBK(f, pr) : VB(f));
 const seviyeAdi = () => { const s = aktifSeviye(); return s >= 1 && s <= 12 ? `${s}. sınıf` : "Bu düzeyin"; };
 // boş ekran başlığı: okul dersinde sınıf adı, hazırlık programında programın adı
 const bosBaslik = pr => `${pr && pr !== "okul" ? (PROGRAM_TUR[pr] || {}).ad || "Bu bölümün" : seviyeAdi()} içerikleri hazırlanıyor`;
-const surecAd = (su, f) => SURECA[su] || (f && f.dizi === "LGS" && /^\d$/.test(su) ? `${f.kod.split(".").slice(0, 4).join(".")}.${su} kazanımı` : su);
+/* 25.12.2026 (inceleme T09/S19): soru verisindeki süreç kodu (a, b, ç… ya da sayı) bir beceri adına eşlenmeden öğrenciye harf/numara olarak gösterilmez.
+   SUREC_AD: "konu|kod" → beceri adı (içerik sorumlusu doldurur, ör. "7.1.1|b": "Tam sayıları sayı doğrusunda gösterme"). Eşleme yoksa öğretmende "süreç bileşeni (b)", öğrencide kodsuz cümle. */
+const SUREC_AD = {};
+const surecIsim = (su, f) => (f && SUREC_AD[`${f.kod}|${su}`]) || (f && f.dizi === "LGS" && /^\d$/.test(su) ? `${f.kod.split(".").slice(0, 4).join(".")}.${su} kazanımı` : null);
+const surecAd = (su, f) => surecIsim(su, f) || (su ? `süreç bileşeni (${su})` : "genel");
+const zorOneri = (su, f) => { const ad = surecIsim(su, f); return ad ? `En çok “${ad}” sorularında zorlanıyorsun` : "Bu konunun bazı soru türlerinde zorlanıyorsun; en çok yanlış yaptığın sorular iyi bir başlangıç"; };
 const SAHIP = () => !!(SINIF && OGT && SINIF.ogretmen_id === OGT.id);
 function bransListesi() {
   let L;
@@ -6707,10 +6845,13 @@ function bransListesi() {
 function bransCubugu() {
   // 06.11.2026: öğretmen bir sınıf seçtiyse yalnız o sınıfın düzeyi gösterilir; başka seviye düğmesi çıkmaz (yalnız yönetici seviyeler arasında geçer)
   const sinifDuzeyi = ROL === "ogt" && SINIF && +SINIF.seviye ? +SINIF.seviye : 0; if (sinifDuzeyi) SEVIYE_SEC = null;
-  const L = bransListesi(), SV = ROL === "ogr" || sinifDuzeyi ? [] : [...new Set(VERI.filter(f => fBrans(f) === BRANS).map(f => +(f.seviye || 7)))].sort((a, b) => a - b);
+  const L = bransListesi(), SV = ROL === "ogr" || sinifDuzeyi ? [] : [...new Set(VERI.filter(f => fBrans(f) === BRANS && fSev(f) > 0).map(fSev))].sort((a, b) => a - b);
   if (ROL !== "ogr" && SV.length && !SV.includes(aktifSeviye()) && !SEVIYE_SEC) SEVIYE_SEC = SV.includes(+((SINIF && SINIF.seviye) || 7)) ? null : SV[0];
-  if (L.length < 2 && SV.length < 2) return null;
+  const progVar = ROL !== "ogr" && VERI.some(f => f.program && fBrans(f) === BRANS);
+  if (L.length < 2 && SV.length < 2 && !progVar) return null;
   const k = h("div", { class: "brans-cubuk", role: "tablist", "aria-label": "Branş ve seviye" });
+  if (progVar) { const c = h("input", { type: "checkbox", checked: PROG_GOSTER, on: { change: () => { PROG_GOSTER = c.checked; depo.yaz("prog_goster", PROG_GOSTER); uygulama(); } } });
+    k.append(h("label", { class: "secim", style: "margin-left:auto;font-size:13px", title: "TYT, KPSS ve ALES gibi sınav programlarının konuları bu listeye de eklensin" }, c, " Sınav programlarını da göster")); }
   if (L.length > 1) L.forEach(b => k.append(h("button", { type: "button", role: "tab", "aria-selected": String(b === BRANS), style: `--br:${BRANS_RENK[b] || "#24466b"}`,
     on: { click: () => { BRANS = b; depo.yaz("brans", b); uygulama(); } } }, BRANS_AD[b] || b)));
   if (SV.length > 1) { if (L.length > 1) k.append(h("span", { class: "brans-ayrac" }));
@@ -7380,7 +7521,7 @@ async function ogrCanli(ic) {
   ic.append(bas("Canlı dersler", "Öğretmeninin planladığı online dersler. Ders saatinden 15 dakika önce \"Derse katıl\" düğmesi açılır."));
   const d = await canliYukle(); if (d !== true) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, d))); return; }
   const gel = CANLI.filter(c => canliDurum(c) !== "bitti" && !c.iptal), gec = CANLI.filter(c => canliDurum(c) === "bitti").reverse();
-  const l1 = h("div", { class: "liste" }); if (!gel.length) l1.append(h("p", { class: "ekran-yok" }, "Planlanmış canlı dersin yok."));
+  const l1 = h("div", { class: "liste" }); /* 25.12.2026 (inceleme S24): ders yokken ne yapılabileceği */ if (!gel.length) l1.append(h("p", { class: "ekran-yok" }, "Planlanmış canlı dersin yok. Öğretmenin ders planladığında burada ve ana sayfada görünür; o zamana kadar Kitaplığım’daki konu videoları ve geçmiş derslerin kayıtları seni bekliyor."), h("div", { class: "ok-alt", style: "justify-content:center" }, h("button", { class: "btn", type: "button", on: { click: git_("kitap") } }, "Kitaplığım"), menuVar("ogr", "video") ? h("button", { class: "btn", type: "button", on: { click: git_("video") } }, "Öğretmenimin videoları") : null));
   gel.forEach(c => { const x = c.test_id && TID[c.test_id]; l1.append(canliSatir(c, [x ? h("button", { class: "btn", type: "button", on: { click: () => optikAc(c.test_id) } }, "Soruları aç") : null, canliFoyDugme(c), katilDugme(c)]), canliDosyaSerit(c)); });
   const l2 = h("div", { class: "liste" }); if (!gec.length) l2.append(h("p", { class: "ekran-yok" }, "Geçmiş ders yok."));
   gec.forEach(c => l2.append(canliSatir(c, [canliFoyDugme(c), katilDugme(c)]), canliDosyaSerit(c)));
@@ -7415,8 +7556,8 @@ async function ogtCanli(ic) {
     const kayit = h("input", { value: c.kayit_url || "", placeholder: "Ders bittikten sonra: https://youtu.be/… (isteğe bağlı)" });
     const ack = h("textarea", { rows: "2", maxlength: "1000", placeholder: "Öğrencilere not: hazırlanmaları gerekenler (isteğe bağlı)" }); ack.value = c.aciklama || "";
     const ts = h("select"); ts.append(h("option", { value: "" }, "— Seçmeyin —"));
-    const tsG = {}; VERI.forEach(f => { if (fBrans(f) !== BRANS) return; const sv = +(f.seviye || 7); (tsG[sv] = tsG[sv] || []).push(f); });
-    Object.keys(tsG).map(Number).sort((a, b) => (a === aktifSeviye() ? -1 : b === aktifSeviye() ? 1 : a - b)).forEach(sv => { const g = h("optgroup", { label: sv >= 9 ? "LGS" : `${sv}. sınıf` });
+    const tsG = {}; VERI.forEach(f => { if (fBrans(f) !== BRANS) return; const sv = fSev(f); (tsG[sv] = tsG[sv] || []).push(f); });
+    Object.keys(tsG).map(Number).sort((a, b) => (a === aktifSeviye() ? -1 : b === aktifSeviye() ? 1 : a - b)).forEach(sv => { const g = h("optgroup", { label: sv === 0 ? "Sınav programları (TYT · KPSS · ALES)" : `${sv}. sınıf` });
       tsG[sv].forEach(f => f.testler.forEach(t => { const tid = `${f.kod}-${t.tip}${t.no}`; g.append(h("option", { value: tid }, f.ek ? `${f.ad}` : `${f.kod} · ${tad(t)}`)); })); ts.append(g); });
     ts.value = c.test_id || "";
     const foy = h("select", { "aria-label": "Online ders föyü" }, h("option", { value: "" }, "— Seçmeyin —")); let FOY = [];
@@ -7452,7 +7593,9 @@ async function ogtCanli(ic) {
   const yeniKart = form(null); ic.append(yeniKart);
   const satirlar = (L, bos) => { const l = h("div", { class: "liste" }); if (!L.length) l.append(h("p", { class: "ekran-yok" }, bos));
     L.forEach(c => { const at = CANLI_AT.filter(a => a.ders_id === c.id); const kim = [...at.filter(a => a.sinif_id).map(a => SINIFLAR.find(s => s.id === a.sinif_id)?.ad || "sınıf"), at.filter(a => a.ogrenci_id).length ? `${at.filter(a => a.ogrenci_id).length} öğrenci` : null].filter(Boolean).join(", ");
-      l.append(canliSatir(c, [h("span", { class: "not" }, kim),
+      /* 25.12.2026 (inceleme T17): öğretmen de öğrencinin gördüğü kuralı görür: katıl düğmesi dersten 15 dk önce açılır */
+      const acilis = new Date(new Date(c.baslangic).getTime() - 15 * 60000), dd = canliDurum(c);
+      l.append(canliSatir(c, [h("span", { class: "not" }, kim + (dd === "ileride" ? ` · öğrencinin Katıl düğmesi ${String(acilis.getHours()).padStart(2, "0")}.${String(acilis.getMinutes()).padStart(2, "0")}’da açılır (15 dk önce)` : dd === "simdi" ? " · öğrenciler şu an katılabilir" : "")),
         canliDurum(c) !== "bitti" && !c.iptal ? h("a", { class: "btn kirmizi", href: c.baglanti, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "Toplantıyı aç") : null,
         c.test_id && TID[c.test_id] ? h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz("tahta_secim", c.test_id); SAYFA = "tahta"; uygulama(); } } }, "Tahtada aç") : null,
         c.kaynak_yol ? h("button", { class: "btn", type: "button", title: "Föyü Online tahtada aç", on: { click: () => { depo.yaz("od_mod", "foy"); depo.yaz("od_foy", c.kaynak_yol); SAYFA = "tahta"; uygulama(); scrollTo(0, 0); } } }, "Föyü aç") : null,
@@ -7626,6 +7769,9 @@ function gbKart(r, { yonetici = false, sinifAd = null, yenile = null } = {}) {
     r.metin ? h("p", { class: "gb-metin" }, r.metin) : "",
     h("div", { class: "not" }, `${GB_ROL[r.rol] || r.rol}${r.ad ? ": " + r.ad : ""}${sinifAd ? " · " + sinifAd : ""}`));
   if (r.yanit) k.append(h("div", { class: "gb-yanit" }, h("b", {}, "Yanıt: "), r.yanit));
+  /* 25.12.2026 (inceleme Y08): durum değiştiyse ne zaman değiştiği yazılır; düzeltilen içerik yeniden açılıp kontrol edilebilir */
+  if (r.durum !== "yeni" && r.guncelleme && r.guncelleme !== r.olusturma) k.append(h("div", { class: "not" }, `${da} · ${gun(r.guncelleme)} ${String(r.guncelleme).slice(11, 16)}`,
+    yonetici && r.durum === "duzeltildi" && r.tur !== "genel" ? h("button", { type: "button", class: "gb-hedef", style: "margin-left:8px", on: { click: () => gbGoster(r) } }, "Düzeltilmiş hâlini aç") : null));
   if (yonetici) {
     const ds = h("select", { "aria-label": "Durum" }); Object.entries(GB_DURUM).forEach(([v, [a]]) => ds.append(h("option", { value: v }, a))); ds.value = r.durum;
     const yt = h("input", { placeholder: "Yanıt / not (gönderen görür)", value: r.yanit || "", maxlength: 500, style: "flex:1;min-width:180px" });
@@ -7709,10 +7855,13 @@ const gbHataMetni = e => /geri_bildirim|PGRST20[25]|does not exist|could not fin
 
 // öğrenci: kendi bildirimleri
 async function ogrBildirim(ic) {
-  ic.append(bas("Geri bildirim", "Bir soruyu beğendiysen ya da hata bulduysan yaz. Öğretmenin ve kitabın yazarı okur; düzeltildiğinde burada görürsün.",
+  /* 25.12.2026 (inceleme S27): kime gittiği ve neyin buraya yazılmadığı açık */
+  ic.append(bas("Soru ve içerik bildirimi", "Bir soruda ya da konu anlatımında hata bulduysan ya da beğendiğin bir soru varsa yaz. Okuyanlar: öğretmenin ve içerik ekibi. Düzeltildiğinde burada görürsün. Giriş ya da parola sorunu için öğretmenine okulda söyleyebilirsin.",
     h("button", { class: "btn ana", type: "button", on: { click: () => gbAc({}, () => { SAYFA = "bildirim"; }) } }, "+ Yeni geri bildirim")));
   const yer = h("div", { class: "gb-liste" }); ic.append(yer); yer.append(h("p", { class: "not" }, "Yükleniyor…"));
   let R; try { R = await gbOku(); } catch (e) { yer.innerHTML = ""; yer.append(h("p", { class: "ekran-yok" }, gbHataMetni(e))); return; }
+  /* 25.12.2026 (inceleme Y07): yönetici/öğretmen önizlemesinde oturum yöneticinindir ve veritabanı bütün kayıtları verir; öğrencinin göreceği liste yalnız kendi gönderdikleridir */
+  if (ONIZLEME && BEN) { R = R.filter(r => r.ogrenci_id === BEN.id); ic.insertBefore(h("p", { class: "not", style: "margin:0 0 8px" }, `Önizleme: yalnız ${ONIZLEME.ad} adına gönderilmiş bildirimler gösteriliyor (öğrencinin kendi ekranında gördüğü liste).`), yer); }
   const ciz = () => { yer.innerHTML = ""; R = R.filter(r => !r._silindi);
     if (!R.length) { yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Henüz geri bildirim göndermedin."), h("p", { class: "not" }, "İpucu: test çözerken her sorunun yanında “💬” düğmesi var."))); return; }
     R.forEach(r => yer.append(gbKart(r, { yenile: ciz }))); };
@@ -7748,7 +7897,8 @@ const gbOzetMetin = L => { const p = L.filter(r => r.puan), s = L.filter(r => GB
   return [`${L.length} bildirim`, p.length ? `★ ${(p.reduce((a, r) => a + r.puan, 0) / p.length).toFixed(1).replace(".", ",")} (${p.length} puan)` : "", s ? `${s} hata` : "", b ? `${b} beğeni` : ""].filter(Boolean).join(" · "); };
 const gbOgeAd = (b, a, f) => { if (TID[a]) return tlabel(TID[a]) + (TID[a].t.baslik && TID[a].t.tip !== "E" && TID[a].t.tip !== "B" ? " · " + TID[a].t.baslik : ""); if (b === "etkinlik") return `${ETK_AD[a] || "Etkinlik"} etkinlikleri`; return ""; };
 const gbNoAd = (b, a, n, f) => !n ? (b === "konu" ? "Genel" : "") : b === "konu" ? `${n}. sayfa` : b === "etkinlik" ? `${n}. etkinlik${f.etk && f.etk[a] && f.etk[a][n - 1] ? " · " + f.etk[a][n - 1] : ""}` : `${n}. soru`;
-const gbSatirMd = (r, SA) => `  - **${GB_KAT[r.kategori]}**${r.puan ? ` ${gbYildiz(r.puan)}` : ""} — ${GB_ROL[r.rol]}${r.ad ? " " + r.ad : ""}${SA[r.sinif_id] ? " (" + SA[r.sinif_id] + ")" : ""}, ${gun(r.olusturma)} · _${GB_DURUM[r.durum][0]}_${r.cizim ? " · ✏ görsel üzerinde işaretli" : ""} · \`${r.id.slice(0, 8)}\`${r.metin ? `\n    > ${r.metin.replace(/\n+/g, " ")}` : ""}${r.yanit ? `\n    Yanıt: ${r.yanit}` : ""}`;
+/* 25.12.2026 (inceleme Y08): dışa aktarılan raporda gönderenin adı yazılmaz (rol ve sınıf yeter) */
+const gbSatirMd = (r, SA) => `  - **${GB_KAT[r.kategori]}**${r.puan ? ` ${gbYildiz(r.puan)}` : ""} — ${GB_ROL[r.rol]}${SA[r.sinif_id] ? " (" + SA[r.sinif_id] + ")" : ""}, ${gun(r.olusturma)} · _${GB_DURUM[r.durum][0]}_${r.cizim ? " · ✏ görsel üzerinde işaretli" : ""} · \`${r.id.slice(0, 8)}\`${r.metin ? `\n    > ${r.metin.replace(/\n+/g, " ")}` : ""}${r.yanit ? `\n    Yanıt: ${r.yanit}` : ""}`;
 function gbRaporMd(S, SA = {}, baslik = "") {
   const A = gbRaporAgac(S), o = [`# Keşfet ve Çöz · Geri Bildirim Raporu`, ``, `Tarih: ${new Date().toLocaleString("tr-TR")}${baslik ? " · " + baslik : ""}`, `Özet: ${gbOzetMetin(S)}`, ``];
   A.temalar.forEach(tm => {
@@ -7794,7 +7944,7 @@ function gbIndir(ad, metin, tur = "text/markdown") { const a = h("a", { href: UR
 let OZET = null, YGB = null;
 const yonOzetAl = async () => (OZET = await q(sb.rpc("yon_ozet")));
 const yonGb = async (taze) => (YGB = !taze && YGB ? YGB : await gbOku());
-const yonSiniflar = () => (OZET ? OZET.siniflar : []).map(s => ({ id: s.id, ad: `${s.ad} · ${s.ogretmen}` }));
+const yonSiniflar = () => (OZET ? OZET.siniflar : []).map(s => ({ id: s.id, ad: `${s.okul ? s.okul + " · " : ""}${s.ad} · ${s.ogretmen} · ${s.ogrenci ?? 0} öğr.${s.demo ? " · demo" : ""}` }));   /* 25.12.2026 (Y04): aynı şube adı okul, öğretmen ve öğrenci sayısıyla ayrılır */
 const tarihSaat = s => { if (!s) return "–"; if (String(s).length <= 10) return gun(s); const d = new Date(s); if (isNaN(d)) return `${gun(s)} ${String(s).slice(11, 16)}`; return `${d.getDate()} ${AYLAR[d.getMonth()]} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 // ortak tablo: başlığa tıklanınca sıralar (sayı, yüzde ve tarih anlar), 8 satırdan uzun tabloda arama kutusu ve satır sayısı gösterir
 const tabloDeger = td => { const v = td ? (td.dataset.s != null ? td.dataset.s : td.textContent.trim()) : ""; const n = v.replace(/[%\s.]/g, "").replace(",", ".").replace("−", "-"); return /^-?\d+(\.\d+)?/.test(n) && !/[a-zçğıöşü]{3}/i.test(v) ? parseFloat(n) : v.toLocaleLowerCase("tr"); };
@@ -7959,15 +8109,22 @@ async kredi(ic) {
   let R; try { R = await q(sb.from("kredi_hareket").select("*").order("tarih", { ascending: false }).limit(500)); }
   catch (e) { yer.innerHTML = ""; return yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, /kredi_|PGRST20[25]|does not exist/i.test(String(e && e.message)) ? "Kredi sistemi kurulmamış: Supabase'te 16_kredi.sql çalıştırılmalı." : hataMetni(e)))); }
   yer.innerHTML = "";
-  const top = (f, t) => R.filter(r => r.tur === t).reduce((a, r) => a + r[f], 0);
-  const kutu = (ad, v) => h("div", { class: "kredi-kutu" }, h("span", {}, ad), h("b", { class: "sayi" }, String(v)));
-  yer.append(h("div", { class: "kredi-kutular" }, kutu("Satın alınan kredi", top("ucretli", "satin_alma")), kutu("Verilen bonus", top("ucretsiz", "bonus") + top("ucretsiz", "hosgeldin")), kutu("Yüklenen okul kredisi", top("kurum", "kurum")),
-    kutu("Harcanan kredi", -R.filter(r => r.tur === "harcama").reduce((a, r) => a + r.ucretli + r.ucretsiz + r.kurum, 0))), h("p", { class: "not" }, `Son ${R.length} hareket gösteriliyor.`));
+  /* 25.12.2026 (inceleme Y19/Y20): deneme ödemesinden gelen satın almalar işaretlenir; satır ayrıntısında önceki/sonraki toplam ve bağlı sipariş görülür */
+  let DEN = new Set(); try { DEN = new Set((await q(sb.from("siparis").select("id,deneme"))).filter(x => x.deneme != null ? x.deneme : ODEME_TEST).map(x => x.id)); } catch (e) { if (ODEME_TEST) DEN = new Set(R.filter(r => r.siparis).map(r => r.siparis)); }
+  const denR = r => r.tur === "satin_alma" && r.siparis && DEN.has(r.siparis);
+  const top = (f, t) => R.filter(r => r.tur === t && !denR(r)).reduce((a, r) => a + r[f], 0), denTop = R.filter(denR).reduce((a, r) => a + r.ucretli, 0);
+  const kutu = (ad, v, alt) => h("div", { class: "kredi-kutu" }, h("span", {}, ad), h("b", { class: "sayi" }, String(v)), alt ? h("small", {}, alt) : null);
+  yer.append(h("div", { class: "kredi-kutular" }, kutu("Satın alınan kredi", top("ucretli", "satin_alma"), denTop ? `ayrıca ${denTop} kredi deneme ödemesinden` : "gerçek ödemeler"), kutu("Verilen bonus", top("ucretsiz", "bonus") + top("ucretsiz", "hosgeldin")), kutu("Yüklenen okul kredisi", top("kurum", "kurum")),
+    kutu("Harcanan kredi", -R.filter(r => r.tur === "harcama").reduce((a, r) => a + r.ucretli + r.ucretsiz + r.kurum, 0))), h("p", { class: "not" }, `Son ${R.length} hareket gösteriliyor · kutular bu ${R.length} hareketin toplamıdır. Satın alınan = kart ödemesiyle gelen kredi; bonus = paket bonusu ve hoş geldin; okul = yönetimin yüklediği okul kredisi; harcanan = içerik açılışları.`));
   const tS = h("select", { "aria-label": "Tür" }); [["", "Bütün hareketler"], ["harcama", "Harcamalar"], ["satin_alma", "Satın almalar"], ["kurum", "Okul kredisi"], ["bonus", "Bonuslar"], ["iade", "İadeler"], ["duzeltme", "Düzeltmeler"]].forEach(([v, a]) => tS.append(h("option", { value: v }, a)));
   const ara = h("input", { placeholder: "Öğrenci ara…", style: "flex:1;min-width:160px" }), tk = h("div", {});
   const ciz = () => { const q_ = ara.value.trim().toLocaleLowerCase("tr"); const L = R.filter(r => (!tS.value || r.tur === tS.value) && (!q_ || String(r.ogrenci_etiket || "").toLocaleLowerCase("tr").includes(q_)));
-    tk.innerHTML = ""; tk.append(L.length ? yonTablo(["Tarih", "Öğrenci", "Hareket", "Satın alınan", "Bonus", "Okul", "Açıklama"], L.map(r => h("tr", {}, h("td", {}, tarihSaat(r.tarih)), h("td", {}, r.ogrenci_etiket || "–"), h("td", {}, krediHareketAd(r)),
-      h("td", { class: "sayi" }, r.ucretli ? String(r.ucretli) : "–"), h("td", { class: "sayi" }, r.ucretsiz ? String(r.ucretsiz) : "–"), h("td", { class: "sayi" }, r.kurum ? String(r.kurum) : "–"), h("td", {}, r.aciklama || r.siparis || "")))) : h("p", { class: "ekran-yok" }, "Bu süzgeçle hareket yok.")); };
+    const net = r => r.ucretli + r.ucretsiz + r.kurum;
+    tk.innerHTML = ""; tk.append(L.length ? yonTablo(["Tarih", "Öğrenci", "Hareket", "Miktar", "Ayrıntı"], L.map(r => h("tr", {}, h("td", { "data-s": r.tarih }, tarihSaat(r.tarih)), h("td", {}, r.ogrenci_etiket || "–"),
+      h("td", {}, krediHareketAd(r), denR(r) ? h("small", { class: "etiket e-orta", style: "margin-left:6px" }, "deneme") : null),
+      h("td", { class: "sayi", "data-s": String(net(r)) }, (net(r) > 0 ? "+" : "") + net(r)),
+      h("td", {}, h("details", {}, h("summary", { class: "not" }, r.aciklama || (r.siparis ? "sipariş " + r.siparis : "ayrıntı")),
+        h("small", { class: "not", style: "display:block" }, `Satın alınan ${r.ucretli || 0} · bonus ${r.ucretsiz || 0} · okul ${r.kurum || 0}${r.siparis ? ` · sipariş ${r.siparis}${denR(r) ? " (deneme ortamı)" : ""}` : ""}${r.icerik_kod ? ` · içerik ${r.icerik_tur || ""} ${r.icerik_kod}` : ""}`)))))) : h("p", { class: "ekran-yok" }, "Bu süzgeçle hareket yok.")); };
   tS.onchange = ciz; ara.oninput = ciz;
   yer.append(h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0 0 10px" }, tS, ara), tk)); ciz();
 },
@@ -8000,7 +8157,7 @@ async icerik(ic) {
   const bS = h("select", { "aria-label": "Branş" }), kS = h("select", { "aria-label": "Konu" });
   KATALOG_BRANS.forEach(b => bS.append(h("option", { value: b }, BRANS_AD[b] || b))); bS.value = KATALOG_BRANS.includes(BRANS) ? BRANS : KATALOG_BRANS[0];
   const sS = h("select", { "aria-label": "Seviye" });
-  const kDol = () => { BRANS = bS.value; depo.yaz("brans", BRANS); const SV = [...new Set(VERI.filter(f => fBrans(f) === BRANS).map(f => +(f.seviye || 7)))].sort((a, b) => a - b);
+  const kDol = () => { BRANS = bS.value; depo.yaz("brans", BRANS); const SV = [...new Set(VERI.filter(f => fBrans(f) === BRANS && fSev(f) > 0).map(fSev))].sort((a, b) => a - b);
     sS.innerHTML = ""; SV.forEach(v => sS.append(h("option", { value: v }, SEVIYE_AD[v] || `${v}. sınıf`))); if (!SV.includes(aktifSeviye())) SEVIYE_SEC = SV[0] || 7; sS.value = aktifSeviye(); konuDoldur(kS, "yon_konu"); };
   sS.onchange = () => { SEVIYE_SEC = +sS.value; konuDoldur(kS, "yon_konu"); depo.yaz("yon_soru", 0); cizOkul(); };
 
@@ -8109,7 +8266,10 @@ async icerik(ic) {
 
   // testler: öğretmen tahtası düzeni + cevap/çözüm kartı + o sorunun bildirimleri
   async function testIncele(f) {
-    const tS = h("select", { "aria-label": "Test", class: "ot-sec" }); f.testler.forEach(t => tS.append(h("option", { value: `${f.kod}-${t.tip}${t.no}` }, `${tad(t)}${t.baslik && t.tip !== "E" ? " · " + t.baslik : ""}`)));
+    /* 25.12.2026 (inceleme Y12): her testin öğrenciye görünüp görünmediği seçicide ve üstteki özette yazar */
+    const gizli = t => sbGizli(f) && t.tip === "SB", ogrN = ogrTestler(f).length, gzN = f.testler.filter(gizli).length;
+    const tS = h("select", { "aria-label": "Test", class: "ot-sec" }); f.testler.forEach(t => tS.append(h("option", { value: `${f.kod}-${t.tip}${t.no}` }, `${tad(t)}${t.baslik && t.tip !== "E" ? " · " + t.baslik : ""}${gizli(t) ? " · öğrenciye gösterilmez" : ""}`)));
+    alan.append(h("p", { class: "not", style: "margin:0 0 8px" }, `Bu konuda ${f.testler.length} test var: öğrenci Kitaplığım › Testler’de ${ogrN} test görür${gzN ? `; ${gzN} soru bankası testi öğrenciye doğrudan sunulmaz, ödev, kişisel ödev ve deneme havuzunda kullanılır` : ""}.`));
     const v0 = depo.al("yon_test", ""); if ([...tS.options].some(o => o.value === v0)) tS.value = v0;
     const sar = h("section", { class: "ogt-tahta tahta-tam" }), ust = h("div", { class: "ot-ust" }), serit = h("div", { class: "ot-serit" }), pano = h("div", { class: "ot-pano" }), alt = h("div", {});
     sar.append(ust, serit, pano); alan.append(sar, alt);
@@ -8167,17 +8327,49 @@ async icerik(ic) {
 async genel(ic) {
   ic.append(bas("Genel bakış", "Sitenin bütün kullanımı."));
   { const yk = h("div"); ic.append(yk);
-    q(sb.from("yedek_kayit").select("zaman,tur,durum,boyut_mb,mesaj").order("zaman", { ascending: false }).limit(1)).then(R => { const r = R && R[0];
-      const saat = r ? (Date.now() - new Date(r.zaman).getTime()) / 36e5 : null, iyi = r && r.durum === "tamam" && saat < 26;
-      yk.append(h("div", { class: "kart " + (iyi ? "" : "uyari-kart"), style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px" }, h("span", { style: "font-size:22px" }, iyi ? "🛡️" : "⚠️"),
-        h("div", { style: "flex:1;min-width:220px" }, h("b", {}, r ? `Son yedek: ${new Date(r.zaman).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short" })} · ${r.durum === "tamam" ? "tamam" : "HATA"}` : "Henüz gece yedeği alınmadı"),
-          h("p", { class: "not", style: "margin:2px 0 0" }, r ? (r.durum === "tamam" ? `${r.boyut_mb != null ? String(r.boyut_mb).replace(".", ",") + " MB · " : ""}Her gece 00.00'da şifreli olarak gizli GitHub deposuna alınır; son 30 gece saklanır.` : (r.mesaj || "Yedek alınamadı. GitHub'daki yedek deposunun Actions sekmesine bakın.")) : "Kurulum: Portal\\Supabase Kurulumu\\YEDEKLEME_KILAVUZU.md")),
-        h("a", { class: "btn", href: "https://github.com/ekremkocak-8/kesfet-ve-coz-yedek/actions", target: "_blank", rel: "noopener" }, "Yedekler ve geri yükleme ↗"))); }).catch(() => {}); }
+    // 25.12.2026 (inceleme Y01): son deneme ile son başarılı yedek ayrı gösterilir; kayıt yoksa / okunamazsa nedeni yazılır.
+    const tsa = z => new Date(z).toLocaleString("tr-TR", { dateStyle: "medium", timeStyle: "short" });
+    const yKutu = (iyi, bas, alt, ek) => yk.append(h("div", { class: "kart " + (iyi ? "" : "uyari-kart"), style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px" }, h("span", { style: "font-size:22px" }, iyi ? "🛡️" : "⚠️"),
+      h("div", { style: "flex:1;min-width:220px" }, h("b", {}, bas), h("p", { class: "not", style: "margin:2px 0 0" }, alt), ek || null),
+      h("a", { class: "btn", href: "https://github.com/ekremkocak-8/kesfet-ve-coz-yedek/actions", target: "_blank", rel: "noopener" }, "Yedekler ve geri yükleme ↗")));
+    const kurNot = () => h("details", { class: "not", style: "margin-top:4px" }, h("summary", {}, "Nasıl kurulur?"), "Bilgisayarınızda Portal › Yedekleme › YEDEKLEME_KILAVUZU.md dosyasındaki A bölümü (bir kez, yaklaşık 15 dakika). Kurulumdan sonra GitHub'da “Gece yedeği” işini bir kez elle çalıştırın; bu kutu yeşile döner.");
+    sb.from("yedek_kayit").select("zaman,tur,durum,boyut_mb,mesaj").order("zaman", { ascending: false }).limit(40).then(({ data: R, error: E }) => {
+      if (E) return yKutu(false, "Yedek kaydı okunamadı", "yedek_kayit tablosuna erişilemedi; yedeğin alınıp alınmadığı bu panelden bilinemiyor.", kurNot());
+      if (!R || !R.length) return yKutu(false, "Hiç yedek kaydı yok", "Gece yedeği şimdiye kadar bir kez bile çalışıp sonuç bildirmedi (başarılı ya da hatalı). Kurulum tamamlanmamış ya da iş durdurulmuş olabilir.", kurNot());
+      const son = R[0], ok = R.find(r => r.durum === "tamam"), saat = ok ? (Date.now() - new Date(ok.zaman).getTime()) / 36e5 : null;
+      const iyi = son.durum === "tamam" && saat < 26, tur = r => r.tur === "elle" ? "elle başlatıldı" : "gece";
+      const bas = ok ? `Son başarılı yedek: ${tsa(ok.zaman)}${saat >= 26 ? ` (${Math.round(saat)} saat önce)` : ""}` : "Başarılı yedek yok";
+      const alt = [son.durum !== "tamam" ? `Son deneme ${tsa(son.zaman)} · HATA: ${son.mesaj || "ayrıntı yok"}` : null,
+        ok ? `${ok.boyut_mb != null ? String(ok.boyut_mb).replace(".", ",") + " MB · " : ""}${tur(ok)} · her gece 00.00'da şifreli olarak gizli GitHub deposuna alınır, son 30 gece saklanır.` : null,
+        !iyi && ok && son.durum === "tamam" ? "Son yedek bir günden eski: gece işi çalışmamış olabilir." : null].filter(Boolean).join(" ");
+      yKutu(iyi, bas, alt);
+    }); }
   try { await Promise.all([yonOzetAl(), yonGb(true)]); } catch (e) { return yonHata(ic, e); }
   const S = OZET.sayilar, kut = (a, v, alt) => h("div", { class: "kart yon-kutu" }, h("b", { class: "sayi" }, String(v ?? 0)), h("span", {}, a), alt ? h("small", { class: "not" }, alt) : null);
-  ic.append(h("div", { class: "yon-kutular" }, kut("öğretmen", S.ogretmen, `${S.aktif_ogretmen} etkin`), kut("sınıf", S.sinif), kut("öğrenci", S.ogrenci, `${S.giris_yapan} giriş yaptı`),
-    kut("çözülen test", S.sonuc, `son 7 günde ${S.sonuc_7gun ?? 0}`), kut("ortalama başarı", S.ortalama != null ? "%" + S.ortalama : "–"), kut("tamamlanan etkinlik", S.etkinlik), kut("açık uçlu cevap", S.au_cevap),
-    kut("geri bildirim", YGB.length, `${YGB.filter(r => r.durum === "yeni").length} yeni · ${YGB.filter(r => GB_SORUN.has(r.kategori) && r.durum !== "duzeltildi").length} açık hata`)));
+  // 25.12.2026 (inceleme Y02/Y03): 364_yon_ozet_gercek_demo.sql çalıştıysa gerçek öğrencilerin verisi önde, demo ayrı yazılır;
+  // her sayının dönemi yazılır; açık uçlu ve geri bildirimde "sıfır"ın anlamı söylenir. SQL yoksa eski sayılar aynen gösterilir.
+  const GD = S.sonuc_gercek != null, dm = S.ogrenci_demo || 0, sayG = (a, b) => GD ? a : b;
+  const gbYeni = YGB.filter(r => r.durum === "yeni").length, gbAcik = YGB.filter(r => GB_SORUN.has(r.kategori) && r.durum !== "duzeltildi" && r.durum !== "reddedildi").length;
+  const auAlt = S.au_bekleyen != null ? (S.au_odev === 0 ? "henüz açık uçlu ödev verilmedi" : S.au_bekleyen ? `${S.au_bekleyen} puanlanmayı bekliyor` : "bekleyen yok, hepsi puanlandı") : null;
+  ic.append(h("div", { class: "yon-kutular" }, kut("öğretmen", S.ogretmen, `${S.aktif_ogretmen} etkin`), kut("sınıf", S.sinif),
+    kut("öğrenci", GD ? S.ogrenci - dm : S.ogrenci, GD ? `${S.giris_yapan_gercek} giriş yaptı${dm ? ` · ayrıca ${dm} demo` : ""}` : `${S.giris_yapan} giriş yaptı`),
+    kut("çözülen test", sayG(S.sonuc_gercek, S.sonuc), GD ? `tüm zamanlar · son 30 günde ${S.sonuc_30gun_gercek} · son 7 günde ${S.sonuc_7gun_gercek}` : `tüm zamanlar · son 7 günde ${S.sonuc_7gun ?? 0}`),
+    kut("ortalama başarı", (o => o != null ? "%" + o : "–")(sayG(S.ortalama_gercek, S.ortalama)), GD ? `tüm zamanlar · son 30 gün ${S.ortalama_30gun_gercek != null ? "%" + S.ortalama_30gun_gercek : "–"}` : "tüm zamanlar"),
+    kut("tamamlanan etkinlik", S.etkinlik), kut("açık uçlu cevap", S.au_cevap, auAlt),
+    kut("geri bildirim", YGB.length, YGB.length ? `${gbYeni} yeni · ${gbAcik} açık hata` : "henüz bildirim gelmedi")));
+  ic.append(h("details", { class: "not", style: "margin:-4px 0 12px" }, h("summary", {}, "Bu sayılar nasıl hesaplanır?"),
+    h("p", { style: "margin:4px 0" }, (GD ? "Öğrenci, test ve başarı kutuları yalnız gerçek öğrencileri sayar; demo öğrenciler ayrı yazılır. " : "Kutular demo öğrencileri de sayar (ayırmak için 364_yon_ozet_gercek_demo.sql çalıştırılmalı). ") +
+      "Arşivlenen öğrenciler sayılmaz. “Çözülen test” her test çözümünü ayrı sayar; aynı testin tekrarı da sayıya girer. “Ortalama başarı” bu çözümlerin yüzdelerinin ortalamasıdır (her test eşit ağırlıklı, soru sayısına göre ağırlıklandırılmaz)." +
+      (S.ilk_sonuc ? ` İlk sonuç: ${gun(String(S.ilk_sonuc).slice(0, 10))}.` : ""))));
+  // Bekleyen işler: sayıların yanında hangi işin beklediği ve tek dokunuşla ilgili ekran
+  { const isler = [];
+    if (gbAcik) isler.push([`${gbAcik} açık hata bildirimi`, "İçerikte hata bildirildi, düzeltme bekliyor.", "bildirim"]);
+    if (gbYeni && gbYeni !== gbAcik) isler.push([`${gbYeni} yeni geri bildirim`, "Henüz okunmadı.", "bildirim"]);
+    if (S.au_bekleyen) isler.push([`${S.au_bekleyen} açık uçlu cevap`, "Öğretmenin puanlamasını bekliyor.", null]);
+    ic.append(h("div", { class: "kart", style: "margin-bottom:12px" }, h("h3", { style: "margin:0 0 6px" }, "Bekleyen işler"),
+      isler.length ? h("div", {}, ...isler.map(([b, a, sy]) => h("div", { class: "satir" }, h("b", {}, b), h("span", { class: "not" }, " · " + a),
+        sy && menuVar("yon", sy) ? h("button", { class: "btn kucuk", type: "button", style: "margin-left:auto", on: { click: () => { SAYFA = sy; uygulama(); scrollTo(0, 0); } } }, "Aç") : null)))
+        : h("p", { class: "not", style: "margin:0" }, "Şu an bekleyen iş yok: açık hata bildirimi" + (S.au_bekleyen != null ? " ve puanlanmamış açık uçlu cevap" : "") + " bulunmuyor."))); }
   // en çok hata bildirilen ve en düşük puanlı içerikler
   const G = {}; YGB.forEach(r => { if (r.tur === "genel") return; const a = `${r.tur}|${r.cikti_kod}|${r.test_id || ""}|${r.alt || ""}|${r.no || ""}`; (G[a] = G[a] || []).push(r); });
   const gr = Object.values(G), sor = gr.map(L => [L, L.filter(r => GB_SORUN.has(r.kategori) && r.durum !== "duzeltildi" && r.durum !== "reddedildi").length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 10);
@@ -8192,22 +8384,24 @@ async ogretmen(ic) {
   const yenile = () => { SAYFA = "ogretmen"; uygulama(); };
   const isle = async (fn, arg, b) => { b.disabled = true; try { await q(sb.rpc(fn, arg)); yenile(); } catch (e) { b.disabled = false; bilgi(`<h3>Yapılamadı</h3><p>${kac(hataMetni(e))}</p>`); } };
   if (!OZET.ogretmenler.length) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Henüz öğretmen yok."))); return; }
-  ic.append(h("div", { class: "kart" }, yonTablo(["Öğretmen", "E-posta", "Branş", "Sınıf", "Öğrenci", "Ödev", "Son giriş", "Durum", ""], OZET.ogretmenler.map(o => {
-    const par = h("button", { class: "btn", type: "button", title: "Öğretmen parolasını unuttu ve e-posta gelmiyorsa", on: { click: async () => { if (!confirm(`${o.ad} için geçici parola oluşturulsun mu? Eski parolası geçersiz olur.`)) return; par.disabled = true;
+  /* 25.12.2026 (inceleme Y05/Y06): satırdaki dört düğme tek "⋯ İşlemler" menüsünde; silme en altta ayrı ve adı yazılarak onaylanır. E-posta adın altına indi (tablo daralır). */
+  ic.append(h("div", { class: "kart" }, yonTablo(["Öğretmen", "Branş", "Sınıf", "Öğrenci", "Ödev", "Son giriş", "Durum", ""], OZET.ogretmenler.map(o => {
+    const yok = { disabled: false };
+    const par = async () => { if (!confirm(`${o.ad} için geçici parola oluşturulsun mu? Eski parolası geçersiz olur.`)) return;
       try { const p_ = await q(sb.rpc("yon_ogretmen_parola", { p_ogt: o.id })); bilgi(`<h3>Geçici parola</h3><p><b>${kac(o.ad)}</b> için geçici parola:</p><p style="font-size:22px;font-weight:800;letter-spacing:.06em">${kac(p_)}</p><p class="not">Öğretmene güvenli bir yoldan iletin (yüz yüze ya da telefonla). Öğretmen girdikten sonra Profil → Şifremi değiştir ile kendi parolasını belirlemeli.</p>`); }
-      catch (e) { bilgi(`<h3>Yapılamadı</h3><p>${kac(hataMetni(e))}</p>`); } par.disabled = false; } } }, "Geçici parola");
-    const ask = h("button", { class: "btn", type: "button" }, o.aktif ? "Askıya al" : "Etkinleştir"); ask.onclick = () => { if (o.aktif && !confirm(`${o.ad} askıya alınsın mı? Giriş yapamaz.`)) return; isle("yon_ogretmen_durum", { p_id: o.id, p_aktif: !o.aktif }, ask); };
-    const br = h("button", { class: "btn", type: "button", on: { click: () => { const ic2 = $("#dlgIc"); ic2.innerHTML = ""; const kut = {};
+      catch (e) { bilgi(`<h3>Yapılamadı</h3><p>${kac(hataMetni(e))}</p>`); } };
+    const ask = () => { if (o.aktif && !confirm(`${o.ad} askıya alınsın mı? Giriş yapamaz.`)) return; isle("yon_ogretmen_durum", { p_id: o.id, p_aktif: !o.aktif }, yok); };
+    const br = () => { const ic2 = $("#dlgIc"); ic2.innerHTML = ""; const kut = {};
       ic2.append(h("h3", { style: "margin-bottom:8px" }, `${o.ad} · branşlar`)); (OZET.branslar || []).forEach(b => { const c = h("input", { type: "checkbox", checked: (o.brans || []).includes(b.kod) }); kut[b.kod] = c; ic2.append(h("label", { class: "secim" }, c, b.ad)); });
       const k = h("button", { class: "btn ana", type: "button", style: "margin-top:10px" }, "Kaydet"); k.onclick = () => { $("#dlgKapat").click(); isle("yon_ogretmen_brans", { p_id: o.id, p_brans: Object.keys(kut).filter(x => kut[x].checked) }, k); };
-      ic2.append(k); const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } } } }, "Branş");
-    const sil = h("button", { class: "btn kirmizi", type: "button", on: { click: () => { const ic2 = $("#dlgIc"); ic2.innerHTML = ""; const gir = h("input", { placeholder: o.ad }); const d_ = h("p", { class: "not" });
+      ic2.append(k); const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } };
+    const sil = () => { const ic2 = $("#dlgIc"); ic2.innerHTML = ""; const gir = h("input", { placeholder: o.ad }); const d_ = h("p", { class: "not" });
       const k = h("button", { class: "btn kirmizi", type: "button" }, "Kalıcı olarak sil"); k.onclick = async () => { k.disabled = true; try { await q(sb.rpc("yon_ogretmen_sil", { p_id: o.id, p_onay: gir.value })); $("#dlgKapat").click(); yenile(); } catch (e) { k.disabled = false; d_.textContent = hataMetni(e); } };
-      ic2.append(h("h3", {}, `${o.ad} silinsin mi?`), h("p", {}, `Hesabı, açtığı ${o.sinif} sınıf, bu sınıflardaki ${o.ogrenci} öğrenci ve bütün sonuçları kalıcı olarak silinir. Geri alınamaz. Yalnız erişimi kesmek için “Askıya al”ı kullanın.`),
-        h("label", {}, "Onay için öğretmenin adını aynen yazın", gir), k, d_); const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } } } }, "Sil");
-    return h("tr", {}, h("td", {}, h("b", {}, o.ad)), h("td", {}, o.eposta || "–"), h("td", {}, (o.brans || []).map(b => BRANS_AD[b] || b).join(", ")), h("td", { class: "sayi" }, `${o.sinif}${o.katildigi ? ` (+${o.katildigi})` : ""}`),
+      ic2.append(h("h3", {}, `${o.ad} silinsin mi?`), h("p", {}, `Etkilenecekler: hesabı, açtığı ${o.sinif} sınıf, bu sınıflardaki ${o.ogrenci} öğrenci ve bütün sonuçları, ${o.odev} ödev. Geri alınamaz. Yalnız erişimi kesmek için “Askıya al”ı kullanın.`),
+        h("label", {}, "Onay için öğretmenin adını aynen yazın", gir), k, d_); const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } };
+    return h("tr", {}, h("td", {}, h("b", {}, o.ad), o.eposta ? h("small", { class: "not", style: "display:block;overflow-wrap:anywhere" }, o.eposta) : null), h("td", {}, (o.brans || []).map(b => BRANS_AD[b] || b).join(", ")), h("td", { class: "sayi" }, `${o.sinif}${o.katildigi ? ` (+${o.katildigi})` : ""}`),
       h("td", { class: "sayi" }, String(o.ogrenci)), h("td", { class: "sayi" }, String(o.odev)), h("td", {}, tarihSaat(o.son_giris)), h("td", {}, h("span", { class: "etiket " + (o.aktif ? "e-iyi" : "e-zayif") }, o.aktif ? "etkin" : "askıda")),
-      h("td", { style: "white-space:nowrap" }, par, " ", ask, " ", br, " ", sil));
+      h("td", { style: "white-space:nowrap;text-align:right" }, satirMenu(o.ad, [["Geçici parola", par], [o.aktif ? "Askıya al" : "Etkinleştir", ask], ["Branşlar", br], ["Kalıcı sil…", sil]])));
   }))));
 },
 async sinif(ic) {
@@ -8670,7 +8864,7 @@ function planSihirbazi(ic, hedef, tur, tamam, vazgec) {
   const programSec = k => { program = k; pMap = progMu() ? progBasari(progIcerik(program, hOgr)) : pMapOkul; if (progMu()) { W.kaynak = "portal"; W.hedefler.delete("lgs"); } };
   const W = { tur, bas: bugun(), bit: tarihEk(bugun(), 13), ayar: { mod: tur === "kamp" ? "sabit" : "agirlik", aralik: 1, dk: 120, gunler: [60, 60, 60, 60, 60, 120, 0] }, konular: new Set(), donem: +bugun().slice(5, 7) >= 2 && +bugun().slice(5, 7) <= 7 ? 2 : 1,
     kaynak: "portal", hedefler: new Set(["ogrenme"]), tarz: tur === "kamp" ? "kamp" : "dengeli", esnekGun: 4, esnekDk: 60, destek: { hatirlat: true, rapor: true, motivasyon: true } };
-  const konuListesi = () => progMu() ? progG().map(g => ({ kod: g.ad, ad: "", tema: PROGRAM_TUR[program].ad, tema_no: "", seviye: programDuzey(hOgr), dizi: "", prog: true })) : VERI.filter(f => fBrans(f) === brans && (W.hedefler.has("lgs") ? (+(f.seviye || 7) === 8 || f.dizi === "LGS") : +(f.seviye || 7) === seviye) && !f.ek).sort((a, b) => a.kod.localeCompare(b.kod, "tr", { numeric: true }));
+  const konuListesi = () => progMu() ? progG().map(g => ({ kod: g.ad, ad: "", tema: PROGRAM_TUR[program].ad, tema_no: "", seviye: programDuzey(hOgr), dizi: "", prog: true })) : VERI.filter(f => fBrans(f) === brans && (W.hedefler.has("lgs") ? (fSev(f) === 8 || f.dizi === "LGS") : fSev(f) === seviye) && !f.ek).sort((a, b) => a.kod.localeCompare(b.kod, "tr", { numeric: true }));
   const varsayilanKonular = () => { const K = konuListesi(); let S;
     if (W.hedefler.has("lgs") || W.tur === "yil") S = K; else if (W.tur === "donem") { const y = Math.ceil(K.length / 2); S = W.donem === 1 ? K.slice(0, y) : K.slice(y); }
     else { S = K.filter(f => pMap[f.kod] != null && pMap[f.kod] < 75); if (!S.length) S = K.filter(f => pMap[f.kod] == null).slice(0, 4); if (!S.length) S = K.slice(0, 4); }
@@ -8971,10 +9165,10 @@ function konuDetay(f) {
   if (A.n) { const KB = kazanimBasamak(f, BEN.id); kap.append(h("p", { style: "margin:0 0 10px" }, h("span", { class: "etiket e-mavi" }, `Basamağın: ${KB.ad}`), h("small", { class: "not", style: "margin-left:8px" }, KB.b >= 4 ? "Ustalık sınavını geçtin." : KB.b >= 3 ? "Usta olmak için Ustalık Sınavı'nı geç." : `Sayılan soru: ${KB.m} · düzeltilmiş skor %${KB.skor}`)));
     if (KB.b === 3) kap.append(ustaSinavKutusu(f));
     const z = h("div", { class: "liste" }); ["K", "O", "Z"].forEach(k => A.zr[k] && z.append(cubukSatir(ZORLUK[k] + " sorular", A.zr[k].d, A.zr[k].n)));
-    const s = h("div", { class: "liste" }); Object.entries(A.su).sort().forEach(([k, v]) => s.append(cubukSatir(surecAd(k, f), v.d, v.n)));
+    const s = h("div", { class: "liste" }); Object.entries(A.su).sort().filter(([k]) => ROL !== "ogr" || surecIsim(k, f)).forEach(([k, v]) => s.append(cubukSatir(surecAd(k, f), v.d, v.n)));
     const t = h("div", { class: "liste" }); A.T.forEach(({ x, s: r }) => { const o = (SINIF_ORT || {})[x.id];
       t.append(h("div", { class: "satir" }, h("div", { class: "ad" }, tad(x.t), h("small", {}, `${gun(r.tarih)} · ${r.dogru} doğru, ${r.yanlis} yanlış, ${r.bos} boş${o ? ` · sınıf %${o.y}` : ""}`)), h("span", { class: "etiket sayi e-" + renk(r.yuzde) }, `%${r.yuzde}`))); });
-    kap.append(h("div", { class: "izgara i2 detay-izgara" }, h("div", {}, h("b", { class: "alt-baslik" }, "Zorluğa göre"), z), h("div", {}, h("b", { class: "alt-baslik" }, "Süreçlere göre"), s)),
+    kap.append(h("div", { class: "izgara i2 detay-izgara" }, h("div", {}, h("b", { class: "alt-baslik" }, "Zorluğa göre"), z), s.children.length ? h("div", {}, h("b", { class: "alt-baslik" }, ROL === "ogr" ? "Becerilere göre" : "Süreçlere göre"), s) : null),
       h("details", { class: "plan-detay" }, h("summary", {}, `Çözdüğün testler (${A.T.length})`), t)); }
   const kapat = () => $("#dlgKapat").click();
   kap.append(h("div", { class: "baglar", style: "margin-top:12px" }, h("button", { type: "button", class: "b-konu", on: { click: () => { kapat(); konuOku(f); } } }, "Konu anlatımı" + krediEtiket("konu", f.kod)),
@@ -9030,12 +9224,12 @@ async function ogrAnaliz(ic) {
   const zayif = coz.filter(r => r.A.p < 75).sort((a, b) => a.A.p - b.A.p), baslanmamis = R.filter(r => !r.A.n), sol = [];
   const al = h("div", { class: "an-liste" });
   zayif.slice(0, 3).forEach(({ f, A }) => { const enz = Object.entries(A.su).sort((a, b) => a[1].d / a[1].n - b[1].d / b[1].n)[0], zz = A.zr.Z && A.zr.Z.n ? Math.round(100 * A.zr.Z.d / A.zr.Z.n) : null;
-    al.append(anKonuSatir(f, anPuan(A.p), `En çok ${(sa => /^\d+$/.test(sa) ? sa + ". süreç" : sa)(surecAd(enz[0], f))} sorularında zorlanıyorsun${zz != null && zz < 50 ? `; zor sorularda %${zz}` : ""}. Önce konu anlatımını tekrar et, sonra etkinlikleri yap.`)); });
+    al.append(anKonuSatir(f, anPuan(A.p), `${zorOneri(enz[0], f)}${zz != null && zz < 50 ? `; zor sorularda doğru oranın %${zz}` : ""}. Önce konu anlatımını tekrar et, sonra etkinlikleri yap.`)); });
   if (!zayif.length && baslanmamis.length) al.append(anKonuSatir(baslanmamis[0].f, h("span", { class: "an-puan e-mavi" }, "Yeni"), coz.length ? "Çalıştığın bütün konularda iyisin. Sıradaki konuya geç." : "İlk testini çözerek başla."));
   if (!al.children.length) al.append(h("p", { class: "ekran-yok" }, coz.length ? "Bütün konularda %75'in üstündesin. Harika!" : "Henüz test çözmedin. İlk testini çözdüğünde sıradaki adımların burada görünecek."));
   const adimKonu = zayif.length ? zayif.slice(0, 3).map(r => r.f) : baslanmamis.length ? [baslanmamis[0].f] : [];
   const adimNot = h("div", {}, ...(zayif.length ? zayif.slice(0, 3).map(({ f, A }) => { const enz = Object.entries(A.su).sort((a, b) => a[1].d / a[1].n - b[1].d / b[1].n)[0], zz = A.zr.Z && A.zr.Z.n ? Math.round(100 * A.zr.Z.d / A.zr.Z.n) : null;
-      return h("p", { class: "not", style: "margin:0 0 4px" }, h("b", {}, `${f.kod} · %${A.p}: `), `en çok ${(sa => /^\d+$/.test(sa) ? sa + ". süreç" : sa)(surecAd(enz[0], f))} sorularında zorlanıyorsun${zz != null && zz < 50 ? `; zor sorularda %${zz}` : ""}. Önce konu anlatımını tekrar et, sonra etkinlikleri yap.`); })
+      return h("p", { class: "not", style: "margin:0 0 4px" }, h("b", {}, `${f.kod} · %${A.p}: `), `${zorOneri(enz[0], f).replace(/^E/, "e").replace(/^B/, "b")}${zz != null && zz < 50 ? `; zor sorularda doğru oranın %${zz}` : ""}. Önce konu anlatımını tekrar et, sonra etkinlikleri yap.`); })
     : [h("p", { class: "not", style: "margin:0" }, coz.length ? "Çalıştığın bütün konularda iyisin. Sıradaki konuya geç." : "İlk testini çözerek başla.")]),
     zayif.length ? h("div", { class: "an-alt-eylem" }, h("button", { type: "button", class: "btn ana", on: { click: () => { depo.yaz("plan_yeni", "kamp"); SAYFA = "program"; uygulama(); scrollTo(0, 0); } } }, "Bu konular için kamp programı hazırla")) : null);
   if (!adimKonu.length) sol.push(h("section", { class: "kart an-kart" }, h("header", { class: "an-bas" }, h("h3", {}, "Sıradaki adımların")), h("p", { class: "ekran-yok" }, coz.length ? "Bütün konularda %75'in üstündesin. Harika!" : "Henüz test çözmedin. İlk testini çözdüğünde sıradaki adımların burada görünecek.")));
@@ -9827,7 +10021,7 @@ function oyunKarti(o, bakis) {
   oyunYukle(bakis ? o.id : null, !bakis).then(d => {
     k.innerHTML = ""; k.append(h("div", { class: "baslik-satir", style: "margin-bottom:8px" }, h("h3", { style: "margin:0" }, bakis ? "Seviye ve haftalık hedefler" : "Seviyem ve haftalık hedeflerim"),
       bakis || !d ? "" : h("button", { class: "btn", type: "button", on: { click: git_("basari") } }, "Başarılarım →")));
-    if (!d) { if (bakis || oyunKurulmamis(OYUN_HATA)) k.remove(); else k.append(h("p", { class: "not" }, "Seviye bilgisi şu an alınamadı.")); return; }
+    if (!d) { if (bakis || oyunKurulmamis(OYUN_HATA)) k.remove(); else k.append(h("p", { class: "not" }, ONIZLEME ? "Önizlemede seviye ve görevler gösterilmez; bunlar öğrencinin kendi oturumunda hesaplanır." : "Seviye bilgisi şu an alınamadı; sayfayı yenileyince yeniden denenir.")); return; }
     const tamam = (d.gorevler || []).filter(g => g.deger >= g.hedef).length, F = (typeof KREDI !== "undefined" && KREDI && KREDI.fiyat) || {};
     k.append(seviyeCubuk(d), gorevListe(d),
       h("p", { class: "not", style: "margin:8px 0 0" }, `Bu hafta ${d.hafta_xp} XP · hedefler ${tamam}/4${tamam < 4 && F.odul_hafta && !bakis ? ` · hepsini bitirirsen +${F.odul_hafta} ödül kredisi` : ""} · ${d.rozetler.length} rozet`)); });
@@ -9838,6 +10032,8 @@ function oyunKarti(o, bakis) {
 async function basariSayfa(ic) {
   ic.append(bas("Başarılarım", "Çalıştıkça XP kazanır, seviye atlar ve rozet toplarsın. Haftalık hedefler her pazartesi yenilenir."));
   const d = await oyunYukle(null, true);
+  /* 25.12.2026 (inceleme S21): yönetici/öğretmen önizlemesinde boş veri hatası yerine önizleme sınırı söylenir */
+  if (!d && ONIZLEME) { ic.append(h("section", { class: "kart" }, bosEkran("👁", "Önizlemede gösterilmez", "XP, seviye ve rozetler öğrencinin kendi oturumunda hesaplanır. Öğrencinin bu sayfada ne gördüğünü görmek için demo öğrenciyle giriş yapabilirsiniz."))); return; }
   if (!d) { ic.append(h("section", { class: "kart" }, oyunKurulmamis(OYUN_HATA) ? bosEkran("⚙", "Başarı sistemi henüz kurulmadı", "Öğretmenine haber ver: 45_oyun.sql çalıştırılmalı.") : h("p", { class: "ekran-yok" }, hataMetni(OYUN_HATA)))); return; }
   const F = (typeof KREDI !== "undefined" && KREDI && KREDI.fiyat) || {};
   const ust = h("section", { class: "kart" }, seviyeCubuk(d),
@@ -9925,18 +10121,26 @@ async function ogtTakipSayfa(ic) {
   const takipN = L.filter(o => o.takip).length, aktif = L.filter(o => o.once != null && o.once < 7).length, ortSv = L.length ? (L.reduce((a, o) => a + o.seviye, 0) / L.length).toFixed(1) : "–";
   ic.append(h("section", { class: "ozet3", "aria-label": "Sınıf özeti" }, ...[["Bu hafta çalışan", `${aktif} / ${L.length}`], ["Takip gereken", String(takipN)], ["Ortalama seviye", ortSv]].map(([a, b]) => h("div", {}, h("span", { class: "o-ad" }, a), h("span", { class: "o-sayi" }, b)))));
   const k = h("section", { class: "kart" }); ic.append(k);
-  let yalniz = takipN > 0, sirala = "takip"; const sec = new Set();
+  let yalniz = takipN > 0, sirala = "oncelik", nedenSec = ""; const sec = new Set();
+  /* 25.12.2026 (inceleme T05): takip nedenleri gruplanır (sayılı çipler) ve öncelik puanına göre sıralanır: kırmızı neden 2, turuncu 1 puan; yeni (geçmişi olmayan) öğrenci ayrı grupta */
+  const GRUP = [["calismadi", "Hiç çalışmadı", o => o.once == null], ["uzun", "7+ gündür çalışmıyor", o => o.once != null && o.once >= 7], ["gecikme", "Geciken ödev", o => o.neden.some(n => /geciken ödev/.test(n[0]))],
+    ["dusuk", "%40 altı kazanım", o => o.neden.some(n => /%40 altı/.test(n[0]))], ["basamak", "İlk basamakta kalan", o => o.neden.some(n => /ilk basamakta/.test(n[0]))], ["oruntu", "Dikkat/okuma örüntüsü", o => o.neden.some(n => /örüntüsü/.test(n[0]))]];
+  const puan = o => o.neden.reduce((a, n) => a + (n[1] === "e-zayif" ? 2 : 1), 0);
   const sw = h("input", { type: "checkbox" }); sw.checked = SINIF.siralama !== false;
   sw.addEventListener("change", async () => { try { await q(sb.rpc("sinif_siralama_ac", { p_sinif: SINIF.id, p_acik: sw.checked })); SINIF.siralama = sw.checked; bilgi(`<p>Sınıf sıralaması ${sw.checked ? "açıldı" : "kapatıldı"}.</p>`); } catch (e) { sw.checked = !sw.checked; bilgi(`<p>${kac(hataMetni(e))}</p>`); } });
   const ciz = () => {
     k.innerHTML = "";
     const F = h("div", { class: "secenek-satir", style: "display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px" },
       h("div", { class: "devam-sekme", role: "tablist", "aria-label": "Liste" }, ...[[true, `Takip gereken (${takipN})`], [false, `Hepsi (${L.length})`]].map(([v, a]) => h("button", { type: "button", role: "tab", "aria-selected": String(yalniz === v), on: { click: () => { yalniz = v; sec.clear(); ciz(); } } }, a))),
-      h("label", {}, "Sırala ", h("select", { on: { change: e => { sirala = e.target.value; ciz(); } } }, ...[["takip", "Son çalışma"], ["hafta", "Bu hafta XP"], ["seviye", "Seviye"], ["numara", "Numara"]].map(([v, a]) => { const op = h("option", { value: v }, a); if (v === sirala) op.selected = true; return op; }))),
+      h("label", {}, "Sırala ", h("select", { on: { change: e => { sirala = e.target.value; ciz(); } } }, ...[["oncelik", "Öncelik (neden sayısı ve ağırlığı)"], ["takip", "Son çalışma"], ["hafta", "Bu hafta XP"], ["seviye", "Seviye"], ["numara", "Numara"]].map(([v, a]) => { const op = h("option", { value: v }, a); if (v === sirala) op.selected = true; return op; }))),
       h("label", { style: "margin-left:auto;display:flex;gap:6px;align-items:center" }, sw, "Öğrencilere sınıf sıralaması açık"));
     k.append(F);
-    let G = L.filter(o => !yalniz || o.takip).slice();
-    G.sort(sirala === "hafta" ? (a, b) => b.hafta_xp - a.hafta_xp : sirala === "seviye" ? (a, b) => b.xp - a.xp : sirala === "numara" ? (a, b) => a.numara - b.numara : (a, b) => (b.once == null ? 1e9 : b.once) - (a.once == null ? 1e9 : a.once));
+    if (yalniz && takipN) k.append(h("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px" }, h("span", { class: "not", style: "align-self:center" }, "Neden:"),
+      ...[["", "Hepsi", () => true], ...GRUP].map(([id, ad, f]) => { const n = L.filter(o => o.takip && f(o)).length; if (id && !n) return null;
+        return h("button", { type: "button", class: "etiket " + (nedenSec === id ? "e-mavi" : ""), style: "cursor:pointer;border:1px solid var(--cizgi)", "aria-pressed": String(nedenSec === id), on: { click: () => { nedenSec = id; sec.clear(); ciz(); } } }, `${ad} (${id ? n : takipN})`); })));
+    const gf = (GRUP.find(g => g[0] === nedenSec) || [0, 0, () => true])[2];
+    let G = L.filter(o => (!yalniz || o.takip) && (!yalniz || gf(o))).slice();
+    G.sort(sirala === "oncelik" ? (a, b) => puan(b) - puan(a) || (b.once == null ? 1e9 : b.once) - (a.once == null ? 1e9 : a.once) : sirala === "hafta" ? (a, b) => b.hafta_xp - a.hafta_xp : sirala === "seviye" ? (a, b) => b.xp - a.xp : sirala === "numara" ? (a, b) => a.numara - b.numara : (a, b) => (b.once == null ? 1e9 : b.once) - (a.once == null ? 1e9 : a.once));
     if (!G.length) { k.append(bosEkran("✓", "Takip gereken öğrenci yok", "Son 3 gün içinde çalışmayan, ödevi geciken ya da bir kazanımda %40'ın altında kalan öğrenci yok.")); return; }
     const hepsi = h("input", { type: "checkbox", "aria-label": "Hepsini seç" }); hepsi.checked = G.every(o => sec.has(o.id));
     hepsi.addEventListener("change", () => { G.forEach(o => hepsi.checked ? sec.add(o.id) : sec.delete(o.id)); ciz(); });
@@ -9972,6 +10176,9 @@ function takipIslem(o) {
   const es = h("select", { "aria-label": "Yapılan işlem" }, ...Object.entries(TAKIP_EYLEM).filter(([k]) => k !== "hatirlatma").map(([k, a]) => h("option", { value: k }, a))), nt = h("textarea", { rows: "3", maxlength: "300", placeholder: "Kısa not (isteğe bağlı)" }), dz = h("p", { class: "not", style: "margin:0" }, o.neden.map(x => x[0]).join(" · ") || "");
   $("#dlgIc").innerHTML = ""; $("#dlgIc").append(h("div", { style: "display:flex;flex-direction:column;gap:10px;width:min(440px,84vw)" }, h("h3", { style: "margin:0" }, `${o.numara} · ${o.takma_ad} · takip işlemi`), dz,
     h("label", {}, "Ne yaptınız?", es), h("label", {}, "Not", nt), h("p", { class: "not", style: "margin:0" }, "Öğrenci bu tarihten sonra çalışırsa listede \"✓ sonra çalıştı\" görünür."),
+    /* 25.12.2026 (inceleme T21): kayıttan sonra ne zaman yeniden bakılacağı ve görüşmede kullanılabilecek rehberlik içerikleri aynı pencerede */
+    h("p", { class: "not", style: "margin:0" }, `Yeniden bakma önerisi: ${gun(bugun(7))} (bir hafta sonra aynı konuda kısa bir test vermek, değişimi görmenin en sade yolu).`),
+    menuVar(ROL, "rehber") ? h("button", { class: "btn", type: "button", style: "align-self:flex-start", on: { click: () => { $("#dlg").close(); SAYFA = "rehber"; uygulama(); } } }, "Görüşme için rehberlik içeriklerine bak") : null,
     h("div", { class: "ok-alt" }, h("button", { class: "btn", type: "button", on: { click: () => $("#dlg").close() } }, "Vazgeç"),
       h("button", { class: "btn ana", type: "button", on: { click: async e => { e.target.disabled = true;
         try { await q(sb.from("takip_kayit").insert({ ogrenci_id: o.id, eylem: es.value, notu: nt.value.trim() || null })); $("#dlg").close(); uygulama(); }
@@ -10191,8 +10398,8 @@ function kocUyariKarti() {
   const Z = gvZayif(gvKonular()); if (!Z.length) return null;
   const k = h("section", { class: "kart koc-uyari" }, h("h3", {}, "Koçunun önerisi"),
     h("p", { style: "margin:0 0 4px", class: "koc-bas" }, `${Z.slice(0, 2).map(x => x.f.ad).join(" ve ")} için çalışma zamanı`),
-    h("p", { class: "not", style: "margin:0 0 12px" }, `Bu konularda doğru oranın %${Z[0].p}${Z[1] ? ` ve %${Z[1].p}` : ""}. Sana özel ödev ve kamp programı hazır.`),
-    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: git_("genel") } }, "Ödevime ve kampıma bak"), h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz(gk, bugun()); k.remove(); } } }, "Şimdilik kapat")));
+    h("p", { class: "not", style: "margin:0 0 12px" }, `Bu konularda doğru oranın %${Z[0].p}${Z[1] ? ` ve %${Z[1].p}` : ""}. Bu konulardan kendine bir kişisel çalışma (öğretmen ödevi değildir) ya da kısa bir kamp programı oluşturabilirsin.`),
+    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: git_("genel") } }, "Kişisel çalışma oluştur"), h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz(gk, bugun()); k.remove(); } } }, "Şimdilik kapat")));
   return k;
 }
 
@@ -10804,7 +11011,16 @@ async function yonRehProg(ic) {
   ic.append(bas("Rehberlik programı", "1-12. sınıf için 36 haftalık video planı. Bir kutuya tıklayıp video bağlantısını girin; durumu “Yayında” yapınca öğrenci, haftası geldiğinde görür. Bu ekranı yalnız yönetici görür."));
   await rpYukle(true);
   if (RP_HATA) { ic.append(h("section", { class: "kart" }, /rehberlik_plan|42P01|PGRST205|does not exist/i.test(String(RP_HATA.message || RP_HATA)) ? bosEkran("⚙", "Rehberlik programı henüz kurulmadı", "Supabase'de önce 104_rehberlik_programi.sql, sonra 105_rehberlik_plan_veri.sql çalıştırılmalı.") : h("p", { class: "ekran-yok" }, hataMetni(RP_HATA)))); return; }
-  const ayarYer = h("section", { class: "kart" }), govde = h("div"), pdfYer = h("section", { class: "kart" }); ic.append(ayarYer, pdfYer, govde);
+  const ayarYer = h("section", { class: "kart" }), govde = h("div"), pdfYer = h("section", { class: "kart" });
+  /* 25.12.2026 (inceleme Y17): planlanan başlık, yazılan senaryo ve yayındaki video ayrı sayılır; bu haftanın yayın boşlukları listelenir */
+  { const L = RP || [], say = f => L.filter(f).length, hf = rpHafta().n;
+    const og = L.filter(r => r.hedef === "ogrenci"), ve = L.filter(r => r.hedef === "veli");
+    const kutu = (a, v, alt) => h("div", { class: "kart yon-kutu" }, h("b", { class: "sayi" }, String(v)), h("span", {}, a), alt ? h("small", { class: "not" }, alt) : null);
+    const bos = hf ? og.filter(r => +r.hafta === hf && r.durum !== "yayinda").map(r => `${r.sinif}. sınıf`) : [];
+    ic.append(h("div", { class: "yon-kutular" }, kutu("planlanan başlık", L.length, `öğrenci ${og.length} · veli ${ve.length}`), kutu("senaryosu yazılan", say(r => r.kart && (r.kart.adimlar || r.kart.metin)), "metin hazır, video değil"),
+      kutu("hazırlanıyor", say(r => r.durum === "hazirlaniyor")), kutu("yayında (video)", say(r => r.durum === "yayinda" && r.video_url), "öğrencinin gördüğü")),
+      h("p", { class: "not", style: "margin:-4px 0 12px" }, hf ? (bos.length ? `Bu hafta (${hf}. hafta) yayında videosu olmayan: ${[...new Set(bos)].join(", ")}. Bu sınıfların öğrencisi rehberlik kartında video görmez.` : `Bu hafta (${hf}. hafta) planlanan bütün öğrenci videoları yayında.`) : "Takvim başlangıcı girilmediği için “bu hafta” hesaplanamıyor (aşağıdaki Takvim bölümü). Rehberlik köşesindeki yazılı rehberler bu sayılara dahil değildir.")); }
+  ic.append(ayarYer, pdfYer, govde);
   { const ks = h("select", {}, h("option", { value: "hepsi" }, "Tümü (1-12. sınıf ve veli)"), ...DUZEY.filter(v => v <= 12).map(v => h("option", { value: "o:" + v }, duzeyAd(v))), ...Object.entries(RP_KAD).map(([k, a]) => h("option", { value: "v:" + k }, a + " · veli")));
     pdfYer.append(h("h3", {}, "PDF çıktısı"), h("p", { class: "not", style: "margin:0 0 10px" }, "Kapsamı seçin: video başlıklarının listesini ya da başlıklara ait senaryoları (kazanım, konuşma noktaları, sahne, görev, okunacak metin) PDF olarak alın. Tek bir başlığın senaryosunu, o kutuyu açıp “Bu senaryoyu PDF yap” ile alabilirsiniz."),
       h("div", { style: "display:flex;flex-wrap:wrap;gap:10px;align-items:end" }, h("label", {}, "Kapsam", ks), h("button", { class: "btn ana", type: "button", on: { click: () => rpPdfBaslik(ks.value) } }, "Başlık listesi (PDF)"), h("button", { class: "btn ana", type: "button", on: { click: () => rpPdfSenaryo(ks.value) } }, "Senaryolar (PDF)"))); }
@@ -11181,7 +11397,8 @@ async function belgeSayfa(ic) {
   const yer = h("div", { class: "belge-alan" }); ic.append(yer);
   let L; try { L = await belgeListe(); if (ROL === "ogr" && bransSorulur("ogr", "calisma")) L = L.filter(b => { const k = dersBransKod(b.ders); return !k || k === BRANS; }); } catch (e) { yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, belgeKurulmamis(e)))); if (yon) yer.prepend(belgeYukleKarti([], () => { SAYFA = "yazili"; uygulama(); })); return; }
   const yenile = () => { SAYFA = "yazili"; uygulama(); };
-  let sv = BELGE_SINIF ?? depo.al("belge_sinif", null);
+  /* 25.12.2026 (inceleme T15): öğretmen bir sınıf seçtiyse Yazılılar önce o sınıfın düzeyiyle açılır; başka düzeye bu oturumda kendisi geçerse o seçim korunur */
+  let sv = BELGE_SINIF ?? (ROL === "ogt" && SINIF && +SINIF.seviye ? +SINIF.seviye : depo.al("belge_sinif", null));
   if (!BELGE_SINIFLAR.includes(sv)) { const s = ROL === "ogr" ? Math.min(12, Math.max(1, aktifSeviye())) : null; sv = s || (BELGE_SINIFLAR.find(x => L.some(b => b.sinif === x)) || 5); }
   const yk = yon ? belgeYukleKarti(L, yenile, sv) : null; if (yk) ic.insertBefore(yk, yer);
   const ogrSv = ROL === "ogr" ? Math.min(12, Math.max(1, aktifSeviye())) : null;
@@ -11596,8 +11813,14 @@ async function yonOgrenciler(ic, zorla) {
   const yenile = () => { SAYFA = "ogrenciler"; uygulama(); };
   if (SAY.demo) yer.prepend(h("div", { class: "kart uyari-kart", style: "display:flex;align-items:center;gap:12px;flex-wrap:wrap" },
     h("span", { style: "flex:1 1 260px" }, `${SAY.demo} demo öğrenci var (şifre 12345). Portalı gerçek kullanıma açmadan önce silin.`),
-    h("button", { class: "btn", type: "button", on: { click: async e => { if (!confirm("Bütün demo öğrenciler, sonuçları, demo sınıflar ve demo okullar silinsin mi?")) return; e.currentTarget.disabled = true;
-      try { const n = await q(sb.rpc("demo_sil")); bilgi(`<p>${n} demo öğrenci silindi.</p>`); yenile(); } catch (er) { bilgi(`<p>${kac(hesapKurulmamis(er))}</p>`); } } } }, "Demo öğrencileri sil")));
+    /* 25.12.2026 (inceleme Y05): toplu demo silme ayrı pencerede kapsamı söyler ve "DEMO SİL" yazılarak onaylanır */
+    h("button", { class: "btn", type: "button", on: { click: () => { const d = $("#dlg"), x = $("#dlgIc"); x.innerHTML = ""; const g = h("input", { autocomplete: "off", style: "width:100%" }), dd = h("p", { class: "not", role: "status" });
+      x.append(h("h3", {}, "Demo verisini temizle"), h("p", {}, `Silinecekler: ${SAY.demo} demo öğrenci, bunların test sonuçları, etkinlik ve ödev kayıtları, demo sınıflar ve demo okullar. Gerçek öğrencilere dokunulmaz. Geri alınamaz.`),
+        h("label", {}, "Onay için büyük harflerle DEMO SİL yazın", g), dd,
+        h("div", { class: "ok-alt", style: "margin-top:12px" }, h("button", { class: "btn tehlike", type: "button", on: { click: async e => { if (g.value.trim().toLocaleUpperCase("tr") !== "DEMO SİL") { dd.textContent = "Onay metni aynı değil."; return; } e.currentTarget.disabled = true;
+          try { const n = await q(sb.rpc("demo_sil")); d.close(); bilgi(`<p>${n} demo öğrenci silindi.</p>`); yenile(); } catch (er) { e.currentTarget.disabled = false; dd.textContent = hesapKurulmamis(er); } } } }, "Demo verisini sil"),
+          h("button", { class: "btn", type: "button", on: { click: () => d.close() } }, "Vazgeç")));
+      try { d.showModal(); } catch (er) { d.setAttribute("open", ""); } } } }, "Demo verisini temizle…")));
   const islem = async (fn, mesaj) => { try { await fn(); durum.textContent = mesaj; setTimeout(yenile, 700); } catch (e) { durum.textContent = hataMetni(e); } };
   const neden = (o, baslik, dugAd, tur) => { const d = $("#dlg"), x = $("#dlgIc"); x.innerHTML = ""; const g = h("input", { maxlength: "200", placeholder: tur === "askida" ? "örn. ödeme bekleniyor" : "örn. okuldan ayrıldı", style: "width:100%" });
     x.append(h("h3", {}, `${ogrAd(o)} · ${baslik}`), h("p", { class: "not" }, tur === "askida" ? "Öğrenci giriş yapınca hesabının askıda olduğunu görür; test çözemez, içerik açamaz. Sonuçları korunur." : "Öğrenci listelerden kalkar ve giriş yapamaz. Sonuçları ve kredileri arşivde saklanır; istediğinizde geri alabilirsiniz."),
@@ -11651,6 +11874,8 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 139, tarih: "2026-12-25", baslik: "Portal incelemesi: daha açık ekranlar ve sayılar", maddeler: ["Öğrenci ana sayfası artık tek bir “şimdi ne yapmalıyım” önerisi veriyor; öğretmen ödevi ile kişisel çalışma ayrı adlandırılıyor.", "Konu sayfasındaki yüzdeler ne ölçtüğünü yanında yazıyor; giriş serisi ile çalışma günü ayrıldı.", "Telefonda test ekranında soru ilk ekranda; soruya dokununca büyük açılıyor. Alt sekmeler telefonda gizlenmiyor.", "Hata havuzunda “Bugün için 3 soru” kartı.", "Öğretmen: ödev verirken alıcı/soru/son gün özeti, iki aşamalı soru analizi seçimi, soru penceresinde doğru cevap, en çok seçilen yanlış ve çözüm.", "Sınav kurmada konu satırındaki ve alttaki soru sayısı aynı tabandan sayılıyor.", "Yönetici: gerçek ve demo sayıları ayrı, yedekleme durumu ayrıntılı, deneme ödemeleri raporlarda ayrı."] },
+  { no: 138, tarih: "2026-12-25", baslik: "5. sınıf keşfetme etkinlikleri (Tema 4, 5 ve 6)", maddeler: ["Yeni keşfetme etkinlikleri eklendi: \"Aynı çitle kaç farklı bahçe?\" (5.4.1), \"Zemine kaç karo döşenir?\" (5.4.2), \"Aynı alan, aynı çevre mi?\" (5.4.3), \"Bahçeye ne kadar çit gerekir?\" (5.4.4), \"Anket sonucu nasıl gösterilir?\" (5.5.1), \"Bu grafik doğru mu söylüyor?\" (5.5.2), \"Olasılık çizgisinde nerede?\" (5.6.1), \"Hangi renk çok olasılıklı?\" (5.6.2)."] },
   { no: 137, tarih: "2026-12-25", baslik: "5. sınıf keşfetme etkinlikleri (Tema 3)", maddeler: ["Yeni keşfetme etkinlikleri eklendi: \"Hangi araçla çizeriz?\" (5.3.1), \"İki noktadan kaç doğru geçer?\" (5.3.2), \"Açıölçerin hangi sayısı okunur?\" (5.3.3), \"Makasın açıları nasıl değişir?\" (5.3.4), \"Doğrular hangi şekli oluşturur?\" (5.3.5), \"Üçgenin açıları neye eşit?\" (5.3.6), \"Çemberler hangi üçgeni verir?\" (5.3.7)."] },
   { no: 136, tarih: "2026-12-25", baslik: "5. sınıf keşfetme etkinlikleri (Tema 2)", maddeler: ["Yeni keşfetme etkinlikleri eklendi: \"Terazi dengede kalır mı?\" (5.2.1), \"Kantin hesabı nasıl yapılır?\" (5.2.2), \"Trende kaç koltuk var?\" (5.2.3), \"Robot hangi sayıyı yazdırır?\" (5.2.4)."] },
   { no: 135, tarih: "2026-12-25", baslik: "5. sınıf keşfetme etkinlikleri (Tema 1)", maddeler: ["Yeni keşfetme etkinlikleri eklendi: \"Çok basamaklı sayılar nasıl okunur?\" (5.1.1), \"Kaç servis aracı gerekir?\" (5.1.2), \"Yüzlük kartta ne kadar boyandı?\" (5.1.3), \"Hangi pay daha büyük?\" (5.1.4)."] },
@@ -11842,8 +12067,11 @@ YONS.bilgitalebi = async ic => {
   const bar = h("div", { class: "devam-sekme", role: "tablist", style: "margin:0 0 10px" });
   BT_DURUM.forEach(([d, a]) => bar.append(h("button", { type: "button", role: "tab", "aria-selected": String(d === sek), on: { click: () => { depo.yaz("bt_sekme", d); yenile(); } } }, `${a} (${L.filter(x => x.durum === d).length})`)));
   const X = L.filter(x => x.durum === sek);
-  yer.append(bar, X.length ? yonTablo(["Tarih", "Ad soyad", "Telefon", "Hedef", "Not", "İzin", ""], X.map(x => h("tr", {},
-    h("td", { "data-s": x.olusturma }, new Date(x.olusturma).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })),
+  /* 25.12.2026 (inceleme Y09): her sekmede sıradaki iş ve yeni taleplerde bekleme süresi */
+  const SIRADAKI = { yeni: "Sıradaki iş: kişiyi arayın, sonra satır menüsünden “Arandı” deyin. En eski talep en üstte değilse Tarih başlığına dokunarak sıralayın.", arandi: "Sıradaki iş: kayıt olduysa “Kaydoldu”, ilgilenmiyorsa “Kapandı” deyin.", kayit: "Kaydolanlar. Hesabı açıldıysa “Kapandı” ile arşivleyebilirsiniz.", kapandi: "Kapanan talepler; işlem gerekmez." };
+  yer.append(bar, h("p", { class: "not", style: "margin:0 0 8px" }, SIRADAKI[sek] || ""), X.length ? yonTablo(["Tarih", "Ad soyad", "Telefon", "Hedef", "Not", "İzin", ""], X.map(x => h("tr", {},
+    h("td", { "data-s": x.olusturma }, new Date(x.olusturma).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+      x.durum === "yeni" ? (g => h("small", { class: "not", style: `display:block;${g >= 2 ? "color:var(--kirmizi,#c0392b);font-weight:600" : ""}` }, g < 1 ? "bugün geldi" : `${g} gündür bekliyor`))(Math.floor((Date.now() - new Date(x.olusturma).getTime()) / 864e5)) : null),
     h("td", {}, x.ad), h("td", {}, h("a", { href: "tel:" + String(x.telefon).replace(/[^0-9+]/g, "") }, x.telefon)), h("td", {}, BT_HEDEF[x.hedef] || "–"),
     h("td", {}, x.notu || "", x.yonetici_notu ? h("small", { class: "not", style: "display:block" }, "Notum: " + x.yonetici_notu) : null),
     h("td", {}, x.ileti_izni ? "✓ tanıtım izni" : "yalnız geri arama"),
@@ -12265,10 +12493,22 @@ async function yonYillik(ic) {
   // içe aktar (Claude'un hazırladığı plan dosyası)
   const dosya = h("input", { type: "file", accept: ".json,application/json" }), d = h("span", { class: "not", role: "status" });
   dosya.onchange = async () => { const f = dosya.files[0]; if (!f) return; try { let J = JSON.parse(await f.text()); if (!Array.isArray(J)) J = J.planlar || [J];
-      let n = 0; for (const p of J) { if (!p.seviye || !Array.isArray(p.haftalar)) continue; const kayit = { egitim_yili: p.egitim_yili || EGITIM_YILI, brans: p.brans || "MAT", seviye: +p.seviye, program: p.program || "okul", baslik: p.baslik || null, haftalar: p.haftalar, katalog: p.katalog || [], kaynak: p.kaynak || null, notlar: p.notlar || null, hazirlayan: p.hazirlayan || "Claude", durum: "taslak" };
+      /* 25.12.2026 (inceleme Y15): onaylı plan sessizce taslağa düşmez. Aynı sınıfın onaylı planı varsa önce fark özeti (değişen haftalar, katalogda bulunmayan konular, tatil haftaları) gösterilir;
+         yönetici ya yayındaki planı yenisiyle değiştirir (onaylı kalır, öğretmen ve öğrenci aynı anda yeni haftaya geçer) ya da vazgeçer. Onaylı planı olmayan sınıf eskisi gibi taslak olarak yüklenir. */
+      const kodlar = w => (w.konular || []).map(k => k.kod).join(",");
+      let n = 0, y = 0, atla = 0; for (const p of J) { if (!p.seviye || !Array.isArray(p.haftalar)) continue; const kayit = { egitim_yili: p.egitim_yili || EGITIM_YILI, brans: p.brans || "MAT", seviye: +p.seviye, program: p.program || "okul", baslik: p.baslik || null, haftalar: p.haftalar, katalog: p.katalog || [], kaynak: p.kaynak || null, notlar: p.notlar || null, hazirlayan: p.hazirlayan || "Claude", durum: "taslak" };
+        const eski = YPLAN.find(x => x.egitim_yili === kayit.egitim_yili && x.brans === kayit.brans && +x.seviye === kayit.seviye && (x.program || "okul") === kayit.program);
+        if (eski && eski.durum === "onayli") { const EH = eski.haftalar || [], YH = kayit.haftalar, deg = [];
+          for (let k = 0; k < Math.max(EH.length, YH.length); k++) if (kodlar(EH[k] || {}) !== kodlar(YH[k] || {})) deg.push((YH[k] || EH[k]).no || k + 1);
+          const yok = [...new Set(YH.flatMap(w => (w.konular || []).map(x => x.kod)))].filter(c => !VERI.some(f => f.kod === c || f.kod === String(c).replace(/^[A-Z]+\./, "")));
+          const tatil = YH.filter(w => w.tur && w.tur !== "ders").length;
+          const ozet = `${kayit.seviye}. sınıf (${kayit.egitim_yili}) için ONAYLI bir plan yayında.\n\nYeni dosya: ${YH.length} hafta (yayındaki: ${EH.length}); ${deg.length} haftanın konusu değişiyor${deg.length ? ` (${deg.slice(0, 12).join(", ")}${deg.length > 12 ? "…" : ""}. hafta)` : ""}; ${tatil} tatil/sınav haftası.` +
+            (yok.length ? `\nKatalogda bulunmayan konu kodları: ${yok.slice(0, 8).join(", ")}${yok.length > 8 ? "…" : ""}.` : "") + `\n\nTamam: yayındaki plan bu dosyayla değiştirilsin (onaylı kalır, öğretmen ve öğrenci aynı anda yeni plana geçer).\nİptal: bu sınıf atlansın, yayındaki plan aynen kalsın.`;
+          if (!confirm(ozet)) { atla++; continue; }
+          kayit.durum = "onayli"; await q(sb.from("yillik_plan").upsert(kayit, { onConflict: "egitim_yili,brans,seviye,program" })); y++; continue; }
         await q(sb.from("yillik_plan").upsert(kayit, { onConflict: "egitim_yili,brans,seviye,program" })); n++; }
-      d.textContent = `${n} plan taslak olarak yüklendi.`; setTimeout(yenile, 900); } catch (e) { d.textContent = "Dosya okunamadı: " + hataMetni(e); } };
-  yer.append(h("div", { class: "kart" }, h("h3", {}, "Plan dosyası yükle"), h("p", { class: "not", style: "margin:0 0 8px" }, "Claude'un hazırladığı .json plan dosyasını seçin. Aynı sınıfın planı varsa yerine geçer ve taslağa döner; onaylayana kadar kimse görmez."), dosya, d));
+      d.textContent = [n ? `${n} plan taslak olarak yüklendi (onaylayana kadar kimse görmez).` : "", y ? `${y} yayındaki plan yenisiyle değiştirildi (onaylı).` : "", atla ? `${atla} sınıf atlandı; yayındaki planı aynen duruyor.` : ""].filter(Boolean).join(" ") || "Dosyada plan bulunamadı."; setTimeout(yenile, 900); } catch (e) { d.textContent = "Dosya okunamadı: " + hataMetni(e); } };
+  yer.append(h("div", { class: "kart" }, h("h3", {}, "Plan dosyası yükle"), h("p", { class: "not", style: "margin:0 0 8px" }, "Claude'un hazırladığı .json plan dosyasını seçin. Sınıfın onaylı planı yoksa yeni plan taslak olarak yüklenir. Onaylı plan varsa yükleme öncesi fark özeti çıkar; yayındaki plan sizin onayınız olmadan taslağa düşmez."), dosya, d));
   if (!YPLAN.length) return yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Henüz plan yok. Claude'dan plan isteyin; gelen SQL ya da .json dosyasını yükleyin.")));
   const liste = h("div", { class: "liste" });
   YPLAN.forEach(p => liste.append(h("div", { class: "satir" }, h("div", { class: "ad" }, `${p.seviye}. sınıf · ${(p.program || "okul") === "okul" ? "Okul dersi" : ((PROGRAM_TUR[p.program] || {}).ad || p.program)} · ${p.brans === "MAT" ? "Matematik" : p.brans} · ${p.egitim_yili}`,
@@ -12756,7 +12996,9 @@ async function ogrOdevlerim(ic) {
     if (!Y.length) govde.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Bekleyen ödevin yok. 🎉 Kitaplığım'dan istediğin konuyu çalışabilirsin.")));
     else govde.append(h("div", { class: "odev-izgara" }, ...Y.map(odevKart)));
     if (B.length) { const d = h("details", { class: "odev-biten" }, h("summary", {}, `Tamamlananlar (${B.length})`), h("div", { class: "odev-izgara" }, ...B.map(odevKart))); govde.append(d); } };
-  ic.append(sek, govde); ciz();
+  /* 25.12.2026 (inceleme S22): her ödev türünün nerede durduğu sekmelerin hemen altında yazar */
+  const nAcik = L.filter(x => x.tur === "acik" && !x.bitti).length;
+  ic.append(sek, h("p", { class: "not", style: "margin:4px 0 10px" }, `Sekmeler aşağıdaki listeyi süzer. Açık uçlu ödevler${nAcik ? ` (${nAcik} bekliyor)` : ""} “Hepsi”nde görünür. Sınavlar ve birkaç adımlı (video + test + etkinlik) ödevler, varsa, sayfanın en üstünde ayrı kartlarda durur.`), govde); ciz();
 }
 function odevOzetKarti() {
   const L = odevListesi().filter(x => !x.bitti), k = h("div", { class: "kart" }, h("div", { class: "gundem-bas" }, h("h3", {}, `📚 Ödevlerim${L.length ? ` (${L.length})` : ""}`),
@@ -13001,7 +13243,7 @@ async function yaziliHazirlaSayfa(ic) {
   if (L.length) { const k = h("section", { class: "kart" }, h("h3", {}, "Yazılılarım"));
     L.slice().sort((a, b) => String(a.tarih || "9999").localeCompare(String(b.tarih || "9999"))).forEach(y => {
       const kalan = y.tarih ? sinavKalan(y.tarih) : null;
-      k.append(h("div", { class: "yz-sira" }, h("div", {}, h("b", {}, y.ad), h("small", { class: "not", style: "display:block" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş"}${kalan != null ? (kalan > 0 ? ` · ${kalan} gün kaldı` : kalan === 0 ? " · bugün" : " · geçti") : ""} · ${yzSoruSayisi(y)} soru${y.bitti ? ` · online çözüldü${y.puanlar ? ` · ${yzOzPuan(y)}/100` : ""}` : y.basladi && yzKalanSn(y) > 0 ? " · online sürüyor" : ""} · 100 puan`)),
+      k.append(h("div", { class: "yz-sira" }, h("div", {}, h("b", {}, y.ad), h("small", { class: "not", style: "display:block" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş (tarih girersen kalan gün sayılır)"}${kalan != null ? (kalan > 0 ? ` · ${kalan} gün kaldı` : kalan === 0 ? " · bugün" : " · geçti") : ""} · ${yzSoruSayisi(y)} soru${y.bitti ? ` · online çözüldü${y.puanlar ? ` · ${yzOzPuan(y)}/100` : ""}` : y.basladi && yzKalanSn(y) > 0 ? " · online sürüyor" : ""} · 100 puan · online çözersen ${YZ_SURE} dk`)),
         h("button", { class: "btn", type: "button", on: { click: () => { YZ_SEC = y.id; YZ_COZ_GOSTER = false; uygulama(); } } }, "Aç"))); });
     yer.append(k); }
   // ---- yeni yazılı ----
@@ -13011,7 +13253,7 @@ async function yaziliHazirlaSayfa(ic) {
   const no = h("select", {}, h("option", { value: "1" }, "1. yazılı"), h("option", { value: "2" }, "2. yazılı"), h("option", { value: "3" }, "3. yazılı"));
   const tarih = h("input", { type: "date", min: bugun(), "aria-label": "Yazılı tarihi" }), sure = h("input", { type: "number", min: "10", max: "180", value: "40", style: "width:80px" });
   const ozet = h("p", { class: "yz-ozet", role: "status" }), durum = h("p", { class: "not", role: "status" });
-  const guncelle = () => { const n = Object.values(secim).reduce((a, s) => a + s.length, 0), p = Object.entries(secim).reduce((a, [kod, s]) => a + s.reduce((b, x) => b + auPuan(kod, x), 0), 0); ozet.textContent = n ? `Toplam ${n} soru · kâğıt 100 puan üzerinden hazırlanır` : "Henüz soru seçmedin."; };
+  const guncelle = () => { const n = Object.values(secim).reduce((a, s) => a + s.length, 0), p = Object.entries(secim).reduce((a, [kod, s]) => a + s.reduce((b, x) => b + auPuan(kod, x), 0), 0); ozet.textContent = n ? `Toplam ${n} soru · kâğıt 100 puan üzerinden hazırlanır · online çözümde süre ${YZ_SURE} dk${n > YZ_SURE ? " (soru sayısı süreye göre fazla; konu başına daha az soru seçebilirsin)" : ""}` : "Henüz soru seçmedin."; };
   const kart = h("section", { class: "kart" }, h("h3", {}, "Yeni yazılı hazırla"),
     h("div", { class: "yz-form" }, h("label", {}, "Yazılının adı", ad), h("label", {}, "Dönem", donem), h("label", {}, "Yazılı", no), h("label", {}, "Yazılı tarihi", tarih), h("div", { class: "not", style: "align-self:end" }, "Süre: 40 dakika")),
     h("p", { class: "not", style: "margin:4px 0 10px" }, "Tarihi girersen yazılın ana sayfadaki takvimde de görünür."));
