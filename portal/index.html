@@ -10068,19 +10068,46 @@ async function yonGirisBolumu(o) {
   return kap;
 }
 // yönetici: yeni öğrenci kartı (sınıf + numara + takma ad + şifre; kaydedince tam kart açılır)
-/* 26.12.2026: yönetici kayıt sırasında öğretmen atar. Her branş için bir öğretmen seçilebilir; boş bırakılan branşta öğrencinin öğretmeni
-   sınıfın öğretmenidir. Seçim yon_ogretmen_ata ile ogrenci_ogretmen tablosuna yazılır (kayıttan sonra öğrenci kartından da değiştirilebilir). */
-async function ogtAtamaSecici() {
-  try { if (!OGT_LISTE) OGT_LISTE = await q(sb.from("ogretmenler").select("id,ad,brans,aktif").order("ad")); } catch (e) { return { el: null, ata: async () => [] }; }
-  const B = [...new Set(OGT_LISTE.filter(t => t.aktif !== false).flatMap(t => t.brans || []))].sort((a, b) => (BRANS_AD[a] || a).localeCompare(BRANS_AD[b] || b, "tr"));
-  if (!B.length) return { el: null, ata: async () => [] };
-  const S = B.map(b => [b, h("select", { "aria-label": `${BRANS_AD[b] || b} öğretmeni` }, h("option", { value: "" }, "— sınıfının öğretmeni —"), ...OGT_LISTE.filter(t => t.aktif !== false && (t.brans || []).includes(b)).map(t => h("option", { value: t.id }, t.ad)))]);
-  const el = h("details", { class: "kart", style: "margin:4px 0;padding:8px 12px" }, h("summary", {}, h("b", {}, "Öğretmen ata"), h("small", { class: "not" }, " · isteğe bağlı")),
-    h("p", { class: "not", style: "margin:6px 0" }, "Boş bırakılan branşta öğrencinin öğretmeni sınıfının öğretmenidir. Atanan öğretmen öğrenciyi kendi listesinde görür, ödev ve canlı ders verebilir."),
-    h("div", { class: "izgara i2" }, ...S.map(([b, x]) => h("label", {}, BRANS_AD[b] || b, x))));
-  const ata = async ids => { const H = []; for (const [b, x] of S) { if (!x.value) continue; for (const id of ids) { try { await q(sb.rpc("yon_ogretmen_ata", { p_ogr: id, p_brans: b, p_ogt: x.value })); } catch (e) { H.push(`${BRANS_AD[b] || b}: ${hesapKurulmamis(e)}`); break; } } } return [...new Set(H)]; };
-  return { el, ata, secildi: () => S.some(([, x]) => x.value) };
+/* 26.12.2026: öğrenciye öğretmen atama paneli. Bir öğrenciye birden fazla öğretmen atanabilir (aynı ya da farklı branş).
+   Atama eklenir, satırdaki seçiciden öğretmen değiştirilir, "Çıkar" ile kaldırılır. Branşta atama yoksa öğrencinin öğretmeni sınıfın öğretmenidir.
+   canli: true → her değişiklik hemen kaydedilir (öğrenci kartı); false → liste tutulur, kayıttan sonra ata(ids) ile yazılır (yeni öğrenci, toplu yükleme).
+   Sunucu: 367_ogrenci_coklu_ogretmen.sql (yon_ogretmen_ekle / yon_ogretmen_degistir / yon_ogretmen_cikar). */
+const ogtAtamaHata = e => /yon_ogretmen_(ekle|cikar|degistir)|could not find the function|PGRST202|ogrenci_ogretmen_pkey|duplicate key/i.test(String(e && e.message)) ? "Birden fazla öğretmen atamak için Supabase'te 367_ogrenci_coklu_ogretmen.sql çalıştırılmalı." : hesapKurulmamis(e);
+async function ogtAtamaPaneli({ canli = false, ogrId = null, ilk = [] } = {}) {
+  try { if (!OGT_LISTE) OGT_LISTE = await q(sb.from("ogretmenler").select("id,ad,brans,aktif").order("ad")); } catch (e) { return { el: h("p", { class: "not" }, hesapKurulmamis(e)), ata: async () => [], secildi: () => false }; }
+  const aktif = OGT_LISTE.filter(t => t.aktif !== false), tAd = id => (OGT_LISTE.find(t => t.id === id) || {}).ad || "öğretmen";
+  const B = [...new Set(aktif.flatMap(t => t.brans || []))].sort((a, b) => (BRANS_AD[a] || a).localeCompare(BRANS_AD[b] || b, "tr"));
+  let P = ilk.map(a => ({ brans: a.brans, ogt: a.ogretmen_id }));
+  const liste = h("div", { class: "liste", style: "gap:6px" }), dz = h("small", { class: "not", role: "status" });
+  const ogtSecici = (b, deger) => { const x = h("select", { "aria-label": `${BRANS_AD[b] || b} öğretmeni` }, ...aktif.filter(t => (t.brans || []).includes(b) || t.id === deger).map(t => h("option", { value: t.id }, t.ad)));
+    if (deger && !aktif.some(t => t.id === deger)) x.prepend(h("option", { value: deger }, `${tAd(deger)} (askıda)`)); if (deger) x.value = deger; return x; };
+  const ciz = () => { liste.innerHTML = "";
+    if (!P.length) liste.append(h("p", { class: "not", style: "margin:0" }, "Atama yok. Bütün branşlarda öğrencinin öğretmeni sınıfının öğretmenidir."));
+    [...P].sort((a, b) => (BRANS_AD[a.brans] || a.brans).localeCompare(BRANS_AD[b.brans] || b.brans, "tr") || tAd(a.ogt).localeCompare(tAd(b.ogt), "tr")).forEach(a => {
+      const x = ogtSecici(a.brans, a.ogt), cik = h("button", { class: "btn", type: "button" }, "Çıkar");
+      x.onchange = async () => { const yeni = x.value; if (P.some(z => z !== a && z.brans === a.brans && z.ogt === yeni)) { dz.textContent = "Bu öğretmen bu branşta zaten atanmış."; x.value = a.ogt; return; }
+        if (canli) { dz.textContent = "Kaydediliyor…"; try { await q(sb.rpc("yon_ogretmen_degistir", { p_ogr: ogrId, p_brans: a.brans, p_eski: a.ogt, p_yeni_brans: a.brans, p_yeni: yeni })); dz.textContent = "✓ Değiştirildi."; } catch (e) { dz.textContent = ogtAtamaHata(e); x.value = a.ogt; return; } }
+        a.ogt = yeni; ciz(); };
+      cik.onclick = async () => { if (!cik.dataset.emin) { cik.dataset.emin = 1; cik.textContent = "Emin misiniz?"; setTimeout(() => { if (cik.isConnected) { delete cik.dataset.emin; cik.textContent = "Çıkar"; } }, 4000); return; }
+        if (canli) { dz.textContent = "Kaldırılıyor…"; try { await q(sb.rpc("yon_ogretmen_cikar", { p_ogr: ogrId, p_brans: a.brans, p_ogt: a.ogt })); dz.textContent = "✓ Atama kaldırıldı."; } catch (e) { dz.textContent = ogtAtamaHata(e); return; } }
+        P = P.filter(z => z !== a); ciz(); };
+      liste.append(h("div", { class: "satir", style: "flex-wrap:wrap;gap:8px" }, h("span", { class: "etiket e-mavi", style: "min-width:110px;text-align:center" }, BRANS_AD[a.brans] || a.brans), x, cik)); }); };
+  const bs = h("select", { "aria-label": "Branş" }, ...B.map(b => h("option", { value: b }, BRANS_AD[b] || b))), ts = h("select", { "aria-label": "Öğretmen" });
+  const tsDoldur = () => { ts.innerHTML = ""; const L = aktif.filter(t => (t.brans || []).includes(bs.value)); ts.append(...(L.length ? L.map(t => h("option", { value: t.id }, t.ad)) : [h("option", { value: "" }, "Bu branşta öğretmen yok")])); };
+  bs.onchange = tsDoldur; tsDoldur();
+  const ekle = h("button", { class: "btn ana", type: "button", on: { click: async () => { if (!bs.value || !ts.value) { dz.textContent = "Branşı ve öğretmeni seçin."; return; }
+    if (P.some(z => z.brans === bs.value && z.ogt === ts.value)) { dz.textContent = "Bu öğretmen bu branşta zaten atanmış."; return; }
+    if (canli) { ekle.disabled = true; dz.textContent = "Kaydediliyor…"; try { await q(sb.rpc("yon_ogretmen_ekle", { p_ogr: ogrId, p_brans: bs.value, p_ogt: ts.value })); dz.textContent = "✓ Öğretmen atandı."; } catch (e) { ekle.disabled = false; dz.textContent = ogtAtamaHata(e); return; } ekle.disabled = false; }
+    P.push({ brans: bs.value, ogt: ts.value }); ciz(); } } }, "＋ Ata");
+  const el = h("div", { class: "ogt-ata-panel", style: "display:flex;flex-direction:column;gap:8px" }, liste,
+    B.length ? h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, bs, ts, ekle) : h("p", { class: "not" }, "Aktif öğretmen yok."), dz,
+    h("p", { class: "not", style: "margin:0" }, "Bir öğrenciye aynı ya da farklı branşlardan birden fazla öğretmen atanabilir. Atanan öğretmen öğrenciyi kendi listesinde görür; ödev, canlı ders ve video atayabilir. Öğrenci onları “Öğretmenlerim”de görür."));
+  ciz();
+  const ata = async ids => { const H = []; for (const a of P) for (const id of ids) { try { await q(sb.rpc("yon_ogretmen_ekle", { p_ogr: id, p_brans: a.brans, p_ogt: a.ogt })); } catch (e) { H.push(`${BRANS_AD[a.brans] || a.brans} · ${tAd(a.ogt)}: ${ogtAtamaHata(e)}`); break; } } return [...new Set(H)]; };
+  return { el, ata, secildi: () => P.length > 0 };
 }
+async function ogtAtamaSecici() { const pn = await ogtAtamaPaneli();
+  return { el: h("details", { class: "kart", style: "margin:4px 0;padding:8px 12px" }, h("summary", {}, h("b", {}, "Öğretmen ata"), h("small", { class: "not" }, " · isteğe bağlı, birden fazla seçilebilir")), h("div", { style: "margin-top:8px" }, pn.el)), ata: pn.ata, secildi: pn.secildi }; }
 async function yonYeniOgrenci(kaydedildi) {
   const d = $("#dlg"), ic = $("#dlgIc"); ic.innerHTML = ""; ic.append(h("p", { class: "not" }, "Yükleniyor…")); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
   const S = await yonSinifSecenekleri(), OA = await ogtAtamaSecici();
@@ -10145,14 +10172,9 @@ async function ogrBilgiPencere(o, kaydedildi) {
     form.el, h("div", { class: "ok-alt" }, kay, durum)));
   if (ROL === "yon" && o.id) ic.firstChild.append(await yonGirisBolumu(o));
   if (ROL === "yon") { const ok = h("div", { class: "kart ogt-ata" }, h("h3", {}, "Öğretmenleri"), h("p", { class: "not" }, "Yükleniyor…")); ic.firstChild.append(ok);
-    try { if (!OGT_LISTE) OGT_LISTE = await q(sb.from("ogretmenler").select("id,ad,brans,aktif").order("ad"));
-      const A = await q(sb.from("ogrenci_ogretmen").select("brans,ogretmen_id").eq("ogrenci_id", o.id)); ok.lastChild.remove();
-      const B = [...new Set(OGT_LISTE.flatMap(t => t.brans || []))].sort();
-      B.forEach(b => { const s = h("select", { "aria-label": `${BRANS_AD[b] || b} öğretmeni` }, h("option", { value: "" }, "— sınıfının öğretmeni —")); OGT_LISTE.filter(t => t.aktif !== false && (t.brans || []).includes(b)).forEach(t => s.append(h("option", { value: t.id }, t.ad)));
-        s.value = (A.find(a => a.brans === b) || {}).ogretmen_id || ""; const d = h("small", { class: "not" });
-        s.onchange = async () => { d.textContent = "…"; try { await q(sb.rpc("yon_ogretmen_ata", { p_ogr: o.id, p_brans: b, p_ogt: s.value || null })); d.textContent = "✓ kaydedildi"; } catch (e) { d.textContent = hesapKurulmamis(e); } };
-        ok.append(h("label", {}, BRANS_AD[b] || b, h("div", { style: "display:flex;gap:8px;align-items:center" }, s, d))); });
-      ok.append(h("p", { class: "not", style: "margin:4px 0 0" }, "Atanan öğretmen bu öğrenciyi canlı ders, ödev ve video atamalarında seçebilir; öğrenci \"Öğretmenlerim\"de görür.")); }
+    /* 26.12.2026: birden fazla öğretmen; ekle, değiştir, çıkar (367_ogrenci_coklu_ogretmen.sql) */
+    try { const A = await q(sb.from("ogrenci_ogretmen").select("brans,ogretmen_id").eq("ogrenci_id", o.id)); ok.lastChild.remove();
+      ok.append((await ogtAtamaPaneli({ canli: true, ogrId: o.id, ilk: A })).el); }
     catch (e) { ok.lastChild.textContent = hesapKurulmamis(e); } }
   const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
 }
@@ -12167,6 +12189,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 142, tarih: "2026-12-26", baslik: "Öğrenciye birden fazla öğretmen", maddeler: ["Bir öğrenciye aynı ya da farklı branşlardan birden fazla öğretmen atanabiliyor.", "Yönetici öğrenci kartındaki “Öğretmenleri” bölümünde atama ekliyor (＋ Ata), satırdaki seçiciden öğretmeni değiştiriyor ya da “Çıkar” ile kaldırıyor; yeni öğrenci kaydında ve toplu yüklemede de birden fazla atama seçilebiliyor.", "Öğrencinin “Öğretmenlerim” sayfasında bir branşta atanan bütün öğretmenler görünüyor; atama olmayan branşta sınıfın öğretmeni görünür. (Supabase: 367_ogrenci_coklu_ogretmen.sql)"] },
   { no: 141, tarih: "2026-12-26", baslik: "Boş sınıflar gizlendi, kayıtta öğretmen atama", maddeler: ["Öğretmenin sınıf seçicisinde öğrencisi olmayan sınıflar artık listelenmiyor; listenin sonundaki seçenekle istenirse gösteriliyor. İlk açılışta öğrencisi olan bir sınıf seçiliyor.", "Yönetici → Kullanıcılar → Okullar ve sınıflar listesinde öğrencisi olmayan sınıflar ve okullar varsayılan olarak gizli; “Göster” ya da “Bütün sınıflar (boşlar dahil)” ile açılıyor.", "Yönetici yeni öğrenci kaydederken ve toplu yüklemede her branş için öğretmen atayabiliyor (isteğe bağlı; boşsa sınıfın öğretmeni geçerli). Atama sonradan öğrenci kartındaki “Öğretmenleri” bölümünden değiştirilebiliyor."] },
   { no: 140, tarih: "2026-12-26", baslik: "Tanıtım modu ve incelemenin ikinci bölümü", maddeler: ["Siteyi merak edenler kayıt olmadan portalı örnek bir öğrenci ya da öğretmen gözüyle gezebilir (açılış sayfasında “Kayıt olmadan dene”). Tanıtımda sunucuya bağlanılmaz; içerik tanıtım için ayrıca yazıldı.", "Öğrenci: ana sayfada “Bugün” kartı (ödev, program, açık uçlu, bu haftanın konusu, tekrar zamanı gelen sorular), hata havuzunda bir haftalık tekrar kuralı, etkinlikten konu anlatımına ve videoya dönüş, etkinlik türlerinin açıklaması, terimden yanlış sorulara geçiş, denemelerde seçilen şıkka özel not.", "Öğretmen: tahtada derste gösterilecek soruları önceden seçme ve sonuç renklerini gizleme, açık uçluda ölçütlerle puanlama, çoklu ödevde öğrencinin göreceği yolun önizlemesi ve eksik kaynak denetimi, yıllık plandan derse geçiş, Özel İçerikler süzgeçleri, sınav önizlemesinde dağılım şeridi.", "Yönetici: Video durumu sayfası; yazılı yüklemede dosyanın kime görüneceği özeti."] },
   { no: 139, tarih: "2026-12-25", baslik: "Portal incelemesi: daha açık ekranlar ve sayılar", maddeler: ["Öğrenci ana sayfası artık tek bir “şimdi ne yapmalıyım” önerisi veriyor; öğretmen ödevi ile kişisel çalışma ayrı adlandırılıyor.", "Konu sayfasındaki yüzdeler ne ölçtüğünü yanında yazıyor; giriş serisi ile çalışma günü ayrıldı.", "Telefonda test ekranında soru ilk ekranda; soruya dokununca büyük açılıyor. Alt sekmeler telefonda gizlenmiyor.", "Hata havuzunda “Bugün için 3 soru” kartı.", "Öğretmen: ödev verirken alıcı/soru/son gün özeti, iki aşamalı soru analizi seçimi, soru penceresinde doğru cevap, en çok seçilen yanlış ve çözüm.", "Sınav kurmada konu satırındaki ve alttaki soru sayısı aynı tabandan sayılıyor.", "Yönetici: gerçek ve demo sayıları ayrı, yedekleme durumu ayrıntılı, deneme ödemeleri raporlarda ayrı."] },
