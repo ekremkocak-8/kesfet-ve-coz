@@ -2978,7 +2978,7 @@ async function ogtYukle() {
   /* 25.12.2026 (inceleme T01/Y04): seçicide her sınıfın öğrenci sayısı yazılır; aynı adlı boş ve dolu şube karışmaz */
   try { SINIF_SAYI = {}; (await q(sb.from("ogrenciler").select("sinif_id").neq("durum", "arsiv"))).forEach(o => { SINIF_SAYI[o.sinif_id] = (SINIF_SAYI[o.sinif_id] || 0) + 1; }); } catch (e) { SINIF_SAYI = null; }
   try { SINIF_OGT = await q(sb.from("sinif_ogretmen").select("*")); OGT_ADLARI = {}; (await q(sb.from("ogretmenler").select("id,ad"))).forEach(o => OGT_ADLARI[o.id] = o.ad); } catch (e) { SINIF_OGT = []; }
-  const sec = depo.al("sinif", null); SINIF = SINIFLAR.find(s => s.id === sec) || SINIFLAR[0] || null;
+  const sec = depo.al("sinif", null); SINIF = SINIFLAR.find(s => s.id === sec) || SINIFLAR.find(s => SINIF_SAYI && SINIF_SAYI[s.id]) || SINIFLAR[0] || null;   /* 26.12.2026: ilk açılışta öğrencisi olan sınıf seçilir */
   videoYukle(await q(sb.from("videolar").select("test_id,no,url,ogretmen_id")));
   await sinifYukle();
   try { await hedefYukle(true); } catch (e) { HEDEF = null; }
@@ -3290,15 +3290,20 @@ function sinifCubugu() {
   const s = h("select", { "aria-label": "Sınıf seç", style: "padding:6px 10px" }); { /* 09.12.2026: seçicide kod yok; "okul · sınıf" yazılır, yalnız aynı ada sahip sınıflar kodun son 3 harfiyle ayrılır */
     const et = x => `${x.okul ? x.okul + " · " : ""}${x.ad}`, say = {}; SINIFLAR.forEach(x => { say[et(x)] = (say[et(x)] || 0) + 1; });
     /* 25.12.2026: okul okul gruplanır (okul adı alfabetik, sınıflar düzey ve şube sırasıyla); seçenekte yalnız sınıf adı yazar */
-    const G = new Map(); SINIFLAR.forEach(x => { const k = x.okul || ""; if (!G.has(k)) G.set(k, []); G.get(k).push(x); });
+    /* 26.12.2026: öğrencisi olmayan sınıflar seçicide gösterilmez (seçili olan ve hepsi boşsa hariç); listenin sonundaki seçenekle açılıp kapanır */
+    const bosMu = x => SINIF_SAYI && !SINIF_SAYI[x.id], bosAc = !!depo.al("bos_sinif_goster", false), hepsiBos = SINIFLAR.every(bosMu);
+    const GOR = SINIFLAR.filter(x => bosAc || hepsiBos || !bosMu(x) || (SINIF && x.id === SINIF.id)), bosN = SINIFLAR.filter(bosMu).length;
+    const G = new Map(); GOR.forEach(x => { const k = x.okul || ""; if (!G.has(k)) G.set(k, []); G.get(k).push(x); });
     const okullar = [...G.keys()].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b, "tr"));
     const sirala = (a, b) => (+a.seviye || 99) - (+b.seviye || 99) || String(a.ad).localeCompare(String(b.ad), "tr", { numeric: true });
     const sayi = x => SINIF_SAYI ? (SINIF_SAYI[x.id] ? ` · ${SINIF_SAYI[x.id]} öğrenci` : " · boş") : "";
     const yaz = x => `${x.ad}${say[et(x)] > 1 ? ` (${String(x.kod || "").slice(-3)})` : ""}${sayi(x)}${x.demo ? " · demo" : ""}${OGT && x.ogretmen_id !== OGT.id ? " · katıldığım" : ""}`;
     if (okullar.length === 1) G.get(okullar[0]).sort(sirala).forEach(x => s.append(h("option", { value: x.id }, `${x.okul ? x.okul + " · " : ""}${yaz(x)}`)));
-    else okullar.forEach(k => s.append(h("optgroup", { label: k || "Okulu yazılmamış" }, ...G.get(k).sort(sirala).map(x => h("option", { value: x.id }, yaz(x)))))); };
+    else okullar.forEach(k => s.append(h("optgroup", { label: k || "Okulu yazılmamış" }, ...G.get(k).sort(sirala).map(x => h("option", { value: x.id }, yaz(x))))));
+    if (bosN && !hepsiBos) s.append(h("option", { value: "__bos" }, bosAc ? "— Öğrencisi olmayan sınıfları gizle —" : `— Öğrencisi olmayan ${bosN} sınıfı da göster —`)); };
   if (SINIF) s.value = SINIF.id;
-  s.onchange = async () => { SINIF = SINIFLAR.find(x => x.id === s.value); SEVIYE_SEC = null; try { BELGE_SINIF = null; } catch (e) {} depo.yaz("sinif", SINIF.id); yukleniyor(); await sinifYukle(); uygulama(); };
+  s.onchange = async () => { if (s.value === "__bos") { depo.yaz("bos_sinif_goster", !depo.al("bos_sinif_goster", false)); uygulama(); return; }
+    SINIF = SINIFLAR.find(x => x.id === s.value); SEVIYE_SEC = null; try { BELGE_SINIF = null; } catch (e) {} depo.yaz("sinif", SINIF.id); yukleniyor(); await sinifYukle(); uygulama(); };
   return h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end" }, SINIFLAR.length ? h("span", { class: "not" }, "Sınıf") : null, SINIFLAR.length ? s : null,
     h("button", { class: "btn", type: "button", title: "Okul ve şube seçerek sınıf aç ya da sınıfa katıl", "aria-label": "Yeni sınıf", on: { click: yeniSinif } }, innerWidth <= 600 ? "＋" : "+ Yeni sınıf"), innerWidth <= 860 && innerWidth > 600 ? h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim") : null, innerWidth <= 860 ? h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış") : null);
 }
@@ -8706,13 +8711,16 @@ async sinif(ic) {
       try { await q(sb.rpc("yon_sinif_okula_bagla", { p_sinif: s.id, p_okul: ok.value, p_seviye: +dz.value, p_sube: sb_.value })); OZET = null; uygulama(); } catch (er) { k.disabled = false; d_.textContent = hesapKurulmamis(er); } } } }, "Bağla");
     hucre.innerHTML = ""; hucre.append(h("div", { class: "sinif-bagla", on: { click: e => e.stopPropagation() } }, bil, bilce, ok, dz, sb_, k, d_)); };
   const fil = h("select", { "aria-label": "İl" }, h("option", { value: "" }, "Bütün iller"), ...[...new Set(S.map(s => s.il).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr")).map(x => h("option", { value: x }, x)));
-  const fdur = h("select", { "aria-label": "Durum" }, h("option", { value: "" }, "Bütün sınıflar"), h("option", { value: "ogtsiz" }, "Öğretmeni atanmamış"), h("option", { value: "bagsiz" }, "Okula bağlanmamış"), h("option", { value: "bos" }, "Öğrencisi olmayan"));
+  const fdur = h("select", { "aria-label": "Durum" }, h("option", { value: "" }, "Öğrencisi olan sınıflar"), h("option", { value: "hepsi" }, "Bütün sınıflar (boşlar dahil)"), h("option", { value: "ogtsiz" }, "Öğretmeni atanmamış"), h("option", { value: "bagsiz" }, "Okula bağlanmamış"), h("option", { value: "bos" }, "Öğrencisi olmayan"));
   const ara = h("input", { placeholder: "Okul, sınıf ya da öğretmen ara…", style: "flex:1;min-width:180px" }), liste = h("div", {});
   const kutu = (a, v) => h("div", { class: "kredi-kutu" }, h("span", {}, a), h("b", { class: "sayi" }, String(v)));
   const ciz = () => { const t = ara.value.trim().toLocaleLowerCase("tr"); liste.innerHTML = "";
-    const G = S.filter(s => (!fil.value || s.il === fil.value) && (!fdur.value || (fdur.value === "ogtsiz" ? !s.ogretmen_id : fdur.value === "bagsiz" ? !s.okul_id : !+s.ogrenci))
+    /* 26.12.2026: öğrencisi olmayan sınıflar (ve hiç öğrencisi olmayan okullar) varsayılan olarak listelenmez; "Bütün sınıflar" ya da "Öğrencisi olmayan" seçilince görünür */
+    const G = S.filter(s => (!fil.value || s.il === fil.value) && (fdur.value === "hepsi" || (!fdur.value ? +s.ogrenci > 0 : fdur.value === "ogtsiz" ? !s.ogretmen_id : fdur.value === "bagsiz" ? !s.okul_id : !+s.ogrenci))
       && (!t || [s.okul, s.il, s.ilce, s.ad, s.ogretmen, s.okul_kod, s.kurum_kodu].filter(Boolean).join(" ").toLocaleLowerCase("tr").includes(t)));
-    if (!G.length) { liste.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Bu süzgeçle sınıf yok."))); return; }
+    const bosN = !fdur.value ? S.filter(s => (!fil.value || s.il === fil.value) && !+s.ogrenci).length : 0;
+    const bosNot = bosN ? h("p", { class: "not", style: "margin:8px 2px 0" }, `Öğrencisi olmayan ${bosN} sınıf gizli. `, h("button", { class: "btn ince", type: "button", on: { click: () => { fdur.value = "bos"; ciz(); } } }, "Göster")) : null;
+    if (!G.length) { liste.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Bu süzgeçle sınıf yok.")), bosNot || ""); return; }
     const grup = new Map(); G.forEach(s => { const k = s.okul_id || (s.okul ? `ad:${s.il}|${s.ilce}|${s.okul}` : "yok"); if (!grup.has(k)) grup.set(k, []); grup.get(k).push(s); });
     grup.forEach((L, k) => { const s0 = L[0], ogr = L.reduce((a, s) => a + +(s.ogrenci || 0), 0);
       const baslik = k === "yok" ? "Okulu yazılmamış sınıflar" : okulEtiket(s0.okul, s0.il, s0.ilce);
@@ -8729,7 +8737,7 @@ async sinif(ic) {
           return h("tr", { class: "tikla", tabindex: 0, on: { click: () => ac(s), keydown: e => e.key === "Enter" && e.target === e.currentTarget && ac(s) } },
             h("td", {}, h("b", {}, s.ad), h("small", { class: "not" }, ` · ${duzeyAd(s.seviye)}`)), h("td", {}, eski ? (s.ogretmen || "–") : ogtSec(s)), h("td", {}, s.katilanlar || "–"),
             h("td", { class: "sayi" }, `${s.ogrenci} (${s.giris_yapan ?? 0} giriş)`), h("td", { class: "sayi" }, String(s.sonuc)),
-            h("td", {}, s.ortalama != null ? h("span", { class: "etiket e-" + renk(s.ortalama) + " sayi" }, `%${s.ortalama}`) : "–"), h("td", {}, s.son_sonuc ? gun(s.son_sonuc) : "–"), son); })))); }); };
+            h("td", {}, s.ortalama != null ? h("span", { class: "etiket e-" + renk(s.ortalama) + " sayi" }, `%${s.ortalama}`) : "–"), h("td", {}, s.son_sonuc ? gun(s.son_sonuc) : "–"), son); })))); }); if (bosNot) liste.append(bosNot); };
   fil.onchange = fdur.onchange = ara.oninput = ciz;
   ic.append(grupKutu("Genel durum", h("div", { class: "kredi-kutular" }, kutu("Okul", new Set(S.map(s => s.okul_id || s.okul).filter(Boolean)).size), kutu("Sınıf", S.length), kutu("Öğretmeni atanmamış", S.filter(s => !s.ogretmen_id).length), kutu("Öğrenci", S.reduce((a, s) => a + +(s.ogrenci || 0), 0)))),
     h("section", { class: "grup grup-suz", "aria-label": "Süz ve ata" }, h("p", { class: "grup-bas" }, "Süz ve ata"), h("div", { class: "kart" }, h("div", { class: "ok-alt", style: "margin:0" }, fil, fdur, ara), h("p", { class: "not", style: "margin:10px 0 0" }, "Öğrenci eklemek, silmek ya da şifre yenilemek için: okulun satırını açın, sınıfın yanındaki “Öğrenciler · ekle / sil” düğmesine basın. Öğrenci listesi bu sayfanın en altında açılır; yeni öğrenci için üstteki “＋ Yeni öğrenci” ve “⬆ Toplu yükle” düğmelerini kullanın."))), grupKutu("Okullar ve sınıflar", liste), ayr); ciz();
@@ -10060,9 +10068,22 @@ async function yonGirisBolumu(o) {
   return kap;
 }
 // yönetici: yeni öğrenci kartı (sınıf + numara + takma ad + şifre; kaydedince tam kart açılır)
+/* 26.12.2026: yönetici kayıt sırasında öğretmen atar. Her branş için bir öğretmen seçilebilir; boş bırakılan branşta öğrencinin öğretmeni
+   sınıfın öğretmenidir. Seçim yon_ogretmen_ata ile ogrenci_ogretmen tablosuna yazılır (kayıttan sonra öğrenci kartından da değiştirilebilir). */
+async function ogtAtamaSecici() {
+  try { if (!OGT_LISTE) OGT_LISTE = await q(sb.from("ogretmenler").select("id,ad,brans,aktif").order("ad")); } catch (e) { return { el: null, ata: async () => [] }; }
+  const B = [...new Set(OGT_LISTE.filter(t => t.aktif !== false).flatMap(t => t.brans || []))].sort((a, b) => (BRANS_AD[a] || a).localeCompare(BRANS_AD[b] || b, "tr"));
+  if (!B.length) return { el: null, ata: async () => [] };
+  const S = B.map(b => [b, h("select", { "aria-label": `${BRANS_AD[b] || b} öğretmeni` }, h("option", { value: "" }, "— sınıfının öğretmeni —"), ...OGT_LISTE.filter(t => t.aktif !== false && (t.brans || []).includes(b)).map(t => h("option", { value: t.id }, t.ad)))]);
+  const el = h("details", { class: "kart", style: "margin:4px 0;padding:8px 12px" }, h("summary", {}, h("b", {}, "Öğretmen ata"), h("small", { class: "not" }, " · isteğe bağlı")),
+    h("p", { class: "not", style: "margin:6px 0" }, "Boş bırakılan branşta öğrencinin öğretmeni sınıfının öğretmenidir. Atanan öğretmen öğrenciyi kendi listesinde görür, ödev ve canlı ders verebilir."),
+    h("div", { class: "izgara i2" }, ...S.map(([b, x]) => h("label", {}, BRANS_AD[b] || b, x))));
+  const ata = async ids => { const H = []; for (const [b, x] of S) { if (!x.value) continue; for (const id of ids) { try { await q(sb.rpc("yon_ogretmen_ata", { p_ogr: id, p_brans: b, p_ogt: x.value })); } catch (e) { H.push(`${BRANS_AD[b] || b}: ${hesapKurulmamis(e)}`); break; } } } return [...new Set(H)]; };
+  return { el, ata, secildi: () => S.some(([, x]) => x.value) };
+}
 async function yonYeniOgrenci(kaydedildi) {
   const d = $("#dlg"), ic = $("#dlgIc"); ic.innerHTML = ""; ic.append(h("p", { class: "not" }, "Yükleniyor…")); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
-  const S = await yonSinifSecenekleri();
+  const S = await yonSinifSecenekleri(), OA = await ogtAtamaSecici();
   const sec = yonOkulSinif(S),
     ad = h("input", { maxlength: "40", autocomplete: "off" }), soyad = h("input", { maxlength: "40", autocomplete: "off" }),
     no = h("input", { inputmode: "numeric", maxlength: "5", placeholder: "okul no", style: "width:110px" }), ta = h("input", { maxlength: "30", placeholder: "boşsa ad soyaddan yazılır" }), pin = h("input", { inputmode: "numeric", maxlength: "6", placeholder: "boşsa otomatik", style: "width:130px" }),
@@ -10079,13 +10100,14 @@ async function yonYeniOgrenci(kaydedildi) {
         const b_ = { il: x.il || "", ilce: x.ilce || "", okul: x.okul || "", duzey: x.seviye ? String(x.seviye) : "", okul_sinif: x.ad || "" };
         if (ad.value.trim()) b_.ad = ad.value.trim(); if (soyad.value.trim()) b_.soyad = soyad.value.trim();
         await q(sb.rpc("ogrenci_bilgi_guncelle", { p_ogr: r.id, p: b_ })); Object.assign(r, b_, { duzey: x.seviye || null }); } catch (e) { /* kartta elle tamamlanabilir */ }
-      OZET = null; d.close(); kaydedildi && kaydedildi(r); }
+      const atH = await OA.ata([r.id]);
+      OZET = null; d.close(); kaydedildi && kaydedildi(r); if (atH.length) setTimeout(() => bilgi(`<p>Öğrenci kaydedildi; öğretmen ataması yapılamadı (${kac(atH.join(" · "))}). Öğrenci kartındaki “Öğretmenleri” bölümünden yeniden deneyebilirsiniz.</p>`), 300); }
     catch (e) { kay.disabled = false; du.textContent = /row-level|policy/i.test(String(e && e.message)) ? "Kaydedilemedi: öğrenci kaydı yalnız yöneticide (15_ogrenci_kaydi_yonetici.sql)." : /duplicate|unique/i.test(String(e && e.message)) ? "Bu numara ya da şifre o sınıfta/düzeyde zaten var." : hataMetni(e); } } } }, "Kaydet ve kartı aç");
   ic.innerHTML = ""; ic.append(h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0" }, "Yeni öğrenci"),
     h("p", { class: "not", style: "margin:0" }, "Sınıf, okul numarası ve şifre yeterlidir. Öğrenci bu numara ve şifreyle girip kalan bilgilerini (okul, veli, doğum günü…) kendisi tamamlayabilir; yönetici de kaydettikten sonra açılan kartta doldurabilir."),
     sec.el, h("div", { class: "izgara i2" }, h("label", {}, "Adı", ad), h("label", {}, "Soyadı", soyad)),
     h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" }, h("label", {}, "Okul no", no), h("label", { style: "flex:1;min-width:180px" }, "Takma ad", ta), h("label", {}, "Şifre", pin)),
-    h("label", { class: "tikla-kutu", style: "margin-top:6px" }, ol, " 🏅 Matematik olimpiyatı bölümü açık olsun"), h("label", {}, "Olimpiyat düzeyi", olDz),
+    OA.el, h("label", { class: "tikla-kutu", style: "margin-top:6px" }, ol, " 🏅 Matematik olimpiyatı bölümü açık olsun"), h("label", {}, "Olimpiyat düzeyi", olDz),
     h("div", { class: "ok-alt" }, kay, h("button", { class: "btn", type: "button", on: { click: () => d.close() } }, "Vazgeç"), du)));
 }
 // yönetici: seçilen sınıfa toplu öğrenci yükleme (aynı kart: numara, takma ad, şifre; Excel'den yapıştırılabilir)
@@ -10094,9 +10116,11 @@ async function yonTopluYukle(bitti) {
   const d = $("#dlg"), ic = $("#dlgIc"), tm = $("#dlgKapat"); ic.innerHTML = ""; ic.append(h("p", { class: "not" }, "Yükleniyor…")); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
   tm.hidden = true; d.addEventListener("close", () => { tm.hidden = false; }, { once: true });
   const ipucu_ = () => h("p", { class: "not", style: "margin:0" }, "Okul, sınıf düzeyi ve şube seçilince öğrenci listesi burada açılır. Excel'den “numara, takma ad, şifre” sütunlarını kopyalayıp ilk numara kutusuna yapıştırabilirsiniz; şifre boşsa otomatik verilir.");
-  const S = await yonSinifSecenekleri(), kut = h("div", {}, ipucu_()); let sira = 0; const yuk = async () => { const n_ = ++sira; kut.innerHTML = ""; if (sec.bos()) { kut.append(ipucu_()); return; } kut.append(h("p", { class: "not" }, "Sınıf hazırlanıyor…"));
+  const S = await yonSinifSecenekleri(), OA = await ogtAtamaSecici(), kut = h("div", {}, ipucu_()); let sira = 0; const yuk = async () => { const n_ = ++sira; kut.innerHTML = ""; if (sec.bos()) { kut.append(ipucu_()); return; } kut.append(h("p", { class: "not" }, "Sınıf hazırlanıyor…"));
     let x, N = []; try { const id = await sec.coz(); if (n_ !== sira) return; x = await q(sb.from("siniflar").select("id,ad,kod,seviye,il,ilce,okul,bireysel").eq("id", id).single()); N = ((await q(sb.from("ogrenciler").select("numara").eq("sinif_id", id))) || []).map(o => +o.numara); } catch (e) { if (n_ !== sira) return; kut.innerHTML = ""; kut.append(h("p", { class: "ekran-yok" }, hataMetni(e))); return; }
-    kut.innerHTML = ""; kut.append(ogrenciEkleKarti(x, () => N, r => { N = N.concat(r.map(o => +o.numara)); OZET = null; })); };
+    kut.innerHTML = ""; const atN = h("p", { class: "not", role: "status" });
+    kut.append(OA.el || "", ogrenciEkleKarti(x, () => N, async r => { N = N.concat(r.map(o => +o.numara)); OZET = null;
+      if (OA.secildi && OA.secildi()) { atN.textContent = "Öğretmen ataması yapılıyor…"; const H = await OA.ata(r.map(o => o.id)); atN.textContent = H.length ? `Öğretmen ataması yapılamadı: ${H.join(" · ")}` : `✓ ${r.length} öğrenciye seçilen öğretmenler atandı.`; } }), atN); };
   const sec = yonOkulSinif(S, null, null, () => yuk()), P = sec.parca;
   const kapat = h("button", { class: "btn ana", type: "button", on: { click: () => { d.close(); bitti && bitti(); } } }, "Kapat ve listeyi yenile");
   ic.innerHTML = ""; ic.append(h("div", { class: "plan-pencere" }, h("h3", { style: "margin:0" }, "Sınıfa toplu öğrenci yükle"),
@@ -12143,6 +12167,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 141, tarih: "2026-12-26", baslik: "Boş sınıflar gizlendi, kayıtta öğretmen atama", maddeler: ["Öğretmenin sınıf seçicisinde öğrencisi olmayan sınıflar artık listelenmiyor; listenin sonundaki seçenekle istenirse gösteriliyor. İlk açılışta öğrencisi olan bir sınıf seçiliyor.", "Yönetici → Kullanıcılar → Okullar ve sınıflar listesinde öğrencisi olmayan sınıflar ve okullar varsayılan olarak gizli; “Göster” ya da “Bütün sınıflar (boşlar dahil)” ile açılıyor.", "Yönetici yeni öğrenci kaydederken ve toplu yüklemede her branş için öğretmen atayabiliyor (isteğe bağlı; boşsa sınıfın öğretmeni geçerli). Atama sonradan öğrenci kartındaki “Öğretmenleri” bölümünden değiştirilebiliyor."] },
   { no: 140, tarih: "2026-12-26", baslik: "Tanıtım modu ve incelemenin ikinci bölümü", maddeler: ["Siteyi merak edenler kayıt olmadan portalı örnek bir öğrenci ya da öğretmen gözüyle gezebilir (açılış sayfasında “Kayıt olmadan dene”). Tanıtımda sunucuya bağlanılmaz; içerik tanıtım için ayrıca yazıldı.", "Öğrenci: ana sayfada “Bugün” kartı (ödev, program, açık uçlu, bu haftanın konusu, tekrar zamanı gelen sorular), hata havuzunda bir haftalık tekrar kuralı, etkinlikten konu anlatımına ve videoya dönüş, etkinlik türlerinin açıklaması, terimden yanlış sorulara geçiş, denemelerde seçilen şıkka özel not.", "Öğretmen: tahtada derste gösterilecek soruları önceden seçme ve sonuç renklerini gizleme, açık uçluda ölçütlerle puanlama, çoklu ödevde öğrencinin göreceği yolun önizlemesi ve eksik kaynak denetimi, yıllık plandan derse geçiş, Özel İçerikler süzgeçleri, sınav önizlemesinde dağılım şeridi.", "Yönetici: Video durumu sayfası; yazılı yüklemede dosyanın kime görüneceği özeti."] },
   { no: 139, tarih: "2026-12-25", baslik: "Portal incelemesi: daha açık ekranlar ve sayılar", maddeler: ["Öğrenci ana sayfası artık tek bir “şimdi ne yapmalıyım” önerisi veriyor; öğretmen ödevi ile kişisel çalışma ayrı adlandırılıyor.", "Konu sayfasındaki yüzdeler ne ölçtüğünü yanında yazıyor; giriş serisi ile çalışma günü ayrıldı.", "Telefonda test ekranında soru ilk ekranda; soruya dokununca büyük açılıyor. Alt sekmeler telefonda gizlenmiyor.", "Hata havuzunda “Bugün için 3 soru” kartı.", "Öğretmen: ödev verirken alıcı/soru/son gün özeti, iki aşamalı soru analizi seçimi, soru penceresinde doğru cevap, en çok seçilen yanlış ve çözüm.", "Sınav kurmada konu satırındaki ve alttaki soru sayısı aynı tabandan sayılıyor.", "Yönetici: gerçek ve demo sayıları ayrı, yedekleme durumu ayrıntılı, deneme ödemeleri raporlarda ayrı."] },
   { no: 138, tarih: "2026-12-25", baslik: "5. sınıf keşfetme etkinlikleri (Tema 4, 5 ve 6)", maddeler: ["Yeni keşfetme etkinlikleri eklendi: \"Aynı çitle kaç farklı bahçe?\" (5.4.1), \"Zemine kaç karo döşenir?\" (5.4.2), \"Aynı alan, aynı çevre mi?\" (5.4.3), \"Bahçeye ne kadar çit gerekir?\" (5.4.4), \"Anket sonucu nasıl gösterilir?\" (5.5.1), \"Bu grafik doğru mu söylüyor?\" (5.5.2), \"Olasılık çizgisinde nerede?\" (5.6.1), \"Hangi renk çok olasılıklı?\" (5.6.2)."] },
