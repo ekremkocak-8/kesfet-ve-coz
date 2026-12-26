@@ -5196,34 +5196,58 @@ async function ogtSinavSayfa(ic, yaprakModu) {
 function sinavSihirbazi(o, yaprak, bitince) {
   o = o || {}; const kap = h("section", { class: "kart sihirbaz", "data-katla": "yok" });
   const K = VERI.filter(f => !f.ek && fBrans(f) === BRANS && fSev(f) === aktifSeviye());
-  const D = { konular: [], tipler: ["F", "S", "B"], zorluk: "", n: 20, sure: 40, baslik: "", b: true, sorular: [], cevapAnahtari: true };
+  const D = { konular: [], tipler: ["F", "S", "B"], zorluk: "", n: 20, sure: 40, baslik: "", b: true, sorular: [], cevapAnahtari: true, tur: depo.al("sih_tur", "yazili") === "deneme" ? "deneme" : "yazili", adet: {} };
   let adim = 1; const ust = h("div", { class: "sih-adim", role: "tablist" }), gov = h("div"), alt = h("div", { class: "ok-alt", style: "justify-content:space-between" });
   const ADIM = ["Konular", "Ayarlar", "Önizleme", yaprak ? "Yazdır" : "Kaydet"];
   const ciz = () => { ust.innerHTML = ""; ADIM.forEach((a, i) => ust.append(h("button", { type: "button", role: "tab", "aria-selected": String(adim === i + 1), disabled: i + 1 > adim && !(i === 1 && D.konular.length) && !(i >= 2 && D.sorular.length), on: { click: () => { adim = i + 1; ciz(); } } }, h("b", {}, String(i + 1)), a)));
     gov.innerHTML = ""; alt.innerHTML = ""; [null, adim1, adim2, adim3, adim4][adim](); };
   const H = () => havuz(D.konular, D.tipler, D.zorluk);
+  /* 26.12.2026: konu adımı yazılı ve deneme hazırlama mantığında. Yazılı: her kazanımdan kaç soru çıkacağı tek tek yazılır (temalar açılır-kapanır,
+     başlıkta o temadan seçilen soru sayısı). Deneme: konular işaretlenir, toplam soru sayısı Ayarlar'da verilir ve konulara eşit dağıtılır. */
   function adim1() {
-    /* 25.12.2026 (inceleme T13): konu satırındaki sayı da seçili soru türlerine göre hesaplanır; alt özetle aynı tabandan gelir, farkı tür seçimi açıklar */
-    const sayEl = [], tumSay = () => TEST.filter(x => D.konular.includes(x.f.kod)).reduce((a, x) => a + x.t.sorular.length, 0);
-    const say = h("span", { class: "not" }), guncelle = () => { sayEl.forEach(([f, el]) => { const n = TEST.filter(x => x.f === f && D.tipler.includes(x.t.tip)).reduce((a, x) => a + x.t.sorular.length, 0), t = TEST.filter(x => x.f === f).reduce((a, x) => a + x.t.sorular.length, 0); el.textContent = ` · ${n} soru${t > n ? ` (tüm türlerde ${t})` : ""}`; });
-      const m = H().length, t = tumSay(); say.textContent = D.konular.length ? `${D.konular.length} konu · seçili türlerde ${m} soru${t > m ? ` · tüm türler açılırsa ${t}` : ""}` : "Konu seçin."; ileri.disabled = !D.konular.length || !m; };
-    let son = null, grp = null; const liste = h("div", { class: "sih-konu" });
-    K.forEach(f => { const tk = `${f.dizi}|${f.tema_no}`; if (tk !== son) { son = tk; grp = h("div", { class: "sih-tema" }, h("b", {}, f.dizi === "LGS" ? `LGS · Ünite ${f.tema_no} · ${f.tema}` : `Tema ${f.tema_no} · ${f.tema}`)); liste.append(grp); }
-      const n = TEST.filter(x => x.f === f).reduce((a, x) => a + x.t.sorular.length, 0), c = h("input", { type: "checkbox", checked: D.konular.includes(f.kod) });
-      c.onchange = () => { D.konular = c.checked ? [...D.konular, f.kod] : D.konular.filter(k => k !== f.kod); guncelle(); };
-      const el = h("small", { class: "not" }, ` · ${n} soru`); sayEl.push([f, el]); grp.append(h("label", { class: "secim" }, c, ` ${f.kod} ${f.ad}`, el)); });
-    const tipler = h("div", { style: "display:flex;gap:12px;flex-wrap:wrap" }, ...HAVUZ_TIP.map(([t, a]) => { const c = h("input", { type: "checkbox", checked: D.tipler.includes(t) }); c.onchange = () => { D.tipler = c.checked ? [...D.tipler, t] : D.tipler.filter(x => x !== t); guncelle(); }; return h("label", { class: "secim" }, c, " " + a); }));
-    const ileri = h("button", { class: "btn ana", type: "button", on: { click: () => { adim = 2; ciz(); } } }, "Ayarlar →");
-    gov.append(h("p", { class: "not", style: "margin:0 0 8px" }, `${SINIF.ad} · ${BRANS_AD[BRANS] || BRANS} · ${aktifSeviye()}. sınıf konuları`), tipler, liste); alt.append(say, ileri); guncelle(); }
+    const tur = D.tur, sayi = f => TEST.filter(x => x.f === f && D.tipler.includes(x.t.tip)).reduce((a, x) => a + x.t.sorular.length, 0);
+    const say = h("span", { class: "not", role: "status" }), ileri = h("button", { class: "btn ana", type: "button", on: { click: () => { adim = 2; ciz(); } } }, "Ayarlar →");
+    const sekme = h("div", { class: "sekme", role: "tablist", style: "margin:0 0 10px" }, ...[["yazili", yaprak ? "Kazanım başına soru sayısı" : "Yazılı mantığı · kazanım başına soru"], ["deneme", yaprak ? "Konular seç, toplam ver" : "Deneme mantığı · toplam soru, konulara dağıt"]].map(([k, a]) =>
+      h("button", { type: "button", role: "tab", "aria-selected": String(tur === k), on: { click: () => { if (D.tur === k) return; D.tur = k; depo.yaz("sih_tur", k); D.konular = []; D.adet = {}; D.sorular = []; ciz(); } } }, a)));
+    const tipler = h("div", { style: "display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px" }, ...HAVUZ_TIP.map(([t, a]) => { const c = h("input", { type: "checkbox", checked: D.tipler.includes(t) }); c.onchange = () => { D.tipler = c.checked ? [...D.tipler, t] : D.tipler.filter(x => x !== t); ciz(); }; return h("label", { class: "secim" }, c, " " + a); }));
+    const temalar = []; K.forEach(f => { const tk = `${f.dizi}|${f.tema_no}`; let g = temalar.find(x => x.k === tk); if (!g) temalar.push(g = { k: tk, ad: f.dizi === "LGS" ? `LGS · Ünite ${f.tema_no} · ${f.tema}` : `Tema ${f.tema_no} · ${f.tema}`, L: [] }); g.L.push(f); });
+    const rozet = {}, girdi = {}, kutu = {};
+    const guncelle = () => {
+      if (tur === "yazili") { D.konular = K.filter(f => (D.adet[f.kod] || 0) > 0).map(f => f.kod); const n = D.konular.reduce((a, k) => a + D.adet[k], 0); D.n = n || D.n;
+        say.textContent = n ? `${D.konular.length} kazanım · toplam ${n} soru${yaprak ? "" : ` · her soru ${Math.round(1000 / n) / 10} puan (100 üzerinden)`}` : "Her kazanımdan kaç soru çıkacağını yazın."; ileri.disabled = !n; }
+      else { const m = H().length; say.textContent = D.konular.length ? `${D.konular.length} konu · havuzda ${m} soru · toplam soru sayısını Ayarlar'da verirsiniz` : "Konu seçin."; ileri.disabled = !D.konular.length || !m; }
+      temalar.forEach(t => { const r = rozet[t.k]; if (!r) return; const n = tur === "yazili" ? t.L.reduce((a, f) => a + (D.adet[f.kod] || 0), 0) : t.L.filter(f => D.konular.includes(f.kod)).length;
+        r.textContent = n ? (tur === "yazili" ? `${n} soru` : `${n} konu`) : "Seçilmedi"; r.classList.toggle("var", !!n); }); };
+    const liste = h("div", {});
+    temalar.forEach((t, ti) => { rozet[t.k] = h("span", { class: "yz-rozet", "aria-live": "polite" }); const g = h("details", { class: "yz-tema" }, h("summary", {}, h("span", {}, t.ad), rozet[t.k]));
+      if (ti === 0 || t.L.some(f => D.konular.includes(f.kod))) g.open = true;
+      t.L.forEach(f => { const m = sayi(f);
+        if (tur === "yazili") { const gir = h("input", { type: "number", min: "0", max: String(m), value: String(D.adet[f.kod] || 0), inputmode: "numeric", class: "yz-sayi", "aria-label": `${f.kod} ${f.ad} soru sayısı`, disabled: !m }); girdi[f.kod] = gir;
+          gir.addEventListener("input", () => { let n = Math.max(0, Math.min(m, parseInt(gir.value, 10) || 0)); if (gir.value !== "" && +gir.value !== n) gir.value = String(n); if (n) D.adet[f.kod] = n; else delete D.adet[f.kod]; guncelle(); });
+          g.append(h("div", { class: "yz-satir" }, h("span", { class: "yz-ad" }, h("b", {}, f.kod), " ", f.ad, h("small", { class: "not" }, ` · ${m} soru var`)), gir)); }
+        else { const c = h("input", { type: "checkbox", checked: D.konular.includes(f.kod), disabled: !m }); kutu[f.kod] = c;
+          c.onchange = () => { D.konular = c.checked ? [...D.konular, f.kod] : D.konular.filter(k => k !== f.kod); guncelle(); };
+          g.append(h("label", { class: "yz-satir", style: "cursor:pointer;flex-direction:row;font-weight:400;text-align:left;font-size:inherit;color:inherit" }, h("span", { class: "yz-ad" }, h("b", {}, f.kod), " ", f.ad, h("small", { class: "not" }, ` · ${m} soru var`)), c)); } });
+      liste.append(g); });
+    const toplu = tur === "yazili" ? h("div", { class: "yz-arac" }, h("b", {}, "Kazanım başına soru sayısı"), h("span", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+        h("button", { class: "btn ince", type: "button", on: { click: () => K.forEach(f => { const g_ = girdi[f.kod]; if (g_ && !g_.disabled) { g_.value = "1"; g_.dispatchEvent(new Event("input")); } }) } }, "Hepsinden 1 soru"),
+        h("button", { class: "btn ince", type: "button", on: { click: () => K.forEach(f => { const g_ = girdi[f.kod]; if (g_ && !g_.disabled) { g_.value = "2"; g_.dispatchEvent(new Event("input")); } }) } }, "Hepsinden 2 soru"),
+        h("button", { class: "btn ince", type: "button", on: { click: () => K.forEach(f => { const g_ = girdi[f.kod]; if (g_) { g_.value = "0"; g_.dispatchEvent(new Event("input")); } }) } }, "Temizle")))
+      : h("div", { class: "yz-arac" }, h("b", {}, "Konular"), h("span", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+        h("button", { class: "btn ince", type: "button", on: { click: () => { K.forEach(f => { const c = kutu[f.kod]; if (c && !c.disabled) c.checked = true; }); D.konular = K.filter(f => kutu[f.kod] && kutu[f.kod].checked).map(f => f.kod); guncelle(); } } }, "Hepsini seç"),
+        h("button", { class: "btn ince", type: "button", on: { click: () => { K.forEach(f => { if (kutu[f.kod]) kutu[f.kod].checked = false; }); D.konular = []; guncelle(); } } }, "Temizle")));
+    gov.append(h("p", { class: "not", style: "margin:0 0 8px" }, `${SINIF.ad} · ${BRANS_AD[BRANS] || BRANS} · ${aktifSeviye()}. sınıf konuları`), sekme, tipler, toplu, liste); alt.append(say, ileri); guncelle(); }
   function adim2() {
-    const bs = h("input", { value: D.baslik || (yaprak ? "Çalışma yaprağı" : "Kazanım değerlendirme sınavı"), maxlength: "120" }), zr = h("select", {}, h("option", { value: "" }, "Hepsi"), h("option", { value: "D" }, "Dengeli (kolay-orta-zor)"), ...Object.entries(ZORLUK).map(([k, a]) => h("option", { value: k }, a)));
+    const bs = h("input", { value: D.baslik || (yaprak ? "Çalışma yaprağı" : D.tur === "yazili" ? "Yazılı sınav" : "Deneme sınavı"), maxlength: "120" }), zr = h("select", {}, h("option", { value: "" }, "Hepsi"), h("option", { value: "D" }, "Dengeli (kolay-orta-zor)"), ...Object.entries(ZORLUK).map(([k, a]) => h("option", { value: k }, a)));
     zr.value = D.zorluk; const nn = h("input", { type: "number", min: "1", max: "60", value: D.n, style: "width:90px" }), sr = h("input", { type: "number", min: "0", max: "300", value: D.sure, style: "width:90px" });
     const b = h("input", { type: "checkbox", checked: D.b }), ca = h("input", { type: "checkbox", checked: D.cevapAnahtari }), bilg = h("p", { class: "not" });
-    const g = () => { D.baslik = bs.value.trim(); D.zorluk = zr.value; D.n = Math.max(1, Math.min(60, +nn.value || 1)); D.sure = +sr.value || 0; D.b = b.checked; D.cevapAnahtari = ca.checked; const m = H().length; bilg.textContent = `Havuzda ${m} soru; ${Math.min(m, D.n)} soru seçilecek, konulara eşit dağıtılacak.`; };
+    const yz = D.tur === "yazili", top = () => D.konular.reduce((a, k) => a + (D.adet[k] || 0), 0); if (yz) { nn.value = String(top()); nn.disabled = true; }
+    const g = () => { D.baslik = bs.value.trim(); D.zorluk = zr.value; D.n = yz ? top() : Math.max(1, Math.min(60, +nn.value || 1)); D.sure = +sr.value || 0; D.b = b.checked; D.cevapAnahtari = ca.checked; const m = H().length;
+      bilg.textContent = yz ? `${D.n} soru: her kazanımdan Konular adımında yazdığınız sayıda soru alınacak${yaprak ? "" : `; her soru ${Math.round(1000 / Math.max(1, D.n)) / 10} puan (toplam 100)`}. Sayıları değiştirmek için ← Konular.` : `Havuzda ${m} soru; ${Math.min(m, D.n)} soru seçilecek, konulara eşit dağıtılacak.`; };
     [bs, zr, nn, sr, b, ca].forEach(x => x.oninput = x.onchange = g); g();
-    gov.append(h("div", { class: "izgara i2" }, h("label", {}, yaprak ? "Yaprak başlığı" : "Sınav adı", bs), h("label", {}, "Zorluk", zr)), h("div", { style: "display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:10px" }, h("label", {}, "Soru sayısı", nn), yaprak ? null : h("label", {}, "Süre (dk, 0 = yok)", sr),
+    gov.append(h("div", { class: "izgara i2" }, h("label", {}, yaprak ? "Yaprak başlığı" : "Sınav adı", bs), h("label", {}, "Zorluk", zr)), h("div", { style: "display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-top:10px" }, h("label", {}, D.tur === "yazili" ? "Toplam soru" : "Soru sayısı", nn), yaprak ? null : h("label", {}, "Süre (dk, 0 = yok)", sr),
       yaprak ? h("label", { class: "secim" }, ca, " Cevap anahtarını sona ekle") : h("label", { class: "secim" }, b, " A ve B kitapçığı (B'de sorular karışık)")), bilg);
-    alt.append(h("button", { class: "btn", type: "button", on: { click: () => { adim = 1; ciz(); } } }, "← Konular"), h("button", { class: "btn ana", type: "button", on: { click: () => { g(); D.sorular = sorulariSec(H(), D.n, D.konular, D.zorluk); adim = 3; ciz(); } } }, "Soruları seç →")); }
+    alt.append(h("button", { class: "btn", type: "button", on: { click: () => { adim = 1; ciz(); } } }, "← Konular"), h("button", { class: "btn ana", type: "button", on: { click: () => { g(); const hv = H(); D.sorular = yz ? D.konular.flatMap(k => sorulariSec(hv.filter(x => x.k === k), D.adet[k] || 0, [k], D.zorluk)) : sorulariSec(hv, D.n, D.konular, D.zorluk); adim = 3; ciz(); } } }, "Soruları seç →")); }
   function adim3() {
     const yuk = h("p", { class: "not" }, "Sorular yükleniyor…"); gov.append(yuk); const L = h("div", { class: "sih-liste" }); gov.append(L);
     Promise.all([...new Set(D.sorular.map(sTid))].map(t => soruPaketi(t).catch(() => null))).then(() => { yuk.textContent = `${D.sorular.length} soru · sorunun yerini değiştirmek için oklarını, yerine başka soru koymak için "Değiştir"i kullanın.`; liste(); });
@@ -12214,6 +12238,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 144, tarih: "2026-12-26", baslik: "Sınav ve çalışma yaprağı: yazılı ve deneme mantığı", maddeler: ["Sınav kurmanın Konular adımında iki yol var: Yazılı mantığı (her kazanımdan kaç soru çıkacağı tek tek yazılır; her sorunun puanı 100 üzerinden hesaplanır) ve Deneme mantığı (konular işaretlenir, toplam soru sayısı verilir, konulara eşit dağıtılır).", "Temalar açılır-kapanır; başlıkta o temadan seçilen soru ya da konu sayısı görünür. “Hepsinden 1 soru”, “Hepsinden 2 soru”, “Hepsini seç” ve “Temizle” kısayolları eklendi; son seçilen yol hatırlanır."] },
   { no: 143, tarih: "2026-12-26", baslik: "Öğretmen sütunu ve boş sınıf silme", maddeler: ["Yönetici öğrenci listesinin Öğretmen sütunu yöneticinin atadığı öğretmenleri (branşıyla) gösteriyor; kartta yapılan atama listeye anında yansıyor.", "Öğrencisi olmayan sınıf yönetici tarafından silinebiliyor: satırdaki “Sil” ya da gizli boş sınıflar satırındaki “Hepsini sil”. İçinde öğrenci olan sınıf silinmez; okul kaydı kalır. (Supabase: 368_bos_sinif_sil.sql)"] },
   { no: 142, tarih: "2026-12-26", baslik: "Öğrenciye birden fazla öğretmen", maddeler: ["Bir öğrenciye aynı ya da farklı branşlardan birden fazla öğretmen atanabiliyor.", "Yönetici öğrenci kartındaki “Öğretmenleri” bölümünde atama ekliyor (＋ Ata), satırdaki seçiciden öğretmeni değiştiriyor ya da “Çıkar” ile kaldırıyor; yeni öğrenci kaydında ve toplu yüklemede de birden fazla atama seçilebiliyor.", "Öğrencinin “Öğretmenlerim” sayfasında bir branşta atanan bütün öğretmenler görünüyor; atama olmayan branşta sınıfın öğretmeni görünür. (Supabase: 367_ogrenci_coklu_ogretmen.sql)"] },
   { no: 141, tarih: "2026-12-26", baslik: "Boş sınıflar gizlendi, kayıtta öğretmen atama", maddeler: ["Öğretmenin sınıf seçicisinde öğrencisi olmayan sınıflar artık listelenmiyor; listenin sonundaki seçenekle istenirse gösteriliyor. İlk açılışta öğrencisi olan bir sınıf seçiliyor.", "Yönetici → Kullanıcılar → Okullar ve sınıflar listesinde öğrencisi olmayan sınıflar ve okullar varsayılan olarak gizli; “Göster” ya da “Bütün sınıflar (boşlar dahil)” ile açılıyor.", "Yönetici yeni öğrenci kaydederken ve toplu yüklemede her branş için öğretmen atayabiliyor (isteğe bağlı; boşsa sınıfın öğretmeni geçerli). Atama sonradan öğrenci kartındaki “Öğretmenleri” bölümünden değiştirilebiliyor."] },
