@@ -3297,7 +3297,7 @@ function sinifCubugu() {
     const okullar = [...G.keys()].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b, "tr"));
     const sirala = (a, b) => (+a.seviye || 99) - (+b.seviye || 99) || String(a.ad).localeCompare(String(b.ad), "tr", { numeric: true });
     const sayi = x => SINIF_SAYI ? (SINIF_SAYI[x.id] ? ` · ${SINIF_SAYI[x.id]} öğrenci` : " · boş") : "";
-    const yaz = x => `${x.ad}${say[et(x)] > 1 ? ` (${String(x.kod || "").slice(-3)})` : ""}${sayi(x)}${x.demo ? " · demo" : ""}${OGT && x.ogretmen_id !== OGT.id ? " · katıldığım" : ""}`;
+    const yaz = x => `${x.ad}${say[et(x)] > 1 ? ` (${String(x.kod || "").slice(-3)})` : ""}${sayi(x)}${x.demo ? " · demo" : ""}${OGT && x.ogretmen_id !== OGT.id ? ((SINIF_OGT || []).some(z => z.sinif_id === x.id && z.ogretmen_id === OGT.id) ? " · katıldığım" : " · size atanan öğrenciler") : ""}`;   /* 26.12.2026: yöneticinin atadığı öğrencilerin sınıfı ayrı adlandırılır */
     if (okullar.length === 1) G.get(okullar[0]).sort(sirala).forEach(x => s.append(h("option", { value: x.id }, `${x.okul ? x.okul + " · " : ""}${yaz(x)}`)));
     else okullar.forEach(k => s.append(h("optgroup", { label: k || "Okulu yazılmamış" }, ...G.get(k).sort(sirala).map(x => h("option", { value: x.id }, yaz(x))))));
     if (bosN && !hepsiBos) s.append(h("option", { value: "__bos" }, bosAc ? "— Öğrencisi olmayan sınıfları gizle —" : `— Öğrencisi olmayan ${bosN} sınıfı da göster —`)); };
@@ -10078,6 +10078,8 @@ async function ogtAtamaPaneli({ canli = false, ogrId = null, ilk = [] } = {}) {
   const aktif = OGT_LISTE.filter(t => t.aktif !== false), tAd = id => (OGT_LISTE.find(t => t.id === id) || {}).ad || "öğretmen";
   const B = [...new Set(aktif.flatMap(t => t.brans || []))].sort((a, b) => (BRANS_AD[a] || a).localeCompare(BRANS_AD[b] || b, "tr"));
   let P = ilk.map(a => ({ brans: a.brans, ogt: a.ogretmen_id }));
+  /* 26.12.2026: kartta yapılan her değişiklik açık listelere anında yansır */
+  const yay = () => { if (canli && ogrId) window.dispatchEvent(new CustomEvent("ogt-atama", { detail: { ogrId, atanan: P.map(a => ({ ad: tAd(a.ogt), brans: a.brans })) } })); };
   const liste = h("div", { class: "liste", style: "gap:6px" }), dz = h("small", { class: "not", role: "status" });
   const ogtSecici = (b, deger) => { const x = h("select", { "aria-label": `${BRANS_AD[b] || b} öğretmeni` }, ...aktif.filter(t => (t.brans || []).includes(b) || t.id === deger).map(t => h("option", { value: t.id }, t.ad)));
     if (deger && !aktif.some(t => t.id === deger)) x.prepend(h("option", { value: deger }, `${tAd(deger)} (askıda)`)); if (deger) x.value = deger; return x; };
@@ -10087,10 +10089,10 @@ async function ogtAtamaPaneli({ canli = false, ogrId = null, ilk = [] } = {}) {
       const x = ogtSecici(a.brans, a.ogt), cik = h("button", { class: "btn", type: "button" }, "Çıkar");
       x.onchange = async () => { const yeni = x.value; if (P.some(z => z !== a && z.brans === a.brans && z.ogt === yeni)) { dz.textContent = "Bu öğretmen bu branşta zaten atanmış."; x.value = a.ogt; return; }
         if (canli) { dz.textContent = "Kaydediliyor…"; try { await q(sb.rpc("yon_ogretmen_degistir", { p_ogr: ogrId, p_brans: a.brans, p_eski: a.ogt, p_yeni_brans: a.brans, p_yeni: yeni })); dz.textContent = "✓ Değiştirildi."; } catch (e) { dz.textContent = ogtAtamaHata(e); x.value = a.ogt; return; } }
-        a.ogt = yeni; ciz(); };
+        a.ogt = yeni; ciz(); yay(); };
       cik.onclick = async () => { if (!cik.dataset.emin) { cik.dataset.emin = 1; cik.textContent = "Emin misiniz?"; setTimeout(() => { if (cik.isConnected) { delete cik.dataset.emin; cik.textContent = "Çıkar"; } }, 4000); return; }
         if (canli) { dz.textContent = "Kaldırılıyor…"; try { await q(sb.rpc("yon_ogretmen_cikar", { p_ogr: ogrId, p_brans: a.brans, p_ogt: a.ogt })); dz.textContent = "✓ Atama kaldırıldı."; } catch (e) { dz.textContent = ogtAtamaHata(e); return; } }
-        P = P.filter(z => z !== a); ciz(); };
+        P = P.filter(z => z !== a); ciz(); yay(); };
       liste.append(h("div", { class: "satir", style: "flex-wrap:wrap;gap:8px" }, h("span", { class: "etiket e-mavi", style: "min-width:110px;text-align:center" }, BRANS_AD[a.brans] || a.brans), x, cik)); }); };
   const bs = h("select", { "aria-label": "Branş" }, ...B.map(b => h("option", { value: b }, BRANS_AD[b] || b))), ts = h("select", { "aria-label": "Öğretmen" });
   const tsDoldur = () => { ts.innerHTML = ""; const L = aktif.filter(t => (t.brans || []).includes(bs.value)); ts.append(...(L.length ? L.map(t => h("option", { value: t.id }, t.ad)) : [h("option", { value: "" }, "Bu branşta öğretmen yok")])); };
@@ -10098,7 +10100,7 @@ async function ogtAtamaPaneli({ canli = false, ogrId = null, ilk = [] } = {}) {
   const ekle = h("button", { class: "btn ana", type: "button", on: { click: async () => { if (!bs.value || !ts.value) { dz.textContent = "Branşı ve öğretmeni seçin."; return; }
     if (P.some(z => z.brans === bs.value && z.ogt === ts.value)) { dz.textContent = "Bu öğretmen bu branşta zaten atanmış."; return; }
     if (canli) { ekle.disabled = true; dz.textContent = "Kaydediliyor…"; try { await q(sb.rpc("yon_ogretmen_ekle", { p_ogr: ogrId, p_brans: bs.value, p_ogt: ts.value })); dz.textContent = "✓ Öğretmen atandı."; } catch (e) { ekle.disabled = false; dz.textContent = ogtAtamaHata(e); return; } ekle.disabled = false; }
-    P.push({ brans: bs.value, ogt: ts.value }); ciz(); } } }, "＋ Ata");
+    P.push({ brans: bs.value, ogt: ts.value }); ciz(); yay(); } } }, "＋ Ata");
   const el = h("div", { class: "ogt-ata-panel", style: "display:flex;flex-direction:column;gap:8px" }, liste,
     B.length ? h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, bs, ts, ekle) : h("p", { class: "not" }, "Aktif öğretmen yok."), dz,
     h("p", { class: "not", style: "margin:0" }, "Bir öğrenciye aynı ya da farklı branşlardan birden fazla öğretmen atanabilir. Atanan öğretmen öğrenciyi kendi listesinde görür; ödev, canlı ders ve video atayabilir. Öğrenci onları “Öğretmenlerim”de görür."));
@@ -12153,6 +12155,12 @@ async function yonOgrenciler(ic, zorla) {
     liste.innerHTML = ""; liste.append(h("p", { class: "not" }, "Yükleniyor…"));
     let L; try { L = (await q(sb.rpc("yon_ogrenciler", { p_durum: sek }))) || []; } catch (e) { liste.innerHTML = ""; return liste.append(h("p", { class: "ekran-yok" }, hataMetni(e))); }
     liste.innerHTML = "";
+    /* 26.12.2026: Öğretmen sütunu yöneticinin atadığı öğretmenleri (branşıyla) de gösterir; sınıfın öğretmeni ayrıca yazılır */
+    try { const ids = L.map(o => o.id).filter(Boolean), A = [];
+      for (let i = 0; i < ids.length; i += 300) A.push(...((await q(sb.from("ogrenci_ogretmen").select("ogrenci_id,brans,ogretmen_id").in("ogrenci_id", ids.slice(i, i + 300)))) || []));
+      if (A.length) { if (!OGT_LISTE) OGT_LISTE = await q(sb.from("ogretmenler").select("id,ad,brans,aktif").order("ad")); const ad = id => (OGT_LISTE.find(t => t.id === id) || {}).ad || "öğretmen";
+        const M = {}; A.forEach(a => (M[a.ogrenci_id] = M[a.ogrenci_id] || []).push({ ad: ad(a.ogretmen_id), brans: a.brans }));
+        L.forEach(o => { o.atanan = (M[o.id] || []).sort((x, y) => (BRANS_AD[x.brans] || x.brans).localeCompare(BRANS_AD[y.brans] || y.brans, "tr") || x.ad.localeCompare(y.ad, "tr")); }); } } catch (e) { /* atama tablosu yoksa yalnız sınıf öğretmeni gösterilir */ }
     if (!L.length) { liste.append(h("p", { class: "ekran-yok" }, sek === "arsiv" ? "Arşivde öğrenci yok." : sek === "askida" ? "Askıda öğrenci yok." : "Henüz öğrenci yok.")); return; }
     const ara = h("input", { type: "search", placeholder: "Ad, kullanıcı adı, okul ya da il ara…", "aria-label": "Öğrenci ara", style: "flex:1;min-width:200px" }), tb = h("div");
     const satir = o => {
@@ -12163,12 +12171,17 @@ async function yonOgrenciler(ic, zorla) {
           h("td", {}, h("button", { type: "button", class: "ad-dugme", title: "Kredi ve site hareketlerini gör", on: { click: () => ogrHareketPencere(o) } }, o.ad && o.soyad ? `${o.ad} ${o.soyad}` : o.takma_ad), o.demo ? h("span", { class: "etiket", style: "margin-left:6px" }, "demo") : null, o.kullanici_adi ? h("div", { class: "not", style: "font-size:12px" }, o.kullanici_adi) : null,
             o.durum_neden ? h("div", { class: "not", style: "font-size:12px" }, o.durum_neden) : null),
           h("td", {}, o.okul || (o.bireysel ? "okul dışı" : "–"), o.sinif && !o.bireysel ? h("span", { class: "not" }, ` · ${o.sinif}`) : null, [o.il, o.ilce].filter(Boolean).length ? h("div", { class: "not", style: "font-size:12px" }, [o.il, o.ilce].filter(Boolean).join(" / ")) : null),
-          h("td", {}, o.ogretmen || "–"), h("td", { class: "sayi" }, String(o.test)), h("td", { "data-s": o.ortalama == null ? "-1" : String(o.ortalama) }, o.ortalama != null ? `%${o.ortalama}` : "–"),
+          h("td", { "data-s": [...(o.atanan || []).map(x => x.ad), o.ogretmen || ""].join(" ") }, (o.atanan || []).length ? h("div", { style: "display:flex;flex-direction:column;gap:2px" },
+              ...o.atanan.map(x => h("span", {}, x.ad, h("small", { class: "not" }, ` · ${BRANS_AD[x.brans] || x.brans}`))),
+              o.ogretmen && !o.atanan.some(x => x.ad === o.ogretmen) ? h("small", { class: "not" }, `sınıfın öğretmeni: ${o.ogretmen}`) : null) : (o.ogretmen || "–")), h("td", { class: "sayi" }, String(o.test)), h("td", { "data-s": o.ortalama == null ? "-1" : String(o.ortalama) }, o.ortalama != null ? `%${o.ortalama}` : "–"),
           h("td", { class: "sayi", "data-s": String(o.kredi ?? -1) }, o.kredi != null ? h("button", { type: "button", class: "kredi-gecmis", title: "Kredi geçmişini gör", on: { click: () => ogrHareketPencere(o) } }, String(o.kredi), h("small", {}, "geçmiş ›")) : "–"),
           h("td", { "data-s": (sek === "aktif" ? o.son_giris : o.durum_tarih) || "" }, (sek === "aktif" ? o.son_giris : o.durum_tarih) ? once(sek === "aktif" ? o.son_giris : o.durum_tarih) : "–"),
           h("td", { class: "vt-islem" }, satirMenu(ogrAd(o), M))); };
+    if (window.YON_ATAMA_DINLE) window.removeEventListener("ogt-atama", window.YON_ATAMA_DINLE);
+    window.YON_ATAMA_DINLE = e => { const o = L.find(x => x.id === e.detail.ogrId); if (!o) return; o.atanan = e.detail.atanan.sort((x, y) => (BRANS_AD[x.brans] || x.brans).localeCompare(BRANS_AD[y.brans] || y.brans, "tr") || x.ad.localeCompare(y.ad, "tr")); if (tb.isConnected) tablo(); };
+    window.addEventListener("ogt-atama", window.YON_ATAMA_DINLE);
     const tablo = () => { tb.innerHTML = ""; const t = ara.value.trim().toLocaleLowerCase("tr");
-      const G = L.filter(o => !t || [o.ad, o.soyad, o.takma_ad, o.kullanici_adi, o.okul, o.il, o.ilce, o.sinif, String(o.numara)].filter(Boolean).join(" ").toLocaleLowerCase("tr").includes(t));
+      const G = L.filter(o => !t || [o.ad, o.soyad, o.takma_ad, o.kullanici_adi, o.okul, o.il, o.ilce, o.sinif, o.ogretmen, ...(o.atanan || []).map(x => x.ad), String(o.numara)].filter(Boolean).join(" ").toLocaleLowerCase("tr").includes(t));
       if (!G.length) { tb.append(h("p", { class: "ekran-yok" }, "Aramaya uyan öğrenci yok.")); return; }
       const grup = new Map(); G.forEach(o => { const k = o.seviye ? String(o.seviye) : "yok"; if (!grup.has(k)) grup.set(k, []); grup.get(k).push(o); });
       [...grup.keys()].sort((x, y) => (x === "yok" ? 99 : +x) - (y === "yok" ? 99 : +y)).forEach(k => { const O = grup.get(k), ak = sek + ":" + k;
