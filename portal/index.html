@@ -13716,7 +13716,7 @@ const DN = { ayar: {}, soru: {}, hata: null }, DN_HARF = ["A", "B", "C", "D", "E
 let DN_SEC = null, DN_YENI_TUR = null, DNH_NEDEN = {}; const DN_SURE_MAX = 55;   // öğrenci süreyi kendisi ayarlar, en çok 55 dk
 const dnDuzeyAd = d => d === "LGS" ? "LGS" : `${d}. Sınıf`;
 const dnBenimDuzey = () => SINIF && SINIF.seviye ? (+SINIF.seviye === 8 ? "LGS" : String(SINIF.seviye)) : null;
-const dnDuzeyNormal = d => { const m = String(d || "").match(/(\d+)/); return /lgs/i.test(String(d)) || (m && +m[1] === 8) ? "LGS" : m ? String(+m[1]) : null; };
+const dnDuzeyNormal = d => { const m = String(d || "").match(/(\d+)/); return /lgs/i.test(String(d)) ? "LGS" : m ? String(+m[1]) : null; };   // 26.12.2026: 8. Sınıf (Maarif) ve LGS ayrı düzeylerdir; ikisi de 8. sınıf öğrencisine açıktır (372_deneme_8sinif_lgs_ayri.sql)
 // ---- KaTeX (lib/katex, MIT) ----
 let KATEX_HAZIR = null;
 function katexYukle() {
@@ -13795,12 +13795,13 @@ async function dnSayfa(ic) {
   const yer = h("div"); ic.append(yer); yer.append(h("p", { class: "not" }, "Yükleniyor…"));
   let duzey = ogr ? dnBenimDuzey() : depo.al("dn_duzey", "LGS"), duzeyler = [];
   try { if (!ogr) { duzeyler = ((await q(sb.from("deneme_ayar").select("duzey"))) || []).map(x => x.duzey).sort((a, b) => (a === "LGS" ? 99 : +a) - (b === "LGS" ? 99 : +b)); if (duzeyler.length && !duzeyler.includes(duzey)) duzey = duzeyler[0]; }
+    else if (duzey === "LGS") { duzeyler = ((await q(sb.from("deneme_ayar").select("duzey").in("duzey", ["8", "LGS"]))) || []).map(x => x.duzey).sort(); const s_ = depo.al("dn_duzey_ogr", "8"); if (duzeyler.length) duzey = duzeyler.includes(s_) ? s_ : duzeyler[0]; }
     await Promise.all([dnYukle(duzey), katexYukle()]); }
   catch (e) { yer.innerHTML = ""; yer.append(h("div", { class: "kart uyari-kart" }, h("p", { style: "margin:0" }, /deneme_/.test(String(e && e.message)) ? "Deneme bölümü henüz kurulmadı (Supabase'te 287_denemeler.sql çalıştırılmalı)." : hataMetni(e)))); return; }
   yer.innerHTML = "";
   if (!duzey) { yer.append(h("p", { class: "ekran-yok" }, "Sınıf düzeyin bulunamadı.")); return; }
-  if (!ogr) { const s = h("select", { "aria-label": "Düzey" }, ...(duzeyler.length ? duzeyler : [duzey]).map(d => h("option", { value: d }, dnDuzeyAd(d)))); s.value = duzey;
-    s.onchange = () => { depo.yaz("dn_duzey", s.value); uygulama(); }; yer.append(h("label", { style: "display:inline-flex;gap:8px;align-items:center;margin-bottom:10px" }, "Düzey", s)); }
+  if (!ogr || duzeyler.length > 1) { const s = h("select", { "aria-label": "Düzey" }, ...(duzeyler.length ? duzeyler : [duzey]).map(d => h("option", { value: d }, dnDuzeyAd(d)))); s.value = duzey;
+    s.onchange = () => { depo.yaz(ogr ? "dn_duzey_ogr" : "dn_duzey", s.value); uygulama(); }; yer.append(h("label", { style: "display:inline-flex;gap:8px;align-items:center;margin-bottom:10px" }, "Düzey", s)); }
   if (!dnSorular(duzey).length) { yer.append(h("p", { class: "ekran-yok" }, `${dnDuzeyAd(duzey)} için henüz deneme sorusu yüklenmedi.`)); return; }
   if (ogr) {
     let L = []; try { L = await dnBenimDenemeler(); } catch (e) { yer.append(h("p", { class: "not" }, hataMetni(e))); }
