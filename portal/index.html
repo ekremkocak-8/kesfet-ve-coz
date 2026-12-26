@@ -1642,6 +1642,24 @@ tr.soluk-satir td{color:var(--soluk)}
 .tanitim-serit .tn-dug{display:flex;gap:8px;flex-wrap:wrap}.tanitim-serit a{color:#4a3a10;font-weight:700;text-decoration:none;padding:5px 10px;border-radius:9px;border:1px solid #d9c07a;background:#fff}.tanitim-serit a.tn-ana{background:#24466b;border-color:#24466b;color:#fff}
 @media (max-width:600px){.tanitim-serit{padding:6px 12px;font-size:12.5px;gap:6px}.tanitim-serit .tn-uzun{display:none}.tanitim-serit a{padding:3px 8px;font-size:12.5px}}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tanitim-serit{background:#3a3220;color:#f3e3b5;border-color:#5a4d2c}:root:not([data-theme="light"]) .tanitim-serit a{background:#2a2418;color:#f3e3b5;border-color:#6a5a30}}
+
+/* 26.12.2026: Diğer menüsündeki görünüm seçici */
+.diger-menu .diger-gorunum{margin:6px 0 4px;padding:10px 12px;border-radius:14px;background:var(--kagit)}.diger-menu .diger-gorunum .gorunum-dug{display:flex;gap:6px}.diger-menu .diger-gorunum .gorunum-dug button{flex:1;min-height:44px}
+.kaynak-serit{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soluk);margin:-6px 0 12px}.kaynak-serit b{color:var(--murekkep)}
+.yayin-sec{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;margin:10px 0 0;padding:8px 12px;border:1px solid var(--cizgi);border-radius:10px}.yayin-sec small{flex-basis:100%}
+.kaynak-sec{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.ds-panel .secim{align-items:flex-start}.ds-kutu{margin-top:8px;padding:10px;border:1px dashed var(--cizgi);border-radius:10px}
+.ds-arac{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:6px 0}
+.ds-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:8px}
+.ds-parca{border:1px solid var(--cizgi);border-radius:10px;padding:8px;background:var(--yuzey);display:flex;flex-direction:column;gap:6px;min-width:0}
+.ds-parca img{max-width:100%;max-height:260px;object-fit:contain;background:#fff;border-radius:6px;align-self:flex-start}
+.ds-ust{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ds-coz{width:min(820px,88vw)}.ds-nav,.ds-sonuc{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.ds-no{min-width:40px;padding:3px 4px;border:1px solid var(--cizgi);border-radius:8px;background:transparent;color:inherit;display:flex;flex-direction:column;align-items:center;cursor:pointer;font:inherit}
+.ds-no small{font-size:11px;min-height:13px}.ds-no.sec{outline:2px solid var(--lacivert)}.ds-no.dolu{background:rgba(36,70,107,.12)}
+.ds-no.d{background:rgba(46,125,50,.18)}.ds-no.y{background:rgba(198,40,40,.18)}.ds-no.b{opacity:.75}
+.ds-soru{background:#fff;border-radius:10px;padding:8px;text-align:center}.ds-soru img{max-width:100%;max-height:58vh;object-fit:contain}
+.ds-sik{display:flex;gap:8px;justify-content:center;margin:10px 0}.ds-sik .btn{min-width:52px;font-size:17px}
 </style>
 </head><body>
 <div id="kok"></div>
@@ -2633,58 +2651,66 @@ async function klasorDosyalari(klasor) { const r = await odepo(DEPO).list(klasor
 async function dosyaOdevOgt(yer) {
   const bas_ = h("input", { id: "do-bas", maxlength: "120", placeholder: "örn. Oran ve orantı · çalışma kâğıdı" }), ack = h("textarea", { id: "do-ack", rows: "2", maxlength: "1000", placeholder: "Öğrencilere not: ne yapacaklar, nasıl teslim edecekler (isteğe bağlı)" });
   const sg = h("input", { id: "do-tarih", type: "date", value: bugun(7) }), dosya = canliBekleyenDosya("Dosyalar · ödevi alan öğrenciler indirebilir");
-  const sec = hedefSecici(x => SINIF && x.id === SINIF.id, () => false), sinifK = sec.sinifK, ogrK = sec.ogrK;
+  const sec = hedefSecici(x => SINIF && x.id === SINIF.id, () => false), sinifK = sec.sinifK, ogrK = sec.ogrK, ayir = dsPanel(() => dosya.dosyalar, () => bas_.value.trim()), ysd = yayinSecici();
   const not = h("p", { class: "not", role: "status" }), liste = h("div", { class: "liste" });
   const ver = h("button", { class: "btn ana", type: "button", on: { click: async () => {
+    if (ayir.istendi() && !ayir.aktif()) { not.textContent = "Soruları ayırmak için “Soruları ayır” düğmesine basın ya da işareti kaldırın."; return; }
+    if (ayir.aktif() && !ayir.anahtar()) { not.textContent = "Online çözüm için cevap anahtarının tamamını işaretleyin."; return; }
+    if (ysd.hata()) { not.textContent = ysd.hata(); return; } const YD = ysd.deger();
     const sS = [...sinifK.querySelectorAll("input:checked")].map(x => x.value), sO = [...ogrK.querySelectorAll("input:checked")].map(x => x.value);
     if (!bas_.value.trim()) { not.textContent = "Ödeve bir başlık yazın."; return; }
     if (!dosya.dosyalar.length) { not.textContent = "En az bir dosya ekleyin (“+ Dosya ekle”)."; return; }
     if (!sS.length && !sO.length) { not.textContent = "Ödevi en az bir sınıfa ya da öğrenciye verin."; return; }
     ver.disabled = true; not.textContent = "Kaydediliyor…";
-    try { const r = await q(sb.from("dosya_odev").insert({ ogretmen_id: OGT.id, baslik: bas_.value.trim(), aciklama: ack.value.trim() || null, son_gun: sg.value || null }).select().single());
+    try { const r = await q(sb.from("dosya_odev").insert(Object.assign({ ogretmen_id: OGT.id, baslik: bas_.value.trim(), aciklama: ack.value.trim() || null, son_gun: sg.value || null }, yayinEk(YD))).select().single());
       await q(sb.from("dosya_odev_atama").insert([...sS.map(x => ({ odev_id: r.id, sinif_id: x })), ...sO.map(x => ({ odev_id: r.id, ogrenci_id: x }))]));
-      const ok = await klasorDosyaYukle(odevKlasor(r.id), dosya.dosyalar, not);
-      bas_.value = ""; ack.value = ""; dosya.temizle(); ogrK.querySelectorAll("input").forEach(x => x.checked = false);
-      not.textContent = ok ? "Ödev verildi. Öğrenciler ana sayfalarında görür." : "Ödev verildi ama bazı dosyalar yüklenemedi: " + not.textContent; await yukleListe(); }
+      const P = ayir.aktif() ? ayir.parcalar() : [], ekF = await Promise.all(P.map(async (p, i) => new File([await dsBlob(p)], DS_AD(i), { type: "image/jpeg" })));
+      const ok = await klasorDosyaYukle(odevKlasor(r.id), [...dosya.dosyalar, ...ekF], not); let dsH = "";
+      if (P.length) { try { await q(sb.from("dosya_sinav").insert({ odev_id: r.id, soru_sayisi: P.length, secenek: ayir.secenek(), sure_dk: ayir.sure() })); await q(sb.from("dosya_sinav_anahtar").insert({ odev_id: r.id, anahtar: ayir.anahtar() })); } catch (e) { dsH = " Online test kaydedilemedi: " + hata369(e); } }
+      bas_.value = ""; ack.value = ""; dosya.temizle(); ayir.temizle(); ysd.sifirla(); ogrK.querySelectorAll("input").forEach(x => x.checked = false);
+      not.textContent = (ok ? (P.length ? `Ödev verildi. ${P.length} soru öğrencilerde soru soru online çözülür; PDF'i listeden alabilirsiniz.` : (YD ? `Ödev hazır; ${zamanYaz(YD)} itibarıyla öğrencilere gönderilecek.` : "Ödev verildi. Öğrenciler ana sayfalarında görür.")) : "Ödev verildi ama bazı dosyalar yüklenemedi: " + not.textContent) + dsH; await yukleListe(); }
     catch (e) { not.textContent = /dosya_odev|PGRST20[25]|does not exist/i.test(String(e && e.message)) ? "Dosya ödevi kurulmamış: Supabase'te 19_dosya_odev.sql çalıştırılmalı." : hataMetni(e); }
     ver.disabled = false; } } }, "Ödevi ver");
   yer.append(h("div", { class: "kart" }, h("h3", {}, "Yeni dosya ödevi"),
-    h("div", { class: "izgara i2" }, h("label", {}, "Başlık", bas_), h("label", {}, "Son gün", sg)), h("label", { style: "margin-top:10px" }, "Bu video ne ile ilgili? (öğrenci kartında, öğretmen adınızla birlikte otomatik görünür)", ack), dosya,
-    sec.el,
+    h("div", { class: "izgara i2" }, h("label", {}, "Başlık", bas_), h("label", {}, "Son gün", sg)), h("label", { style: "margin-top:10px" }, "Açıklama (isteğe bağlı; öğrenci kartında öğretmen adınızla birlikte görünür)", ack), dosya, ayir.el,
+    sec.el, ysd.el,
     h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px" }, ver, not)),
     h("div", { class: "kart" }, h("h3", {}, "Verilen dosya ödevleri"), liste));
   async function yukleListe() {
     liste.innerHTML = ""; liste.append(h("p", { class: "not" }, "Yükleniyor…"));
-    let D, I; try { [D, I] = await Promise.all([q(sb.from("dosya_odev").select("*, dosya_odev_atama(sinif_id, ogrenci_id)").eq("ogretmen_id", OGT.id).order("olusturma", { ascending: false })), q(sb.from("dosya_odev_indirme").select("odev_id, ogrenci_id"))]); }
+    let D, I, DS = {}, DC = []; try { [D, I] = await Promise.all([q(sb.from("dosya_odev").select("*, dosya_odev_atama(sinif_id, ogrenci_id)").eq("ogretmen_id", OGT.id).order("olusturma", { ascending: false })), q(sb.from("dosya_odev_indirme").select("odev_id, ogrenci_id"))]);
+      try { DS = Object.fromEntries((await q(sb.from("dosya_sinav").select("*"))).map(x => [x.odev_id, x])); DC = await q(sb.from("dosya_sinav_cevap").select("odev_id, yuzde")); } catch (e) {} }
     catch (e) { liste.innerHTML = ""; liste.append(h("p", { class: "ekran-yok" }, /dosya_odev|PGRST20[25]|does not exist/i.test(String(e && e.message)) ? "Dosya ödevi kurulmamış: Supabase'te 19_dosya_odev.sql çalıştırılmalı." : hataMetni(e))); return; }
     liste.innerHTML = ""; if (!D.length) liste.append(h("p", { class: "ekran-yok" }, "Henüz dosya ödevi verilmedi."));
     D.forEach(o => { const at = o.dosya_odev_atama || [], ind = I.filter(x => x.odev_id === o.id);
       const kim = [...at.filter(a => a.sinif_id).map(a => (SINIFLAR.find(x => x.id === a.sinif_id) || {}).ad || "sınıf"), at.filter(a => a.ogrenci_id).length ? `${at.filter(a => a.ogrenci_id).length} öğrenci` : null].filter(Boolean).join(", ");
       const indiren = OGR.filter(g => ind.some(x => x.ogrenci_id === g.id)), sinifta = OGR.filter(g => at.some(a => a.ogrenci_id === g.id || a.sinif_id === g.sinif_id));
       const dl = h("div", { class: "canli-dosya" });
-      klasorDosyalari(odevKlasor(o.id)).then(F => F.forEach(d => dl.append(h("button", { type: "button", class: "dosya-dug", on: { click: e => canliIndir(`${odevKlasor(o.id)}/${d.name}`, e.currentTarget) } }, `⬇ ${d.name} · ${boyutYaz(d.metadata?.size || 0)}`)))).catch(() => {});
+      klasorDosyalari(odevKlasor(o.id)).then(F => F.filter(d => !(DS[o.id] && DS_AD_RE.test(d.name))).forEach(d => dl.append(h("button", { type: "button", class: "dosya-dug", on: { click: e => canliIndir(`${odevKlasor(o.id)}/${d.name}`, e.currentTarget) } }, `⬇ ${d.name} · ${boyutYaz(d.metadata?.size || 0)}`)))).catch(() => {});
+      const ds = DS[o.id], dc = DC.filter(c => c.odev_id === o.id), dsOrt = dc.length ? Math.round(dc.reduce((a, c) => a + c.yuzde, 0) / dc.length) : null;
       const sil = h("button", { class: "btn", type: "button", on: { click: async e => { const b = e.currentTarget; if (!b.dataset.emin) { b.dataset.emin = 1; b.textContent = "Emin misiniz?"; return; } b.disabled = true;
         try { const F = await klasorDosyalari(odevKlasor(o.id)).catch(() => []); if (F.length) await odepo(DEPO).remove(F.map(d => `${odevKlasor(o.id)}/${d.name}`)); await q(sb.from("dosya_odev").delete().eq("id", o.id)); yukleListe(); }
         catch (er) { b.disabled = false; b.textContent = hataMetni(er); } } } }, "Kaldır");
       liste.append(h("div", { class: "satir", style: "flex-wrap:wrap" }, h("div", { class: "ad", style: "flex:1 1 260px" }, o.baslik, h("small", {}, `${kim || "atama yok"}${o.son_gun ? ` · son gün ${gun(o.son_gun)}` : ""} · verildi ${gun(o.olusturma)}${o.aciklama ? " · " + o.aciklama : ""}`), dl,
           indiren.length ? h("small", {}, `İndirenler (${SINIF ? SINIF.ad : ""}): ${indiren.map(g => `${g.numara} ${g.takma_ad}`).join(", ")}`) : null),
-        h("span", { class: "etiket e-mavi" }, sinifta.length ? `${indiren.length} / ${sinifta.length} indirdi` : `${ind.length} indirme`), sil)); });
+        ds ? h("span", { class: "etiket e-iyi" }, `online test · ${ds.soru_sayisi} soru · ${dc.length} çözdü${dsOrt != null ? ` · ort. %${dsOrt}` : ""}`) : h("span", { class: "etiket e-mavi" }, sinifta.length ? `${indiren.length} / ${sinifta.length} indirdi` : `${ind.length} indirme`),
+        yayinEtiket(o, "dosya_odev"), ds ? h("button", { class: "btn", type: "button", on: { click: () => dsOgtYazdir(o, ds) } }, "PDF") : null, ds ? h("button", { class: "btn", type: "button", on: { click: () => dsOgtSonuc(o, ds) } }, "Sonuçlar") : null, sil)); });
   }
   yukleListe();
 }
 // öğrenci: dosya ödevleri
 let DOSYA_ODEV = [], DOSYA_INDIR = new Set();
 async function dosyaOdevYukle() {
-  try { DOSYA_ODEV = await q(sb.from("dosya_odev").select("*").order("olusturma", { ascending: false })); DOSYA_INDIR = new Set((await q(sb.from("dosya_odev_indirme").select("odev_id"))).map(x => x.odev_id)); }
+  try { DOSYA_ODEV = await q(sb.from("dosya_odev").select("*").order("olusturma", { ascending: false })); DOSYA_INDIR = new Set((await q(sb.from("dosya_odev_indirme").select("odev_id"))).map(x => x.odev_id)); if (DOSYA_ODEV.length) await dsOgrYukle(); }
   catch (e) { DOSYA_ODEV = []; DOSYA_INDIR = new Set(); console.warn("dosya ödevleri okunamadı", e); }
 }
 function dosyaOdevSatir(o) {
   const gec = o.son_gun && o.son_gun < bugun(), dl = h("div", { class: "canli-dosya" }), et = h("span", { class: "etiket " + (DOSYA_INDIR.has(o.id) ? "e-iyi" : gec ? "e-zayif" : "e-mavi") }, DOSYA_INDIR.has(o.id) ? "indirildi" : gec ? "süresi geçti" : "dosya ödevi");
   klasorDosyalari(odevKlasor(o.id)).then(F => { if (!F.length) dl.append(h("span", { class: "not" }, "Dosya yok."));
-    F.forEach(d => dl.append(h("button", { type: "button", class: "dosya-dug", on: { click: async e => { await canliIndir(`${odevKlasor(o.id)}/${d.name}`, e.currentTarget);
+    F.filter(d => !(DOSYA_SINAV[o.id] && DS_AD_RE.test(d.name))).forEach(d => dl.append(h("button", { type: "button", class: "dosya-dug", on: { click: async e => { await canliIndir(`${odevKlasor(o.id)}/${d.name}`, e.currentTarget);
       if (!DOSYA_INDIR.has(o.id)) { DOSYA_INDIR.add(o.id); et.className = "etiket e-iyi"; et.textContent = "indirildi"; sb.rpc("dosya_odev_indirdim", { p_odev: o.id }).then(() => {}); } } } }, `⬇ ${d.name} · ${boyutYaz(d.metadata?.size || 0)}`))); })
     .catch(e => dl.append(h("span", { class: "not" }, hataMetni(e))));
-  return h("div", { class: "satir", style: "flex-wrap:wrap" }, h("div", { class: "ad", style: "flex:1 1 260px" }, o.baslik, h("small", {}, `${o.son_gun ? `son gün ${gun(o.son_gun)}` : "son gün yok"}${o.aciklama ? " · " + o.aciklama : ""}`), dl), et);
+  return h("div", { class: "satir", style: "flex-wrap:wrap" }, h("div", { class: "ad", style: "flex:1 1 260px" }, o.baslik, h("small", {}, `${o.son_gun ? `son gün ${gun(o.son_gun)}` : "son gün yok"}${o.aciklama ? " · " + o.aciklama : ""}`), dl), dsOgrDugme(o), et);
 }
 async function ogrYukle() {
   if (ONIZLEME) return ogrOnizleYukle();
@@ -3025,7 +3051,7 @@ const MENU = {
         ["hesap", "Hesabım", "profil", [["profil", "Profilim"], ["ogretmen", "Öğretmenlerim"], ["kredi", "Kredilerim"], ["tanitim", "Portal tanıtımı"]], "gri"]],
   /* 09.12.2026: Soru analizi Sınıfım'a, Yazılılar Ödev ve sınav'a, Rehberlik ayrı düğme, "Derslerim (video)" adı Videolarım */
   ogt: [["ana", "Ana sayfa", "ev", null, "mavi"], ["sinifim", "Sınıfım", "tablo", [["tablo", "Sınıf tablosu"], ["takip", "Öğrenci takibi"], ["analiz", "Soru analizi"], ["ogrenci", "Öğrenciler"]], "mavi"],
-        ["odevler", "Ödev ve sınav", "odev", [["odev", "Ödev ver"], ["sinav", "Sınav ve yaprak"], ["deneme", "Denemeler"], ["acik", "Açık uçlu"], ["yazili", "Yazılılar"]], "turuncu"],
+        ["odevler", "Ödev ve sınav", "odev", [["odev", "Ödev ver"], ["sinav", "Test hazırla"], ["yazili", "Yazılı"], ["deneme", "Deneme"], ["acik", "Açık uçlu"]], "turuncu"],
         ["plan", "Plan", "tablo", [["program", "Çalışma programları"], ["yillik", "Yıllık plan"]], "yesil"],
         ["canlilar", "Dersler", "canli", [["canli", "Canlı ders planı"], ["tahta", "Online tahta"], ["simulasyon", "Simülasyonlar"], ["ders", "Videolarım"], ["video", "Soru çözüm videoları"]], "turkuaz"],
         ["kaynaklar", "Özel İçerikler", "kaynak", [["kaynak", "Dosyalarım"], ["evrak", "Evrak şablonları"]], "mor"], ["rehber", "Rehberlik", "oynat", null, "yesil"], ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimler"]], "pembe"], ["profil", "Profilim", "profil", null, "gri"]],
@@ -3063,7 +3089,10 @@ function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayf
   if (mnav.children.length > 5) { const fazla = [...mnav.children].slice(4); fazla.forEach(e => e.remove());
     const aktifFazla = fazla.some(e => e.getAttribute && e.getAttribute("aria-current") === "page");
     mnav.append(h("button", { type: "button", class: "r-gri", "aria-current": aktifFazla ? "page" : false, on: { click: () => { const d = $("#dlg"), x = $("#dlgIc"); x.innerHTML = "";
-      x.append(h("div", { class: "diger-menu" }, h("h3", {}, "Menü"), ...fazla.map(e => { const k = e.cloneNode(true); k.removeAttribute("style"); if (e.tagName === "BUTTON") k.onclick = () => { d.close(); e.click(); }; return k; }), (ROL === "yon" || ROL === "ogt") && !ONIZLEME ? h("button", { type: "button", class: "r-gri", on: { click: () => { d.close(); cikis(); } } }, h("span", { class: "nav-ikon" }, ikon("cikis")), h("span", {}, "Çıkış")) : null));
+      x.append(h("div", { class: "diger-menu" }, h("h3", {}, "Menü"), ...fazla.map(e => { const k = e.cloneNode(true); k.removeAttribute("style"); if (e.tagName === "BUTTON") k.onclick = () => { d.close(); e.click(); }; return k; }),
+        /* 26.12.2026: telefonda görünüm (kullanıcı) değiştirme, Çıkış'ın üstünde */
+        YON_GERCEK ? (() => { const g = gorunumSec(); g.classList.add("diger-gorunum"); g.addEventListener("click", e => { if (e.target.closest("button")) d.close(); }, true); return g; })() : null,
+        (ROL === "yon" || ROL === "ogt") && !ONIZLEME ? h("button", { type: "button", class: "r-gri", on: { click: () => { d.close(); cikis(); } } }, h("span", { class: "nav-ikon" }, ikon("cikis")), h("span", {}, "Çıkış")) : null));
       try { d.showModal(); } catch (er) { d.setAttribute("open", ""); } } } }, h("span", { class: "nav-ikon" }, ikon("ucnokta")), h("span", {}, "Diğer"))); }
   const yan = h("aside", { class: "yan" }, h("div", { class: "marka" }, logo(), h("div", {}, h("h1", {}, "Keşfet ve Çöz"), h("small", {}, ROL === "ogr" ? (VELI_DON ? "Öğrenci · veli görünümü" : "Öğrenci") : ROL === "veli" ? "Veli paneli" : ROL === "yon" ? "Yönetim paneli" : "Öğretmen paneli"))), h("button", { type: "button", class: "ara-ac", title: "Her yerden ara (Ctrl+K)", on: { click: () => araAc() } }, ikon("ara"), "Ara", h("kbd", {}, "Ctrl K")), nav, kim, masa, gec);
   const ic = h("div", { class: "ic" }); const main = h("main", { class: "icerik" }, ic);
@@ -5175,18 +5204,19 @@ function sorulariSec(H, n, konular, zorluk) {   // konulara eşit dağıt; "Deng
 }
 // ---------- sınav sihirbazı (öğretmen) ----------
 async function ogtSinavSayfa(ic, yaprakModu) {
-  ic.append(bas(yaprakModu ? "Çalışma yaprağı" : "Sınav ve çalışma yaprağı", yaprakModu ? "Konu ve zorluk seç, havuzdan soru çekilsin; yaprağı yazdır." : "Havuzdan sınav kur, A-B kitapçığı bas; öğrenciler karekodla cevaplarını telefondan girsin."));
-  await a3Yukle(); if (!a3Kurulu(ic)) return;
+  ic.append(bas(yaprakModu ? "Çalışma yaprağı" : "Test hazırla", yaprakModu ? "Konu ve zorluk seç, havuzdan soru çekilsin; yaprağı yazdır." : "Fasikül ve soru bankası sorularından test kurun: her kazanımdan kaç soru çıkacağını yazın, A-B kitapçığı basın ya da seçtiğiniz öğrencilere online verin."));
+  if (!yaprakModu) ic.append(kaynakSerit("sinav"));
+  await a3Yukle(); if (!a3Kurulu(ic)) return; await hedefYukle();
   const sihir = h("div"); ic.append(sihir);
   const ac = (onceki) => { sihir.innerHTML = ""; sihir.append(sinavSihirbazi(onceki, yaprakModu, () => uygulama())); sihir.scrollIntoView({ block: "start", behavior: "smooth" }); };
-  if (!yaprakModu) ic.append(h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => ac(null) } }, "+ Yeni sınav"), h("button", { class: "btn", type: "button", on: { click: () => ac({ yaprak: true }) } }, "Çalışma yaprağı hazırla")));
+  if (!yaprakModu) ic.append(h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => ac(null) } }, "+ Yeni test"), h("button", { class: "btn", type: "button", on: { click: () => ac({ yaprak: true }) } }, "Çalışma yaprağı hazırla")));
   else ac({ yaprak: true });
   if (yaprakModu) return;
   const k = h("section", { class: "kart" }, h("h3", {}, `${SINIF.ad} · sınavlar`)); ic.append(k);
-  if (!SINAVLAR.length) k.append(bosEkran("✎", "Henüz sınav yok", "\"+ Yeni sınav\" ile havuzdan soru seçip ilk sınavını kur."));
+  if (!SINAVLAR.length) k.append(bosEkran("✎", "Henüz test yok", "\"+ Yeni test\" ile havuzdan soru seçip ilk testini kur."));
   SINAVLAR.forEach(s => { const C = Object.values(SINAV_CEVAP[s.id] || {}), ort = C.length ? Math.round(C.reduce((a, c) => a + c.yuzde, 0) / C.length) : null;
-    k.append(h("div", { class: "satir" }, h("div", { class: "ad" }, s.baslik, h("small", {}, `${s.sorular.length} soru${s.sure_dk ? ` · ${s.sure_dk} dk` : ""}${s.b_sira ? " · A-B kitapçık" : ""} · ${C.length}/${OGR.length} cevapladı${ort != null ? ` · ort. %${ort}` : ""}`)),
-      h("span", { class: "etiket " + (s.yayinda ? "e-iyi" : "e-gri") }, s.yayinda ? "Yayında" : "Taslak"),
+    k.append(h("div", { class: "satir" }, h("div", { class: "ad" }, s.baslik, h("small", {}, `${s.sorular.length} soru${s.sure_dk ? ` · ${s.sure_dk} dk` : ""}${s.b_sira ? " · A-B kitapçık" : ""} · ${C.length}/${aliciOgr(s).length} cevapladı${s.ogrenci_ids ? ` · ${s.ogrenci_ids.length} öğrenciye özel` : ""}${ort != null ? ` · ort. %${ort}` : ""}`)),
+      h("span", { class: "etiket " + (s.yayinda ? "e-iyi" : "e-gri") }, s.yayinda ? (ileride(s.yayin) ? "Zamanlı" : "Yayında") : "Taslak"), yayinEtiket(s, "sinav"),
       h("button", { class: "btn ana", type: "button", on: { click: () => sinavYazdir(s, "A") } }, "Yazdır A"), s.b_sira ? h("button", { class: "btn", type: "button", on: { click: () => sinavYazdir(s, "B") } }, "Yazdır B") : null,
       h("button", { class: "btn", type: "button", on: { click: () => sinavAnahtarYazdir(s) } }, "Cevap anahtarı"),
       h("button", { class: "btn", type: "button", on: { click: () => sinavSonuc(s) } }, "Sonuçlar"),
@@ -5196,7 +5226,7 @@ async function ogtSinavSayfa(ic, yaprakModu) {
 function sinavSihirbazi(o, yaprak, bitince) {
   o = o || {}; const kap = h("section", { class: "kart sihirbaz", "data-katla": "yok" });
   const K = VERI.filter(f => !f.ek && fBrans(f) === BRANS && fSev(f) === aktifSeviye());
-  const D = { konular: [], tipler: ["F", "S", "B"], zorluk: "", n: 20, sure: 40, baslik: "", b: true, sorular: [], cevapAnahtari: true, tur: depo.al("sih_tur", "yazili") === "deneme" ? "deneme" : "yazili", adet: {} };
+  const D = { konular: [], tipler: ["F", "S", "B"], zorluk: "", n: 20, sure: 40, baslik: "", b: true, sorular: [], cevapAnahtari: true, tur: "yazili", adet: {} };   /* 27.12.2026: test her zaman kazanım başına soru sayısıyla kurulur (yazılı ve deneme kendi sayfalarında) */
   let adim = 1; const ust = h("div", { class: "sih-adim", role: "tablist" }), gov = h("div"), alt = h("div", { class: "ok-alt", style: "justify-content:space-between" });
   const ADIM = ["Konular", "Ayarlar", "Önizleme", yaprak ? "Yazdır" : "Kaydet"];
   const ciz = () => { ust.innerHTML = ""; ADIM.forEach((a, i) => ust.append(h("button", { type: "button", role: "tab", "aria-selected": String(adim === i + 1), disabled: i + 1 > adim && !(i === 1 && D.konular.length) && !(i >= 2 && D.sorular.length), on: { click: () => { adim = i + 1; ciz(); } } }, h("b", {}, String(i + 1)), a)));
@@ -5209,7 +5239,8 @@ function sinavSihirbazi(o, yaprak, bitince) {
     const say = h("span", { class: "not", role: "status" }), ileri = h("button", { class: "btn ana", type: "button", on: { click: () => { adim = 2; ciz(); } } }, "Ayarlar →");
     const sekme = h("div", { class: "sekme", role: "tablist", style: "margin:0 0 10px" }, ...[["yazili", yaprak ? "Kazanım başına soru sayısı" : "Yazılı mantığı · kazanım başına soru"], ["deneme", yaprak ? "Konular seç, toplam ver" : "Deneme mantığı · toplam soru, konulara dağıt"]].map(([k, a]) =>
       h("button", { type: "button", role: "tab", "aria-selected": String(tur === k), on: { click: () => { if (D.tur === k) return; D.tur = k; depo.yaz("sih_tur", k); D.konular = []; D.adet = {}; D.sorular = []; ciz(); } } }, a)));
-    const tipler = h("div", { style: "display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px" }, ...HAVUZ_TIP.map(([t, a]) => { const c = h("input", { type: "checkbox", checked: D.tipler.includes(t) }); c.onchange = () => { D.tipler = c.checked ? [...D.tipler, t] : D.tipler.filter(x => x !== t); ciz(); }; return h("label", { class: "secim" }, c, " " + a); }));
+    const ks = new Set([D.tipler.includes("F") ? "F" : null, D.tipler.some(t => t !== "F") ? "S" : null].filter(Boolean));
+    const tipler = kaynakSecici(ks, () => { D.tipler = [...(ks.has("F") ? ["F"] : []), ...(ks.has("S") ? ["S", "B", "SB"] : [])]; D.adet = {}; D.konular = []; ciz(); });
     const temalar = []; K.forEach(f => { const tk = `${f.dizi}|${f.tema_no}`; let g = temalar.find(x => x.k === tk); if (!g) temalar.push(g = { k: tk, ad: f.dizi === "LGS" ? `LGS · Ünite ${f.tema_no} · ${f.tema}` : `Tema ${f.tema_no} · ${f.tema}`, L: [] }); g.L.push(f); });
     const rozet = {}, girdi = {}, kutu = {};
     const guncelle = () => {
@@ -5236,9 +5267,9 @@ function sinavSihirbazi(o, yaprak, bitince) {
       : h("div", { class: "yz-arac" }, h("b", {}, "Konular"), h("span", { style: "display:flex;gap:6px;flex-wrap:wrap" },
         h("button", { class: "btn ince", type: "button", on: { click: () => { K.forEach(f => { const c = kutu[f.kod]; if (c && !c.disabled) c.checked = true; }); D.konular = K.filter(f => kutu[f.kod] && kutu[f.kod].checked).map(f => f.kod); guncelle(); } } }, "Hepsini seç"),
         h("button", { class: "btn ince", type: "button", on: { click: () => { K.forEach(f => { if (kutu[f.kod]) kutu[f.kod].checked = false; }); D.konular = []; guncelle(); } } }, "Temizle")));
-    gov.append(h("p", { class: "not", style: "margin:0 0 8px" }, `${SINIF.ad} · ${BRANS_AD[BRANS] || BRANS} · ${aktifSeviye()}. sınıf konuları`), sekme, tipler, toplu, liste); alt.append(say, ileri); guncelle(); }
+    gov.append(h("p", { class: "not", style: "margin:0 0 8px" }, `${SINIF.ad} · ${BRANS_AD[BRANS] || BRANS} · ${aktifSeviye()}. sınıf konuları`), tipler, toplu, liste); alt.append(say, ileri); guncelle(); }
   function adim2() {
-    const bs = h("input", { value: D.baslik || (yaprak ? "Çalışma yaprağı" : D.tur === "yazili" ? "Yazılı sınav" : "Deneme sınavı"), maxlength: "120" }), zr = h("select", {}, h("option", { value: "" }, "Hepsi"), h("option", { value: "D" }, "Dengeli (kolay-orta-zor)"), ...Object.entries(ZORLUK).map(([k, a]) => h("option", { value: k }, a)));
+    const bs = h("input", { value: D.baslik || (yaprak ? "Çalışma yaprağı" : "Test"), maxlength: "120" }), zr = h("select", {}, h("option", { value: "" }, "Hepsi"), h("option", { value: "D" }, "Dengeli (kolay-orta-zor)"), ...Object.entries(ZORLUK).map(([k, a]) => h("option", { value: k }, a)));
     zr.value = D.zorluk; const nn = h("input", { type: "number", min: "1", max: "60", value: D.n, style: "width:90px" }), sr = h("input", { type: "number", min: "0", max: "300", value: D.sure, style: "width:90px" });
     const b = h("input", { type: "checkbox", checked: D.b }), ca = h("input", { type: "checkbox", checked: D.cevapAnahtari }), bilg = h("p", { class: "not" });
     const yz = D.tur === "yazili", top = () => D.konular.reduce((a, k) => a + (D.adet[k] || 0), 0); if (yz) { nn.value = String(top()); nn.disabled = true; }
@@ -5270,12 +5301,277 @@ function sinavSihirbazi(o, yaprak, bitince) {
     const d = h("p", { class: "not", role: "status" }), konuSay = new Set(D.sorular.map(s => s.k)).size;
     gov.append(h("div", { class: "satir" }, h("div", { class: "ad" }, D.baslik || "Başlıksız", h("small", {}, `${D.sorular.length} soru · ${konuSay} konu${!yaprak && D.sure ? ` · ${D.sure} dk` : ""}${!yaprak && D.b ? " · A-B kitapçık" : ""}`))));
     if (yaprak) { gov.append(h("p", { class: "not" }, "Çalışma yaprağı kaydedilmez; yazdırıp dağıtabilir ya da PDF olarak saklayabilirsiniz.")); alt.append(h("button", { class: "btn", type: "button", on: { click: () => { adim = 3; ciz(); } } }, "← Önizleme"), h("button", { class: "btn ana", type: "button", on: { click: () => yaprakYazdir(D) } }, "Yazdır / PDF")); return; }
-    const kaydet = async (yayinda) => { d.textContent = "Kaydediliyor…"; const n = D.sorular.length, A = Array.from({ length: n }, (_, i) => i + 1), bs = D.b && n > 1 ? karistir(A) : null;
-      try { const s = await q(sb.from("sinav").insert({ ogretmen_id: OGT.id, sinif_id: SINIF.id, baslik: D.baslik || "Sınav", sure_dk: D.sure || null, sorular: D.sorular.map(x => ({ t: x.t, n: x.n })), b_sira: bs, yayinda }).select().single());
-        bilgi(`<h3 style="margin-bottom:6px">Sınav kaydedildi</h3><p>${yayinda ? `${kac(SINIF.ad)} öğrencileri Ödevlerim'de görür; kâğıttaki karekodu okutup cevaplarını telefondan girer.` : "Taslak olarak kaydedildi; hazır olunca listeden \"Yayınla\" deyin."}</p>`); bitince && bitince(s); }
-      catch (e) { d.textContent = hataMetni(e); } };
-    alt.append(h("button", { class: "btn", type: "button", on: { click: () => { adim = 3; ciz(); } } }, "← Önizleme"), d, h("span", { style: "display:flex;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn", type: "button", on: { click: () => kaydet(false) } }, "Taslak kaydet"), h("button", { class: "btn ana", type: "button", on: { click: () => kaydet(true) } }, `Kaydet ve ${SINIF.ad} sınıfına yayınla`))); }
-  kap.append(h("h3", {}, o.yaprak ? "Çalışma yaprağı" : "Yeni sınav"), ust, gov, alt); ciz(); return kap;
+    const hs = hedefSecici(x => SINIF && x.id === SINIF.id, () => false), hoz = h("p", { class: "not" }), hozY = () => { hoz.textContent = `Alıcı: ${hedefYazi(hedefKayit(hs))}`; }; hs.el.addEventListener("change", hozY); hozY();
+    gov.append(h("h4", { style: "margin:12px 0 2px" }, "Kime verilecek?"), h("p", { class: "not", style: "margin:0" }, "Sınıfın tamamını, tek bir öğrenciyi ya da birkaç öğrenciyi seçin. Online çözer ya da kâğıttaki karekodla cevaplarını girer."), hs.el, hoz); const ys = yayinSecici(); gov.append(ys.el);
+    const kaydet = async (yayinda) => { const K = hedefKayit(hs); if (!hedefOgrenciler(K).length) { d.textContent = "Testi en az bir sınıfa ya da öğrenciye verin."; return; } if (yayinda && ys.hata()) { d.textContent = ys.hata(); return; } const Y = yayinda ? ys.deger() : null;
+      d.textContent = "Kaydediliyor…"; const n = D.sorular.length, A = Array.from({ length: n }, (_, i) => i + 1), bs = D.b && n > 1 ? karistir(A) : null;
+      const ortak = { ogretmen_id: OGT.id, baslik: D.baslik || "Test", sure_dk: D.sure || null, sorular: D.sorular.map(x => ({ t: x.t, n: x.n })), b_sira: bs, yayinda, ...yayinEk(Y) };
+      try { const R = await q(sb.from("sinav").insert(K.map(k => Object.assign({ sinif_id: k.sinif_id }, ortak, k.ogrenci_ids ? { ogrenci_ids: k.ogrenci_ids } : {}))).select());
+        bilgi(`<h3 style="margin-bottom:6px">Test kaydedildi</h3><p>${yayinda ? `Alıcı: ${kac(hedefYazi(K))}.${Y ? ` Gönderim: ${kac(zamanYaz(Y))}.` : ""} Öğrenciler Ödevlerim'de görür; kâğıttaki karekodu okutup cevaplarını telefondan da girebilir.` : "Taslak olarak kaydedildi; hazır olunca listeden \"Yayınla\" deyin."}</p>`); bitince && bitince(R && R[0]); }
+      catch (e) { d.textContent = hata369(e); } };
+    alt.append(h("button", { class: "btn", type: "button", on: { click: () => { adim = 3; ciz(); } } }, "← Önizleme"), d, h("span", { style: "display:flex;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn", type: "button", on: { click: () => kaydet(false) } }, "Taslak kaydet"), h("button", { class: "btn ana", type: "button", on: { click: () => kaydet(true) } }, "Kaydet ve yayınla"))); }
+  kap.append(h("h3", {}, o.yaprak ? "Çalışma yaprağı" : "Yeni test"), ust, gov, alt); ciz(); return kap;
+}
+// ====================== 27.12.2026: Ödev ve sınav düzeni (güncelleme 146) ======================
+// Kaynaklar: Ödev → fasikül ve soru bankası testleri · Test hazırla → aynı kaynaklardan karma test (kâğıt + online)
+// · Yazılı → yalnız açık uçlu sorular · Deneme → deneme havuzu · Dosyadan → yüklenen soru dosyası soru soru ayrılır.
+// Kime verileceği her hazırlama sayfasında seçilir: sınıfın tamamı, tek öğrenci ya da birkaç öğrenci (hedefSecici).
+const KUR_369 = "Kişiye özel atama, öğretmen yazılısı ve dosyadan test için Supabase'te 369_atama_kaynak_duzeni.sql çalıştırılmalı.";
+const eksik369 = e => /ogrenci_ids|ogretmen_id|dosya_sinav|ogt_yazili_ver|yazili_cozum_ogt|column .* does not exist|schema cache|PGRST20[0-9]/i.test(String(e && (e.message || e)));
+// 27.12.2026 (güncelleme 147): zamanlı gönderim. Öğretmen boş zamanında hazırlar; seçtiği tarih ve saatte öğrenciye görünür.
+const KUR_370 = "Zamanlı gönderim için Supabase'te 370_zamanli_gonderim.sql çalıştırılmalı.";
+const zamanYaz = t => new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", weekday: "short", hour: "2-digit", minute: "2-digit" });
+const ileride = t => !!t && new Date(t).getTime() > Date.now();
+function yayinSecici(ilk) {
+  const ad = "yay" + Math.random().toString(36).slice(2), hemen = h("input", { type: "radio", name: ad }), sonra = h("input", { type: "radio", name: ad });
+  const yerel = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 16); };
+  const yarin = new Date(); yarin.setDate(yarin.getDate() + 1); yarin.setHours(8, 30, 0, 0);
+  const zt = h("input", { type: "datetime-local", step: "300", value: yerel(ileride(ilk) ? new Date(ilk) : yarin), min: yerel(new Date()), "aria-label": "Gönderim zamanı" });
+  const bilgi_ = h("small", { class: "not" }); const g = () => { zt.disabled = !sonra.checked; bilgi_.textContent = sonra.checked && zt.value ? `Öğrenciler ${zamanYaz(new Date(zt.value))} itibarıyla görür; o zamana kadar yalnız siz görürsünüz.` : "Kaydedince öğrenciler hemen görür."; };
+  (ileride(ilk) ? sonra : hemen).checked = true; [hemen, sonra, zt].forEach(x => x.addEventListener("change", g)); zt.addEventListener("input", g); g();
+  const el = h("div", { class: "yayin-sec", role: "group", "aria-label": "Ne zaman gönderilsin?" }, h("b", {}, "Ne zaman gönderilsin?"),
+    h("label", { class: "secim" }, hemen, " Hemen"), h("label", { class: "secim" }, sonra, " Şu zamanda:"), zt, bilgi_);
+  return { el, deger: () => sonra.checked && zt.value ? new Date(zt.value).toISOString() : null,
+    hata: () => sonra.checked && (!zt.value || new Date(zt.value).getTime() <= Date.now() + 60000) ? "Gönderim zamanı ileri bir tarih ve saat olmalı." : null,
+    sifirla: () => { hemen.checked = true; g(); } };
+}
+const yayinEk = y => y ? { yayin: y } : {};
+// listelerde: zamanı gelmemişse etiket + "Şimdi gönder"
+function yayinEtiket(r, tablo, idler) {
+  if (!r || !ileride(r.yayin)) return null;
+  return h("span", { style: "display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap" }, h("span", { class: "etiket e-orta" }, `⏰ ${zamanYaz(r.yayin)}`),
+    tablo ? h("button", { class: "btn ince", type: "button", on: { click: async e => { const b = e.currentTarget; b.disabled = true;
+      try { await q(sb.from(tablo).update({ yayin: null }).in("id", idler || [r.id])); uygulama(); } catch (er) { b.disabled = false; b.textContent = hata369(er); } } } }, "Şimdi gönder") : null);
+}
+const hata369 = e => /yayin/i.test(String(e && (e.message || e))) ? KUR_370 : eksik369(e) ? KUR_369 : /duplicate key|odevler_sinif_test_tum|unique/i.test(String(e && (e.message || e))) ? "Bu test seçilen sınıfın tamamına zaten verilmiş." : hataMetni(e);
+// seçimden kayıt listesi: [{ sinif_id, ogrenci_ids }] (ogrenci_ids null = sınıfın tamamı; tek tek seçilenler sınıflarına göre gruplanır)
+function hedefKayit(sec) {
+  const H = HEDEF || { S: SINIFLAR, O: OGR }, G = {};
+  sec.ogrenciler().forEach(id => { const o = H.O.find(x => x.id === id); if (o && o.sinif_id) (G[o.sinif_id] = G[o.sinif_id] || []).push(id); });
+  return [...sec.siniflar().map(s => ({ sinif_id: s, ogrenci_ids: null })), ...Object.entries(G).map(([s, L]) => ({ sinif_id: s, ogrenci_ids: L }))];
+}
+const hedefOgrenciler = K => { const H = HEDEF || { S: SINIFLAR, O: OGR }; return [...new Set(K.flatMap(k => k.ogrenci_ids || H.O.filter(o => o.sinif_id === k.sinif_id).map(o => o.id)))]; };
+function hedefYazi(K) {
+  const H = HEDEF || { S: SINIFLAR, O: OGR }, ad = id => (H.S.find(s => s.id === id) || SINIFLAR.find(s => s.id === id) || {}).ad || "sınıf";
+  const tek = K.filter(k => k.ogrenci_ids).reduce((a, k) => a + k.ogrenci_ids.length, 0);
+  const L = [...K.filter(k => !k.ogrenci_ids).map(k => `${ad(k.sinif_id)} (tamamı)`), tek ? `${tek} öğrenci` : null].filter(Boolean);
+  return L.length ? `${L.join(", ")} · toplam ${hedefOgrenciler(K).length} öğrenci` : "kimse seçilmedi";
+}
+// bu sınıftaki alıcılar: kayıtta öğrenci listesi varsa yalnız onlar
+const aliciOgr = r => r && r.ogrenci_ids ? OGR.filter(o => r.ogrenci_ids.includes(o.id)) : OGR;
+const kaynakSerit = aktif => h("div", { class: "kaynak-serit", role: "note" }, h("span", {}, "Kaynaklar:"),
+  ...[["odev", "Ödev", "fasikül ve soru bankası"], ["sinav", "Test", "fasikül ve soru bankası"], ["yazili", "Yazılı", "açık uçlu sorular"], ["deneme", "Deneme", "deneme havuzu"]]
+    .map(([s, a, k]) => h(s === aktif ? "b" : "span", {}, `${a}: ${k}`)));
+// test türü → kaynak (F: fasikül; S, B, SB: soru bankası)
+const kaynakTip = t => t && t.tip === "F" ? "F" : "S";
+const KAYNAKLAR = [["F", "Fasikül"], ["S", "Soru bankası"]];
+function kaynakSecici(sec, degisti) {   // sec: Set("F","S"); en az biri seçili kalır
+  return h("div", { class: "kaynak-sec", role: "group", "aria-label": "Kaynak" }, h("b", {}, "Kaynak"), ...KAYNAKLAR.map(([k, a]) => { const c = h("input", { type: "checkbox", checked: sec.has(k) });
+    c.onchange = () => { if (!c.checked && sec.size === 1) { c.checked = true; return; } c.checked ? sec.add(k) : sec.delete(k); degisti(); }; return h("label", { class: "secim" }, c, " " + a); }));
+}
+
+// ---------- dışarıdan dosya → soru soru ----------
+// PDF'in yazı katmanındaki soru numaraları (1. 2) …) sırayla aranır; iki sütunlu sayfalar sütun sütun okunur. Her soru görsel olarak kesilir.
+// Yazı katmanı yoksa (taranmış dosya) ya da resim yüklendiyse her sayfa/resim bir parça olur. Öğretmen parçaları birleştirir ya da siler.
+const DS_OLCEK = 2, DS_AD = i => `soru-${String(i + 1).padStart(2, "0")}.jpg`, DS_AD_RE = /^soru-\d{2,3}\.jpg$/i;
+function dsBos(cx, x0, y0, w, hh) {   // bölgedeki boş (beyaz) kenarları kırpar → { x, y, w, h } ya da null
+  if (w < 4 || hh < 4) return null; const d = cx.getImageData(x0, y0, w, hh).data, dolu = (x, y) => { const i = (y * w + x) * 4; return d[i] < 225 || d[i + 1] < 225 || d[i + 2] < 225; };
+  let ust = -1, alt = -1, sol = w, sag = -1;
+  for (let y = 0; y < hh; y++) for (let x = 0; x < w; x += 2) if (dolu(x, y)) { if (ust < 0) ust = y; alt = y; if (x < sol) sol = x; if (x > sag) sag = x; }
+  if (ust < 0) return null; const P = 8;
+  return { x: Math.max(0, x0 + sol - P), y: Math.max(0, y0 + ust - P), w: Math.min(w - sol + P, sag - sol + 2 * P), h: Math.min(hh - ust + P, alt - ust + 2 * P) };
+}
+function dsKes(cv, x0, y0, x1, y1) { const cx = cv.getContext("2d"), X0 = Math.max(0, Math.round(x0)), Y0 = Math.max(0, Math.round(y0)), W = Math.min(cv.width, Math.round(x1)) - X0, H = Math.min(cv.height, Math.round(y1)) - Y0;
+  const b = dsBos(cx, X0, Y0, W, H); if (!b) return null; const c = document.createElement("canvas"); c.width = b.w; c.height = b.h;
+  const k = c.getContext("2d"); k.fillStyle = "#fff"; k.fillRect(0, 0, b.w, b.h); k.drawImage(cv, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h); return c; }
+function dsBirlestir(L) {   // canvasları alt alta koyar
+  L = L.filter(Boolean); if (L.length === 1) return L[0]; const W = Math.max(...L.map(c => c.width)), H = L.reduce((a, c) => a + c.height + 6, -6);
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const k = c.getContext("2d"); k.fillStyle = "#fff"; k.fillRect(0, 0, W, H); let y = 0; L.forEach(x => { k.drawImage(x, 0, y); y += x.height + 6; }); return c; }
+async function dsResimCanvas(f) { const u = URL.createObjectURL(f); try { const im = await new Promise((ok, red) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => red(new Error(`${f.name} açılamadı.`)); i.src = u; });
+  const c = document.createElement("canvas"), olc = Math.min(1, 1600 / im.naturalWidth); c.width = Math.round(im.naturalWidth * olc); c.height = Math.round(im.naturalHeight * olc);
+  const k = c.getContext("2d"); k.fillStyle = "#fff"; k.fillRect(0, 0, c.width, c.height); k.drawImage(im, 0, 0, c.width, c.height); return c; } finally { URL.revokeObjectURL(u); } }
+async function dsAyir(F, yaz) {   // F: File[] (PDF ve/veya resim) → { parcalar: [{ cv, pw }], anahtar: { no: harf }, yaziYok }
+  const parcalar = [], anahtar = {}; let yaziYok = false;
+  for (const f of F) {
+    if (/^image\//.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name)) { yaz(`${f.name} okunuyor…`); const c = await dsResimCanvas(f), b = dsKes(c, 0, 0, c.width, c.height); if (b) parcalar.push({ cv: b, pw: 1768 / 884 * b.width }); continue; }
+    if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) continue;
+    const L = await pdfjsYukle(), pdf = await L.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, P = []; let metin = "";
+    for (let p = 1; p <= pdf.numPages; p++) { yaz(`${f.name}: sayfa ${p}/${pdf.numPages} okunuyor…`);
+      const pg = await pdf.getPage(p), vp = pg.getViewport({ scale: DS_OLCEK }), cv = document.createElement("canvas"); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+      const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); await pg.render({ canvasContext: cx, viewport: vp }).promise;
+      const I = ((await pg.getTextContent()).items || []).filter(it => it.str && it.str.trim()).map(it => { const [x, y] = vp.convertToViewportPoint(it.transform[4], it.transform[5]); return { s: it.str, x, y, h: (Math.hypot(it.transform[2], it.transform[3]) || 10) * DS_OLCEK }; });
+      metin += " " + I.map(i => i.s).join(" "); P.push({ cv, I, W: cv.width, H: cv.height, p }); }
+    // cevap anahtarı: "Cevap anahtarı" yazısından sonraki "1. A 2-C 3) D" biçimleri
+    const ca = metin.search(/cevap\s*anahtar/i); if (ca >= 0) { const re = /(\d{1,3})\s*[.)\-:]?\s*([A-E])(?![A-Za-zÇĞİÖŞÜçğıöşü])/g; let m; const t = metin.slice(ca); while ((m = re.exec(t))) if (!anahtar[+m[1]]) anahtar[+m[1]] = m[2]; }
+    // soru numarası adayları
+    const A = []; P.forEach((pg, pi) => pg.I.forEach((it, k) => { let n = null; const m = it.s.match(/^\s*(\d{1,3})\s*[.)]/);
+      if (m) n = +m[1]; else if (/^\s*\d{1,3}\s*$/.test(it.s)) { const s2 = pg.I[k + 1]; if (s2 && /^\s*[.)]/.test(s2.s) && Math.abs(s2.y - it.y) < it.h) n = +it.s.trim(); }
+      if (!n) return; const kol = it.x < pg.W * 0.2 ? 0 : it.x > pg.W * 0.4 && it.x < pg.W * 0.66 ? 1 : -1;
+      if (kol >= 0 && it.y > pg.H * 0.04 && it.y < pg.H * 0.96) A.push({ n, pi, kol, x: it.x, y: it.y, h: it.h }); }));
+    A.sort((a, b) => a.pi - b.pi || a.kol - b.kol || a.y - b.y);
+    const ilk = A.some(a => a.n === 1) ? 1 : A.length ? Math.min(...A.map(a => a.n)) : 1, S = []; let bek = ilk;
+    A.forEach(a => { if (a.n !== bek) return; const once = S.filter(s => s.pi === a.pi && s.kol === a.kol); if (once.length && Math.abs(a.x - Math.min(...once.map(s => s.x))) > 40 * DS_OLCEK) return; S.push(a); bek++; });
+    if (!S.length) { yaziYok = true; P.forEach(pg => { const b = dsKes(pg.cv, 0, pg.H * 0.03, pg.W, pg.H * 0.97); if (b) parcalar.push({ cv: b, pw: pg.W }); }); continue; }
+    const soru = S.map(() => []);
+    P.forEach((pg, pi) => { const B = S.map((s, i) => ({ s, i })).filter(z => z.s.pi === pi); if (!B.length) return;
+      const iki = B.some(z => z.s.kol === 1), ayr = iki ? Math.min(pg.W / 2, Math.min(...B.filter(z => z.s.kol === 1).map(z => z.s.x)) - 6 * DS_OLCEK) : pg.W;
+      const ustS = pg.H * 0.045, altS = pg.H * 0.955;
+      [0, 1].forEach(kol => { if (kol && !iki) return; const x0 = kol ? ayr : 0, x1 = kol ? pg.W : ayr, K = B.filter(z => z.s.kol === kol);
+        const tepe = z => z.s.y - z.s.h * 1.15 - 4 * DS_OLCEK;
+        // sütunun başında, ilk sorudan önce kalan parça: bir önceki sorunun devamı (ilk sayfanın başlığı hariç)
+        const ilkY = K.length ? tepe(K[0]) : altS, onceki = K.length ? K[0].i - 1 : Math.max(-1, ...B.filter(z => z.s.kol === 0).map(z => z.i));
+        if (onceki >= 0 && (pi > 0 || kol === 1) && ilkY - ustS > 30 * DS_OLCEK) { const c = dsKes(pg.cv, x0, ustS, x1, ilkY); if (c && c.height > 30 * DS_OLCEK) soru[onceki].push(c); }
+        K.forEach((z, j) => { const y1 = j + 1 < K.length ? tepe(K[j + 1]) : altS; const c = dsKes(pg.cv, x0, tepe(z), x1, y1); if (c) soru[z.i].push(c); }); }); });
+    soru.forEach((L, i) => { const c = dsBirlestir(L); if (c) parcalar.push({ cv: c, pw: P[S[i].pi].W }); });
+  }
+  return { parcalar, anahtar, yaziYok };
+}
+const dsSrc = p => p.src || (p.src = p.cv.toDataURL("image/jpeg", 0.9));
+const dsBlob = p => new Promise(ok => p.cv.toBlob(b => ok(b), "image/jpeg", 0.88));
+async function dsYazdir(baslik, L, anahtar) {   // L: [{ src, olcek }]
+  baskiSecenek(baslik, async adet => {
+    const ilk = `<div class="bas"><div><div class="m">KEŞFET VE ÇÖZ · TEST</div><h1>${kac(baslik)}</h1><div>${L.length} soru</div></div></div><div class="kim"><span>Ad Soyad:</span><span>Okul no:</span><span>Sınıf:</span></div>`;
+    let html = await sayfaDuzeni(L.map((x, i) => ({ src: x.src, no: i + 1, olcek: x.olcek || 1 })), { adet, ilkUst: ilk, ust: `<div class="ust2"><span>${kac(baslik)}</span><span></span></div>`, alt: `Keşfet ve Çöz · ${baslik}` });
+    if (anahtar) html += `<section class="a4"><div class="a4-ust" style="height:20mm"><h2 style="margin:0">Cevap anahtarı · ${kac(baslik)}</h2></div><div style="padding:0 12mm;columns:4;font:600 14px/2 monospace">${anahtar.split("").map((c, i) => `<div>${i + 1}. ${c}</div>`).join("")}</div></section>`;
+    a4Ac(baslik, html); });
+}
+// öğretmen: dosya ödevi formundaki "soru soru ayır" bölümü
+function dsPanel(dosyalar, baslik) {
+  let P = [], sec = depo.al("ds_secenek", 4); const C = [];
+  const ac = h("input", { type: "checkbox" }), kutu = h("div", { class: "ds-kutu", hidden: true }), durum = h("p", { class: "not", role: "status" }), izg = h("div", { class: "ds-izgara" });
+  const secS = h("select", { "aria-label": "Şık sayısı" }, h("option", { value: "4" }, "4 şık (A–D)"), h("option", { value: "5" }, "5 şık (A–E)")); secS.value = String(sec);
+  const sure = h("input", { type: "number", min: "0", max: "300", value: "0", style: "width:80px", "aria-label": "Süre" }), hizli = h("input", { placeholder: "örn. ABDCA…", maxlength: "100", style: "width:180px;text-transform:uppercase", "aria-label": "Cevap anahtarı" });
+  const harf = () => "ABCDE".slice(0, sec).split("");
+  const ciz = () => { izg.innerHTML = ""; P.forEach((p, i) => { const s = h("select", { "aria-label": `${i + 1}. sorunun cevabı` }, h("option", { value: "" }, "–"), ...harf().map(x => h("option", { value: x }, x))); s.value = harf().includes(C[i]) ? C[i] : ""; s.onchange = () => { C[i] = s.value; say(); };
+      izg.append(h("div", { class: "ds-parca" }, h("div", { class: "ds-ust" }, h("b", { class: "sayi" }, `${i + 1}.`), s,
+        h("button", { class: "btn ince", type: "button", disabled: !i, title: "Bu parçayı bir önceki sorunun altına ekler", on: { click: () => { P[i - 1] = { cv: dsBirlestir([P[i - 1].cv, p.cv]), pw: P[i - 1].pw }; P.splice(i, 1); C.splice(i, 1); ciz(); } } }, "Öncekiyle birleştir"),
+        h("button", { class: "btn ince", type: "button", on: { click: () => { P.splice(i, 1); C.splice(i, 1); ciz(); } } }, "Sil")),
+        h("img", { src: dsSrc(p), alt: `${i + 1}. soru`, loading: "lazy" }))); }); say(); };
+  const say = () => { const tam = P.filter((_, i) => harf().includes(C[i])).length; durum.textContent = P.length ? `${P.length} soru · cevap anahtarı ${tam}/${P.length}${tam < P.length ? " · online çözüm için anahtarın tamamı gerekli" : ""}` : ""; };
+  secS.onchange = () => { sec = +secS.value; depo.yaz("ds_secenek", sec); ciz(); };
+  const uygula = h("button", { class: "btn ince", type: "button", on: { click: () => { hizli.value.toUpperCase().replace(/[^A-E]/g, "").split("").forEach((x, i) => { if (i < P.length) C[i] = x; }); ciz(); } } }, "Uygula");
+  const ayirB = h("button", { class: "btn ana", type: "button", on: { click: async () => {
+    const F = (dosyalar() || []).filter(f => /\.(pdf|png|jpe?g|webp)$/i.test(f.name)); if (!F.length) { durum.textContent = "Önce yukarıdan bir PDF ya da soru resimleri ekleyin."; return; }
+    ayirB.disabled = true; try { const r = await dsAyir(F, t => { durum.textContent = t; }); P = r.parcalar; C.length = 0; P.forEach((_, i) => { C[i] = r.anahtar[i + 1] || ""; });
+      ciz(); if (!P.length) durum.textContent = "Dosyada soru bulunamadı.";
+      else if (r.yaziYok) durum.textContent += " · Dosyada yazı katmanı yok (taranmış olabilir); her sayfa bir parça olarak alındı."; else if (Object.keys(r.anahtar).length) durum.textContent += " · Cevap anahtarı dosyadan okundu, kontrol edin."; }
+    catch (e) { durum.textContent = hataMetni(e); } ayirB.disabled = false; } } }, "Soruları ayır");
+  const onizle = h("button", { class: "btn", type: "button", on: { click: () => { if (P.length) dsYazdir((baslik && baslik()) || "Test", P.map(p => ({ src: dsSrc(p), olcek: 1768 / p.pw })), P.every((_, i) => harf().includes(C[i])) ? C.slice(0, P.length).join("") : null); } } }, "PDF önizle");
+  ac.onchange = () => { kutu.hidden = !ac.checked; };
+  kutu.append(h("p", { class: "not", style: "margin:0 0 8px" }, "PDF'teki soru numaralarından (1. 2. 3. …) her soru ayrı kesilir; iki sütunlu sayfalar sütun sütun okunur. Yanlış kesilen parçayı bir önceki soruyla birleştirin ya da silin, sonra cevap anahtarını işaretleyin."),
+    h("div", { class: "ds-arac" }, ayirB, h("label", {}, "Şık", secS), h("label", {}, "Süre (dk, 0 = yok)", sure), h("label", {}, "Anahtarı tek satırda yaz", h("span", { style: "display:flex;gap:6px" }, hizli, uygula)), onizle), durum, izg);
+  const el = h("div", { class: "ds-panel" }, h("label", { class: "secim", style: "margin-top:10px" }, ac, h("span", {}, h("b", {}, "Soruları tek tek ayır"), " · öğrenciler online çözsün, PDF olarak da basılsın (çoktan seçmeli soru dosyası)")), kutu);
+  return { el, aktif: () => ac.checked && P.length > 0, istendi: () => ac.checked, parcalar: () => P, secenek: () => sec, sure: () => +sure.value || null,
+    anahtar: () => P.length && P.every((_, i) => harf().includes(C[i])) ? C.slice(0, P.length).join("") : null, temizle: () => { P = []; C.length = 0; ac.checked = false; kutu.hidden = true; izg.innerHTML = ""; durum.textContent = ""; } };
+}
+// dosya ödevinin soru görsellerinin adresleri (öğrenci ve öğretmen)
+async function dsAdresler(odevId, n) { const Y = Array.from({ length: n }, (_, i) => `${odevKlasor(odevId)}/${DS_AD(i)}`), r = await odepo(DEPO).createSignedUrls(Y, 3600); if (r.error) throw r.error;
+  const M = {}; (r.data || []).forEach(x => { if (x && x.path && x.signedUrl && !x.error) M[x.path] = x.signedUrl; }); return Y.map(y => M[y] || null); }
+async function dsOgtYazdir(o, ds) { try { const U = await dsAdresler(o.id, ds.soru_sayisi); let a = null; try { const r = await q(sb.from("dosya_sinav_anahtar").select("anahtar").eq("odev_id", o.id)); a = r && r[0] ? r[0].anahtar : null; } catch (e) {}
+  const O = await Promise.all(U.map(u => u ? resimOlcu(u) : [884, 300])); dsYazdir(o.baslik, U.map((u, i) => { const w = O[i][0] || 884; return { src: u || "", olcek: (w > 1000 ? 1768 : 884) / w }; }), a); }
+  catch (e) { bilgi(`<p>${kac(hataMetni(e))}</p>`); } }
+async function dsOgtSonuc(o, ds) {
+  let C = []; try { C = await q(sb.from("dosya_sinav_cevap").select("*").eq("odev_id", o.id)); } catch (e) { bilgi(`<p>${kac(hata369(e))}</p>`); return; }
+  const H = HEDEF || { O: OGR }, ad = id => { const g = H.O.find(x => x.id === id) || OGR.find(x => x.id === id); return g ? ogrAd(g) : "öğrenci"; };
+  const t = h("table", { class: "tablo" }, h("thead", {}, h("tr", {}, h("th", {}, "Öğrenci"), h("th", {}, "D"), h("th", {}, "Y"), h("th", {}, "B"), h("th", {}, "%"), h("th", {}, "Soru soru"))),
+    h("tbody", {}, ...C.sort((a, b) => b.yuzde - a.yuzde).map(c => h("tr", {}, h("td", {}, ad(c.ogrenci_id)), h("td", {}, String(c.dogru)), h("td", {}, String(c.yanlis)), h("td", {}, String(c.bos)), h("td", {}, `%${c.yuzde}`),
+      h("td", { style: "font:12px monospace;letter-spacing:1px" }, c.isaret.split("").map(x => x === "D" ? "✓" : x === "Y" ? "✗" : "·").join(""))))));
+  $("#dlgIc").innerHTML = ""; $("#dlgIc").append(h("h3", { style: "margin-bottom:8px" }, `${o.baslik} · online sonuçlar`), C.length ? h("div", { style: "overflow-x:auto;max-width:min(760px,86vw)" }, t) : h("p", { class: "ekran-yok" }, "Henüz çözen yok."));
+  const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+}
+// öğrenci: dosyadan hazırlanan testi soru soru çöz
+let DOSYA_SINAV = {}, DOSYA_SCEV = {};
+async function dsOgrYukle() { try { DOSYA_SINAV = Object.fromEntries((await q(sb.from("dosya_sinav").select("*"))).map(x => [x.odev_id, x])); DOSYA_SCEV = Object.fromEntries((await q(sb.from("dosya_sinav_cevap").select("*"))).map(x => [x.odev_id, x])); }
+  catch (e) { DOSYA_SINAV = {}; DOSYA_SCEV = {}; } }
+const dsOgrDugme = o => { const ds = DOSYA_SINAV[o.id], c = DOSYA_SCEV[o.id]; if (!ds) return null;
+  return h("button", { class: c ? "btn" : "btn ana", type: "button", on: { click: () => dsCoz(o, ds) } }, c ? `Sonucum · %${c.yuzde}` : "Online çöz"); };
+async function dsCoz(o, ds) {
+  const d = $("#dlg"), x = $("#dlgIc"), n = ds.soru_sayisi, H = "ABCDE".slice(0, ds.secenek || 4).split(""), anah_ = `ds_${BEN.id}_${o.id}`;
+  x.innerHTML = ""; x.append(h("p", { class: "not" }, "Sorular hazırlanıyor…")); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
+  let U; try { U = await dsAdresler(o.id, n); } catch (e) { x.innerHTML = ""; x.append(h("p", {}, hataMetni(e))); return; }
+  const sonuc = async r => { x.innerHTML = ""; const a = r.anahtar || "";
+    x.append(h("h3", { style: "margin-bottom:6px" }, o.baslik), h("p", { class: "sayi", style: "font-size:22px;margin:4px 0 10px" }, `${r.dogru} D · ${r.yanlis} Y · ${r.bos} B · %${r.yuzde}`),
+      h("div", { class: "ds-sonuc" }, ...Array.from({ length: n }, (_, i) => { const s = (r.isaret || "")[i]; return h("button", { type: "button", class: "ds-no " + (s === "D" ? "d" : s === "Y" ? "y" : "b"), title: `Cevabın: ${(r.cevaplar || "")[i] || "-"} · doğru: ${a[i] || "?"}`, on: { click: () => goster(i) } }, h("b", {}, String(i + 1)), h("small", {}, `${(r.cevaplar || "")[i] === "-" ? "boş" : (r.cevaplar || "")[i]} → ${a[i] || "?"}`)); })),
+      gor, h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { d.close(); uygulama(); } } }, "Kapat")));
+    const goster = i => { gor.innerHTML = ""; gor.append(h("p", { class: "not" }, `${i + 1}. soru · senin cevabın ${(r.cevaplar || "")[i] === "-" ? "boş" : (r.cevaplar || "")[i]} · doğru cevap ${a[i] || "?"}`), U[i] ? h("img", { src: U[i], alt: `${i + 1}. soru`, style: "max-width:100%;background:#fff;border-radius:8px" }) : null); }; };
+  const gor = h("div", { style: "margin-top:10px;max-width:min(760px,86vw)" });
+  const c0 = DOSYA_SCEV[o.id]; if (c0) { let a = ""; try { a = (await q(sb.rpc("dosya_sinav_anahtarim", { p_odev: o.id }))) || ""; } catch (e) {} return sonuc(Object.assign({ anahtar: a }, c0)); }
+  const C = String(depo.al(anah_, "")).padEnd(n, "-").slice(0, n).split(""); let i = 0;
+  const nav = h("div", { class: "ds-nav" }), kutu = h("div", {}), durum = h("p", { class: "not", role: "status" });
+  const gonder = h("button", { class: "btn ana", type: "button", on: { click: async () => { const bos = C.filter(c => c === "-").length;
+    if (bos && !gonder.dataset.emin) { gonder.dataset.emin = 1; gonder.textContent = `${bos} boş soru var · yine de gönder`; return; } gonder.disabled = true; durum.textContent = "Gönderiliyor…";
+    try { const r = await q(sb.rpc("dosya_sinav_gonder", { p_odev: o.id, p_cevaplar: C.join("") })); DOSYA_SCEV[o.id] = Object.assign({ odev_id: o.id }, r); try { localStorage.removeItem("kvcp_" + anah_); } catch (e) {} sonuc(r); }
+    catch (e) { gonder.disabled = false; durum.textContent = hata369(e); } } } }, "Cevapları gönder");
+  const ciz = () => { nav.innerHTML = ""; C.forEach((c, j) => nav.append(h("button", { type: "button", class: "ds-no" + (j === i ? " sec" : "") + (c !== "-" ? " dolu" : ""), "aria-label": `${j + 1}. soru`, on: { click: () => { i = j; ciz(); } } }, h("b", {}, String(j + 1)), h("small", {}, c === "-" ? "" : c))));
+    kutu.innerHTML = ""; kutu.append(h("div", { class: "ds-soru" }, U[i] ? h("img", { src: U[i], alt: `${i + 1}. soru` }) : h("p", { class: "ekran-yok" }, "Görsel açılamadı.")),
+      h("div", { class: "ds-sik", role: "group", "aria-label": "Cevap" }, ...H.map(k => h("button", { type: "button", class: "btn" + (C[i] === k ? " ana" : ""), "aria-pressed": String(C[i] === k), on: { click: () => { C[i] = C[i] === k ? "-" : k; depo.yaz(anah_, C.join("")); if (C[i] !== "-" && i < n - 1) i++; ciz(); } } }, k))),
+      h("div", { class: "ok-alt", style: "justify-content:space-between" }, h("button", { class: "btn", type: "button", disabled: !i, on: { click: () => { i--; ciz(); } } }, "← Önceki"), h("span", { class: "not" }, `${i + 1} / ${n} · işaretli ${C.filter(c => c !== "-").length}`),
+        i < n - 1 ? h("button", { class: "btn", type: "button", on: { click: () => { i++; ciz(); } } }, "Sonraki →") : gonder)); };
+  x.innerHTML = ""; x.append(h("div", { class: "ds-coz" }, h("div", { class: "baslik-satir" }, h("h3", { style: "margin:0" }, o.baslik), h("button", { class: "btn", type: "button", on: { click: () => d.close() } }, "Kapat")),
+    h("p", { class: "not", style: "margin:2px 0 8px" }, `${n} soru${ds.sure_dk ? ` · önerilen süre ${ds.sure_dk} dk` : ""} · cevapların bu cihazda saklanır; hepsini işaretleyince gönder.`), nav, kutu, durum, h("div", { class: "ok-alt" }, gonder))); ciz();
+}
+
+// ---------- öğretmen: Yazılı (yalnız açık uçlu sorular) ----------
+let OGT_YZ_SEKME = "hazirla";
+async function ogtYaziliSayfa(ic) {
+  ic.append(bas("Yazılı", "Yazılı yalnız açık uçlu sorulardan hazırlanır. Her kazanımdan kaç soru çıkacağını yazın; soru kâğıdını PDF olarak alın ya da seçtiğiniz öğrencilere online verin."), kaynakSerit("yazili"));
+  const sek = h("div", { class: "sekme", role: "tablist", style: "max-width:640px" }), yer = h("div");
+  [["hazirla", "Yazılı hazırla"], ["verilen", "Verdiğim yazılılar"], ["arsiv", "Yazılı arşivi (PDF)"]].forEach(([k, a]) => sek.append(h("button", { type: "button", role: "tab", "aria-selected": String(OGT_YZ_SEKME === k), on: { click: () => { OGT_YZ_SEKME = k; uygulama(); } } }, a)));
+  ic.append(sek, yer);
+  if (OGT_YZ_SEKME === "arsiv") return belgeSayfa(yer);
+  if (OGT_YZ_SEKME === "verilen") return ogtYzVerilen(yer);
+  await hedefYukle();
+  const K = VERI.filter(f => !f.ek && fBrans(f) === BRANS && fSev(f) === aktifSeviye() && (f.au || []).length), adet = {};
+  if (!K.length) { yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, `${aktifSeviye()}. sınıf ${BRANS_AD[BRANS] || BRANS} konularında açık uçlu soru yok.`))); return; }
+  const ad = h("input", { maxlength: "80", placeholder: "boşsa otomatik yazılır" }), donem = h("select", {}, h("option", { value: "1" }, "1. dönem"), h("option", { value: "2" }, "2. dönem")), no = h("select", {}, ...[1, 2, 3].map(n => h("option", { value: String(n) }, `${n}. yazılı`)));
+  const tarih = h("input", { type: "date", min: bugun() }), say = h("span", { class: "not", role: "status" }), liste = h("div"), girdi = {}, rozet = {};
+  const temalar = []; K.forEach(f => { const tk = `${f.dizi}|${f.tema_no}`; let g = temalar.find(x => x.k === tk); if (!g) temalar.push(g = { k: tk, ad: f.dizi === "LGS" ? `LGS · Ünite ${f.tema_no} · ${f.tema}` : `Tema ${f.tema_no} · ${f.tema}`, L: [] }); g.L.push(f); });
+  const top = () => Object.values(adet).reduce((a, n) => a + n, 0);
+  const guncelle = () => { const n = top(); say.textContent = n ? `${Object.keys(adet).length} kazanım · ${n} soru · 100 puan, puanlar sorunun ağırlığına göre dağıtılır` : "Her kazanımdan kaç soru çıkacağını yazın."; secB.disabled = !n;
+    temalar.forEach(t => { const m = t.L.reduce((a, f) => a + (adet[f.kod] || 0), 0); rozet[t.k].textContent = m ? `${m} soru` : "Seçilmedi"; rozet[t.k].classList.toggle("var", !!m); }); };
+  temalar.forEach((t, ti) => { rozet[t.k] = h("span", { class: "yz-rozet" }); const g = h("details", { class: "yz-tema" }, h("summary", {}, h("span", {}, t.ad), rozet[t.k])); g.open = ti === 0;
+    t.L.forEach(f => { const m = f.au.length, gir = h("input", { type: "number", min: "0", max: String(m), value: "0", inputmode: "numeric", class: "yz-sayi", "aria-label": `${f.kod} ${f.ad} soru sayısı` }); girdi[f.kod] = gir;
+      gir.addEventListener("input", () => { const n = Math.max(0, Math.min(m, parseInt(gir.value, 10) || 0)); if (gir.value !== "" && +gir.value !== n) gir.value = String(n); if (n) adet[f.kod] = n; else delete adet[f.kod]; guncelle(); });
+      g.append(h("div", { class: "yz-satir" }, h("span", { class: "yz-ad" }, h("b", {}, f.kod), " ", f.ad, h("small", { class: "not" }, ` · ${m} açık uçlu soru`)), gir)); });
+    liste.append(g); });
+  const hepsi = n => () => K.forEach(f => { const g = girdi[f.kod]; g.value = String(n); g.dispatchEvent(new Event("input")); });
+  const onizle = h("div"), secB = h("button", { class: "btn ana", type: "button", on: { click: () => { Y.kapsam = K.filter(f => adet[f.kod]).map(f => ({ kod: f.kod, sorular: yzSoruSec(f, adet[f.kod]) })); onizleCiz(); } } }, "Soruları seç →");
+  const Y = { ad: "", donem: 1, yazili_no: 1, tarih: null, sure_dk: YZ_SURE, kapsam: [] };
+  const yaz = () => { Y.ad = ad.value.trim() || `${donem.value}. dönem ${no.value}. ${BRANS_AD[BRANS] || "Matematik"} yazılısı`; Y.donem = +donem.value; Y.yazili_no = +no.value; Y.tarih = tarih.value || null; };
+  function onizleCiz() { yaz(); onizle.innerHTML = ""; const L = yzListe(Y), d = h("p", { class: "not", role: "status" });
+    const sec = hedefSecici(x => SINIF && x.id === SINIF.id, () => false), ysz = yayinSecici(), ozet = h("p", { class: "not" }), oz = () => { ozet.textContent = `Alıcı: ${hedefYazi(hedefKayit(sec))}`; }; sec.el.addEventListener("change", oz); oz();
+    const ver = h("button", { class: "btn ana", type: "button", on: { click: async () => { yaz(); const O = hedefOgrenciler(hedefKayit(sec)); if (!O.length) { d.textContent = "Yazılıyı en az bir sınıfa ya da öğrenciye verin."; return; } if (ysz.hata()) { d.textContent = ysz.hata(); return; } const YZ = ysz.deger();
+      ver.disabled = true; d.textContent = "Veriliyor…";
+      try { const r = await q(sb.rpc("ogt_yazili_ver", { p_ad: Y.ad, p_kapsam: Y.kapsam, p_tarih: Y.tarih, p_donem: Y.donem, p_no: Y.yazili_no, p_brans: BRANS, p_ogrenciler: O, ...(YZ ? { p_yayin: YZ } : {}) }));
+        d.textContent = `Yazılı ${r.adet} öğrenciye ${YZ ? `${zamanYaz(YZ)} itibarıyla gönderilecek` : "verildi"}${r.atlanan ? ` (${r.atlanan} öğrencinin hesabı açılmamış, atlandı)` : ""}. Öğrenciler "Yazılıya hazırlan" sayfasında görür; online çözer ya da yazdırır.`; }
+      catch (e) { ver.disabled = false; d.textContent = hata369(e); } } } }, "Öğrencilere online ver");
+    onizle.append(h("section", { class: "kart" }, h("h3", {}, `${Y.ad} · ${L.length} soru · 100 puan · ${YZ_SURE} dk`),
+      h("div", { class: "liste" }, ...L.map((x, i) => h("div", { class: "satir" }, h("b", { class: "sayi" }, `${i + 1}.`), h("div", { class: "ad" }, `${x.kod} ${(AUK[x.kod] || {}).ad || ""}`, h("small", {}, `${x.no}. açık uçlu soru · ${x.puan} puan`)), auSoruGor(x.kod, x.no),
+        h("button", { class: "btn", type: "button", on: { click: () => { const k = Y.kapsam.find(z => z.kod === x.kod), f = AUK[x.kod], ad_ = (f.au || []).map(z => z[0]).filter(n => !k.sorular.includes(n)); if (!ad_.length) { bilgi("<p>Bu kazanımda başka açık uçlu soru yok.</p>"); return; }
+          k.sorular = k.sorular.map(n => n === x.no ? yzKarisik(ad_)[0] : n).sort((a, b) => a - b); onizleCiz(); } } }, "Değiştir")))),
+      h("div", { class: "yz-dugmeler", style: "margin-top:10px" }, h("button", { class: "btn ana", type: "button", on: { click: () => { yaz(); yzYazdir(Y, false); } } }, "Soru kâğıdı · yazdır / PDF"),
+        h("button", { class: "btn", type: "button", on: { click: () => { yaz(); yzYazdir(Y, true); } } }, "Soru + çözüm kâğıdı"), h("button", { class: "btn", type: "button", on: { click: () => { Y.kapsam = Y.kapsam.map(k => ({ kod: k.kod, sorular: yzSoruSec(AUK[k.kod], k.sorular.length, null, k.sorular) })); onizleCiz(); } } }, "Soruları yeniden seç"))),
+      h("section", { class: "kart" }, h("h3", {}, "Kime verilecek?"), h("p", { class: "not", style: "margin:0 0 6px" }, "Sınıfın tamamını, tek bir öğrenciyi ya da birkaç öğrenciyi seçin. Öğrenci yazılıyı 40 dakikada online çözer; isterse yazdırıp kâğıtta çözer."), sec.el, ysz.el, ozet, h("div", { class: "ok-alt" }, ver, d)));
+    onizle.scrollIntoView({ block: "start", behavior: "smooth" }); }
+  yer.append(h("section", { class: "kart" }, h("h3", {}, "Yeni yazılı"), h("div", { class: "izgara i2" }, h("label", {}, "Yazılının adı", ad), h("label", {}, "Tarih (isteğe bağlı)", tarih), h("label", {}, "Dönem", donem), h("label", {}, "Yazılı", no)),
+    h("div", { class: "yz-arac", style: "margin-top:10px" }, h("b", {}, "Kazanım başına soru sayısı"), h("span", { style: "display:flex;gap:6px;flex-wrap:wrap" }, h("button", { class: "btn ince", type: "button", on: { click: hepsi(1) } }, "Hepsinden 1 soru"), h("button", { class: "btn ince", type: "button", on: { click: hepsi(2) } }, "Hepsinden 2 soru"), h("button", { class: "btn ince", type: "button", on: { click: hepsi(0) } }, "Temizle"))),
+    liste, h("div", { class: "ok-alt", style: "justify-content:space-between" }, say, secB)), onizle);
+  guncelle();
+}
+async function ogtYzVerilen(yer) {
+  yer.append(h("p", { class: "not" }, "Yükleniyor…")); let L = [];
+  try { L = await q(sb.from("ogr_yazili").select("*").eq("ogretmen_id", OGT.id).order("olusturma", { ascending: false })); }
+  catch (e) { yer.innerHTML = ""; yer.append(h("div", { class: "kart uyari-kart" }, h("p", { style: "margin:0" }, hata369(e)))); return; }
+  yer.innerHTML = ""; const G = new Map(); L.forEach(y => { const k = y.grup || y.id; if (!G.has(k)) G.set(k, []); G.get(k).push(y); });
+  const k = h("section", { class: "kart" }, h("h3", {}, "Verdiğim yazılılar")); yer.append(k);
+  if (!G.size) { k.append(h("p", { class: "ekran-yok" }, "Henüz öğrencilere yazılı vermediniz. \"Yazılı hazırla\" sekmesinden hazırlayıp verin.")); return; }
+  const H = HEDEF || { O: OGR }, ad = id => { const g = H.O.find(x => x.id === id) || OGR.find(x => x.id === id); return g ? ogrAd(g) : "öğrenci"; };
+  G.forEach((Y, g) => { const y0 = Y[0], bit = Y.filter(y => y.bitti), pu = bit.filter(y => y.puanlar), ort = pu.length ? Math.round(pu.reduce((a, y) => a + yzOzPuan(y), 0) / pu.length) : null;
+    const ayr = h("div", { class: "liste", hidden: true }, ...Y.map(y => h("div", { class: "satir" }, h("div", { class: "ad" }, ad(y.ogrenci_id)), h("span", { class: "etiket " + (y.bitti ? "e-iyi" : y.basladi ? "e-orta" : "e-gri") }, y.bitti ? `bitirdi${y.puanlar ? ` · ${yzOzPuan(y)}/100 (öz değerlendirme)` : ""}` : y.basladi ? "çözüyor" : "başlamadı"))));
+    k.append(h("div", { class: "satir", style: "flex-wrap:wrap" }, h("div", { class: "ad", style: "flex:1 1 240px" }, y0.ad, h("small", {}, `${yzSoruSayisi(y0)} soru · ${Y.length} öğrenci · ${bit.length} bitirdi${ort != null ? ` · ort. ${ort}/100` : ""}${y0.tarih ? ` · ${gun(y0.tarih)}` : ""} · verildi ${gun(y0.olusturma)}`)),
+      yayinEtiket(y0, "ogr_yazili", Y.map(y => y.id)), h("button", { class: "btn", type: "button", on: { click: () => { ayr.hidden = !ayr.hidden; } } }, "Öğrenciler"), h("button", { class: "btn", type: "button", on: { click: () => yzYazdir(Object.assign({ sure_dk: YZ_SURE }, y0), false) } }, "Soru kâğıdı"),
+      h("button", { class: "btn", type: "button", on: { click: async e => { const b = e.currentTarget; if (!b.dataset.emin) { b.dataset.emin = 1; b.textContent = "Emin misiniz? (öğrencilerden de kalkar)"; return; } b.disabled = true;
+        try { await q(sb.from("ogr_yazili").delete().in("id", Y.map(y => y.id))); uygulama(); } catch (er) { b.disabled = false; b.textContent = hataMetni(er); } } } }, "Kaldır")), ayr); });
 }
 // ---------- yazdırma ----------
 const BASKI_CSS = `body{margin:0;font:13px/1.45 "Nunito Sans","Segoe UI",sans-serif;color:#111}.sayfa{max-width:780px;margin:0 auto;padding:22px}.bas{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px}.bas h1{font-size:19px;margin:2px 0}.m{font:600 10px monospace;letter-spacing:.08em;color:#555}.kim{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin:8px 0 14px}.kim span{border-bottom:1px solid #999;padding-bottom:2px;font-size:12px;color:#444}.qr{text-align:center;font-size:10px;color:#444}.qr svg{display:block;margin:0 auto 2px}.sorular{columns:2;column-gap:22px}.s{break-inside:avoid;margin:0 0 14px}.s b{display:block;margin-bottom:4px}.s img{max-width:100%}.kitap{font:700 22px monospace;border:2px solid #111;border-radius:8px;padding:2px 10px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:center}.yazdir{margin:14px auto;display:block;padding:9px 16px;border:0;border-radius:8px;background:#24466b;color:#fff;font-weight:700;cursor:pointer}@media print{.yazdir{display:none}.sayfa{padding:0}}.anahtar{break-before:page}`;
@@ -5582,14 +5878,15 @@ function o2Form() {
       ayar.append(h("label", {}, "Test", t), h("label", {}, "Koşul", kos), h("button", { class: "btn ana", type: "button", on: { click: () => { if (t.value) { O.push({ tur: "test", kod: t.value, min: +kos.value }); ciz(); } } } }, "Ekle")); }
     if (tur.value === "etkinlik") { const tt = h("select", {}, f && (f.etk.kesfetme || []).length ? h("option", { value: "kesfetme" }, `${ETK_AD.kesfetme} (${f.etk.kesfetme.length})`) : null, h("option", { value: "kesif" }, `${ETK_AD.kesif} (${f ? f.etk.kesif.length : 0})`)), a = h("input", { type: "number", min: "1", value: "1", style: "width:70px" }), b = h("input", { type: "number", min: "1", value: "5", style: "width:70px" });
       ayar.append(h("label", {}, "Tür", tt), h("label", {}, "İlk", a), h("label", {}, "Son", b), h("button", { class: "btn ana", type: "button", on: { click: () => { const m = f ? f.etk[tt.value].length : 0, x = Math.max(1, +a.value || 1), y = Math.min(m, Math.max(x, +b.value || x)); if (!m) return; O.push({ tur: "etkinlik", kod: `${f.kod}|${tt.value}`, a: x, b: y }); ciz(); } } }, "Ekle")); }
-    if (tur.value === "sinav") { const S = SINAVLAR.filter(s => s.yayinda); if (!S.length) { ayar.append(h("span", { class: "not" }, "Yayında sınav yok. Önce Sınav ve yaprak sayfasından bir sınav yayınlayın.")); return; }
+    if (tur.value === "sinav") { const S = SINAVLAR.filter(s => s.yayinda); if (!S.length) { ayar.append(h("span", { class: "not" }, "Yayında test yok. Önce Test hazırla sayfasından bir test yayınlayın.")); return; }
       const s = h("select", {}, ...S.map(x => h("option", { value: x.id }, x.baslik))); ayar.append(h("label", {}, "Sınav", s), h("button", { class: "btn ana", type: "button", on: { click: () => { O.push({ tur: "sinav", kod: s.value }); ciz(); } } }, "Ekle")); } };
   tur.onchange = konu.onchange = ayarCiz;
-  const kay = h("button", { class: "btn ana", type: "button", on: { click: async () => { if (bs.value.trim().length < 2) { d_.textContent = "Başlık yazın."; return; } if (!O.length) { d_.textContent = "En az bir öğe ekleyin."; return; } { const ek = O.map(o2Eksik).filter(Boolean); if (ek.length) { d_.textContent = `Kaynağı bulunmayan öğe var (${ek.join(", ")}). Öğrenci bu ödevi teslim edemez; o öğeyi çıkarın.`; return; } } kay.disabled = true;
-    try { await q(sb.from("odev2").insert({ ogretmen_id: OGT.id, sinif_id: SINIF.id, baslik: bs.value.trim(), aciklama: ack.value.trim() || null, son_gun: sg.value || null, ogeler: O })); uygulama(); } catch (e) { kay.disabled = false; d_.textContent = hataMetni(e); } } } }, `${SINIF.ad} sınıfına ver`);
+  const hs2 = hedefSecici(x => SINIF && x.id === SINIF.id, () => false), ys2 = yayinSecici();
+  const kay = h("button", { class: "btn ana", type: "button", on: { click: async () => { if (bs.value.trim().length < 2) { d_.textContent = "Başlık yazın."; return; } const K = hedefKayit(hs2); if (!hedefOgrenciler(K).length) { d_.textContent = "Ödevi en az bir sınıfa ya da öğrenciye verin."; return; } if (ys2.hata()) { d_.textContent = ys2.hata(); return; } const Y2 = ys2.deger(); if (!O.length) { d_.textContent = "En az bir öğe ekleyin."; return; } { const ek = O.map(o2Eksik).filter(Boolean); if (ek.length) { d_.textContent = `Kaynağı bulunmayan öğe var (${ek.join(", ")}). Öğrenci bu ödevi teslim edemez; o öğeyi çıkarın.`; return; } } kay.disabled = true;
+    try { await q(sb.from("odev2").insert(K.map(k => Object.assign({ ogretmen_id: OGT.id, sinif_id: k.sinif_id, baslik: bs.value.trim(), aciklama: ack.value.trim() || null, son_gun: sg.value || null, ogeler: O }, k.ogrenci_ids ? { ogrenci_ids: k.ogrenci_ids } : {}, yayinEk(Y2))))); uygulama(); } catch (e) { kay.disabled = false; d_.textContent = hata369(e); } } } }, "Ödevi ver");
   const kap = h("section", { class: "kart", "data-katla": "yok" }, h("h3", {}, "Yeni çoklu ödev"), h("div", { class: "izgara i2" }, h("label", {}, "Başlık", bs), h("label", {}, "Son gün", sg)), h("label", {}, "Açıklama", ack),
     h("h4", { style: "margin:12px 0 4px" }, "Ödevdeki öğeler"), liste, h("div", { class: "o2-ekle" }, h("label", {}, "Tür", tur), h("label", {}, "Konu", konu), ayar), onizle,
-    h("p", { class: "not" }, "Öğrenci bütün öğeleri tamamlayınca ödev kendiliğinden teslim edilir. Ödevdeki test ve etkinlikler bu sınıftaki öğrencilere ücretsizdir."), h("div", { class: "ok-alt" }, kay, d_));
+    h("p", { class: "not" }, "Öğrenci bütün öğeleri tamamlayınca ödev kendiliğinden teslim edilir. Ödevdeki test ve etkinlikler ödevi alan öğrencilere ücretsizdir."), hs2.el, ys2.el, h("div", { class: "ok-alt" }, kay, d_));
   ciz(); setTimeout(ayarCiz); return kap;
 }
 // ---------- öğrenci: Ödevlerim'de sınavlar ve çoklu ödevler ----------
@@ -6243,15 +6540,19 @@ tablo(ic) {
   t.append(tb); ic.append(h("div", { class: "kart yatay" }, t), h("p", { class: "not" }, "Yeşil %75 ve üzeri · sarı %50–74 · kırmızı %50'nin altı · – henüz çözülmedi. Sütun başlığının üstünde durunca çıktının adı görünür."));
 },
 odev(ic) {
-  ic.append(bas("Ödev ver", "Tek bir test, bilgisayarınızdan bir dosya ya da birden çok içerikli (video, test, etkinlik, sınav) koşullu ödev verin. Öğrenciler Ödevlerim listesinde görür."));
+  ic.append(bas("Ödev ver", "Fasikül ya da soru bankası testinden, bilgisayarınızdaki bir dosyadan ya da birden çok içerikten (video, test, etkinlik) ödev verin. Kime verileceğini aynı sayfada seçersiniz: sınıfın tamamı, tek öğrenci ya da birkaç öğrenci."), kaynakSerit("odev"));
   const fs = h("select", { id: "odevFas" }), ts = h("select", { id: "odevTest" }), tr = h("input", { id: "odevTarih", type: "date", value: bugun(7) });
   konuDoldur(fs, "odev_konu");
-  const tdoldur = () => { depo.yaz("odev_konu", +fs.value); ts.innerHTML = ""; VERI[+fs.value].testler.forEach(t => ts.append(h("option", { value: `${VERI[+fs.value].kod}-${t.tip}${t.no}` }, `${tad(t)} (${t.sorular.length} soru)`))); }; fs.onchange = tdoldur; tdoldur();
+  const kay = new Set((depo.al("odev_kaynak", ["F", "S"]) || []).filter(k => k === "F" || k === "S")); if (!kay.size) { kay.add("F"); kay.add("S"); }
+  const tdoldur = () => { depo.yaz("odev_konu", +fs.value); ts.innerHTML = ""; const T = VERI[+fs.value].testler.filter(t => kay.has(kaynakTip(t)));
+    T.forEach(t => ts.append(h("option", { value: `${VERI[+fs.value].kod}-${t.tip}${t.no}` }, `${kaynakTip(t) === "F" ? "Fasikül" : "Soru bankası"} · ${tad(t)} (${t.sorular.length} soru)`))); if (!T.length) ts.append(h("option", { value: "" }, "Bu kaynakta test yok")); }; fs.onchange = tdoldur; tdoldur();
+  const kaySec = kaynakSecici(kay, () => { depo.yaz("odev_kaynak", [...kay]); tdoldur(); ozetCiz(); });
+  const hsec = hedefSecici(x => SINIF && x.id === SINIF.id, () => false), ysec = yayinSecici();
   const liste = h("div", { class: "liste" }), durum = h("p", { class: "not" });
   const ciz = () => { liste.innerHTML = ""; if (!ODEV.length) liste.append(h("p", { class: "ekran-yok" }, "Henüz ödev verilmedi."));
-    ODEV.forEach(o => { const x = TID[o.test_id]; if (!x || !VB(x.f)) return; const yapanlar = OGR.filter(s => SONUC[s.id]?.[o.test_id]); const yapan = yapanlar.length;
+    ODEV.forEach(o => { const x = TID[o.test_id]; if (!x || !VB(x.f)) return; const al = aliciOgr(o), yapanlar = al.filter(s => SONUC[s.id]?.[o.test_id]); const yapan = yapanlar.length;
       const ort = yapan ? Math.round(yapanlar.reduce((a, s) => a + SONUC[s.id][o.test_id].yuzde, 0) / yapan) : null;
-      liste.append(h("div", { class: "satir" }, h("div", { class: "ad" }, `${fAd(x.f)}`, h("small", {}, `${tlabel(x)}${o.son_gun ? ` · son gün ${gun(o.son_gun)}` : ""}`)), h("span", { class: "etiket e-mavi" }, `${yapan} / ${OGR.length} yaptı`),
+      liste.append(h("div", { class: "satir" }, h("div", { class: "ad" }, `${fAd(x.f)}`, h("small", {}, `${tlabel(x)}${o.ogrenci_ids ? ` · ${o.ogrenci_ids.length} öğrenciye özel` : " · sınıfın tamamı"}${o.son_gun ? ` · son gün ${gun(o.son_gun)}` : ""}`)), yayinEtiket(o, "odevler"), h("span", { class: "etiket e-mavi" }, `${yapan} / ${al.length} yaptı`),
         ort != null ? h("span", { class: "etiket e-" + renk(ort) }, `ort. %${ort}`) : null, h("button", { class: "btn", type: "button", on: { click: async () => { try { await q(sb.from("odevler").delete().eq("id", o.id)); ODEV = ODEV.filter(z => z.id !== o.id); ciz(); } catch (e) { durum.textContent = hataMetni(e); } } } }, "Kaldır"))); }); };
   const sek = h("div", { class: "sekme", role: "tablist", style: "max-width:640px" }), testAlan = h("div", {}), dosyaAlan = h("div", {}), cokluAlan = h("div", {}); let cokluCizildi = false;
   const sekSec = t => { depo.yaz("odev_sekme", t); sek.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.t === t))); testAlan.hidden = t !== "test"; dosyaAlan.hidden = t !== "dosya"; cokluAlan.hidden = t !== "coklu";
@@ -6260,18 +6561,23 @@ odev(ic) {
   ic.append(sek, testAlan, dosyaAlan, cokluAlan); dosyaOdevOgt(dosyaAlan); sekSec(depo.al("odev_sekme", "test"));
   /* 25.12.2026 (inceleme T10): atamadan önce kime, ne, ne zaman özeti; öğrencisiz sınıf, geçmiş tarih ve yinelenen ödev düğmeye basmadan görünür */
   const ozet = h("div", { class: "kart", style: "margin:12px 0 0;padding:10px 12px;display:flex;flex-direction:column;gap:4px", "aria-live": "polite" });
-  const ozetCiz = () => { const f = VERI[+fs.value], t = f && f.testler.find(x => `${f.kod}-${x.tip}${x.no}` === ts.value), n = OGR.length, ik = [];
-    if (!n) ik.push("Bu sınıfta öğrenci yok; ödev kimseye ulaşmaz."); if (tr.value && tr.value < bugun(0)) ik.push("Son gün geçmiş bir tarih."); if (!tr.value) ik.push("Son gün seçilmedi; ödev süresiz görünür.");
-    if (ODEV.some(o => o.test_id === ts.value)) ik.push("Bu test bu sınıfa zaten verilmiş.");
-    ozet.innerHTML = ""; ozet.append(h("div", {}, h("b", {}, "Alıcı: "), `${SINIF.okul ? SINIF.okul + " · " : ""}${SINIF.ad} · ${n} öğrenci${SINIF.demo ? " (demo sınıf)" : ""}`),
+  const ozetCiz = () => { const f = VERI[+fs.value], t = f && f.testler.find(x => `${f.kod}-${x.tip}${x.no}` === ts.value), HK = hedefKayit(hsec), n = hedefOgrenciler(HK).length, ik = [];
+    if (!n) ik.push("Kimse seçilmedi ya da seçilen sınıfta öğrenci yok; ödev kimseye ulaşmaz."); if (!ts.value) ik.push("Seçili kaynakta bu konunun testi yok."); if (tr.value && tr.value < bugun(0)) ik.push("Son gün geçmiş bir tarih."); if (!tr.value) ik.push("Son gün seçilmedi; ödev süresiz görünür.");
+    if (HK.some(k => !k.ogrenci_ids && k.sinif_id === SINIF.id) && ODEV.some(o => o.test_id === ts.value && !o.ogrenci_ids)) ik.push("Bu test bu sınıfın tamamına zaten verilmiş.");
+    ozet.innerHTML = ""; ozet.append(h("div", {}, h("b", {}, "Alıcı: "), hedefYazi(HK)),
       h("div", {}, h("b", {}, "Ödev: "), f ? `${fAd(f)} · ${t ? `${tad(t)} · ${t.sorular.length} soru` : "-"}` : "-"), h("div", {}, h("b", {}, "Son gün: "), tr.value ? gun(tr.value) : "yok"),
       ...ik.map(x => h("small", { style: "color:var(--kirmizi)" }, "• " + x))); };
-  fs.addEventListener("change", ozetCiz); ts.addEventListener("change", ozetCiz); tr.addEventListener("input", ozetCiz); tr.addEventListener("change", ozetCiz); ozetCiz();
-  testAlan.append(h("div", { class: "kart" }, h("h3", {}, "Yeni test ödevi"), h("div", { class: "izgara i3", style: "align-items:end" }, h("label", {}, "Konu", fs), h("label", {}, "Test", ts), h("label", {}, "Son gün", tr)), ozet,
-    h("div", { style: "margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, h("button", { class: "btn ana", type: "button", on: { click: async () => {
-      if (!OGR.length) { durum.textContent = "Bu sınıfta öğrenci yok. Önce Öğrenciler bölümünden ekleyin."; return; }
-      if (ODEV.some(o => o.test_id === ts.value)) { durum.textContent = "Bu test bu sınıfa zaten ödev verilmiş."; return; }
-      try { const r = await q(sb.from("odevler").insert({ sinif_id: SINIF.id, test_id: ts.value, son_gun: tr.value || null }).select().single()); ODEV.unshift(r); durum.textContent = `Ödev verildi: ${SINIF.ad} · ${OGR.length} öğrenci.`; ciz(); ozetCiz(); } catch (e) { durum.textContent = hataMetni(e); } } } }, "Sınıfa ata"), durum)),
+  fs.addEventListener("change", ozetCiz); ts.addEventListener("change", ozetCiz); tr.addEventListener("input", ozetCiz); tr.addEventListener("change", ozetCiz); hsec.el.addEventListener("change", ozetCiz); ozetCiz();
+  testAlan.append(h("div", { class: "kart" }, h("h3", {}, "Yeni test ödevi"), kaySec, h("div", { class: "izgara i3", style: "align-items:end" }, h("label", {}, "Konu", fs), h("label", {}, "Test", ts), h("label", {}, "Son gün", tr)), hsec.el, ysec.el, ozet,
+    h("div", { style: "margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, h("button", { class: "btn ana", type: "button", on: { click: async e => {
+      const K = hedefKayit(hsec), b = e.currentTarget;
+      if (!ts.value) { durum.textContent = "Seçili kaynakta bu konunun testi yok; kaynağı ya da konuyu değiştirin."; return; }
+      if (!hedefOgrenciler(K).length) { durum.textContent = "Ödevi en az bir sınıfa ya da öğrenciye verin."; return; }
+      if (ysec.hata()) { durum.textContent = ysec.hata(); return; } const Y = ysec.deger();
+      if (K.some(k => !k.ogrenci_ids && k.sinif_id === SINIF.id) && ODEV.some(o => o.test_id === ts.value && !o.ogrenci_ids)) { durum.textContent = "Bu test bu sınıfın tamamına zaten verilmiş."; return; }
+      b.disabled = true;
+      try { const R = await q(sb.from("odevler").insert(K.map(k => Object.assign({ sinif_id: k.sinif_id, test_id: ts.value, son_gun: tr.value || null }, k.ogrenci_ids ? { ogrenci_ids: k.ogrenci_ids, ogretmen_id: OGT.id } : {}, yayinEk(Y)))).select());
+        (R || []).filter(r => r.sinif_id === SINIF.id).forEach(r => ODEV.unshift(r)); durum.textContent = Y ? `Ödev hazır: ${hedefYazi(K)} · ${zamanYaz(Y)} itibarıyla gönderilecek.` : `Ödev verildi: ${hedefYazi(K)}.`; ysec.sifirla(); ciz(); ozetCiz(); } catch (er) { durum.textContent = hata369(er); } b.disabled = false; } } }, "Ödevi ver"), durum)),
     h("div", { class: "kart" }, h("h3", {}, "Verilen test ödevleri"), liste)); ciz();
 },
 analiz(ic) {
@@ -6959,14 +7265,14 @@ function auOdevler(alan) {
     bas_.oninput = () => { delete bas_.dataset.oto; };
     fs.onchange = () => { secili = new Set(); sorCiz(); };
     const sec = hedefSecici(x => yeni ? x.id === SINIF.id : AUATAMA.some(a => a.odev_id === d.id && a.sinif_id === x.id), o => !yeni && AUATAMA.some(a => a.odev_id === d.id && a.ogrenci_id === o.id)), sinifK = sec.sinifK, ogrK = sec.ogrK;
-    const not = h("p", { class: "not" });
+    const not = h("p", { class: "not" }), ysa = yayinSecici(d.yayin);
     const kaydet = h("button", { class: "btn ana", type: "button", on: { click: async () => {
-      const S = [...secili].sort((a, b) => a - b);
+      const S = [...secili].sort((a, b) => a - b); if (ysa.hata()) { not.textContent = ysa.hata(); return; }
       if (!S.length) { not.textContent = "En az bir soru seçin."; return; } if (!bas_.value.trim()) { not.textContent = "Başlık yazın."; return; }
       const secS = [...sinifK.querySelectorAll("input:checked")].map(c => c.value), secO = [...ogrK.querySelectorAll("input:checked")].map(c => c.value);
       if (!secS.length && !secO.length) { not.textContent = "Ödevi en az bir sınıfa ya da öğrenciye atayın."; return; }
       kaydet.disabled = true; not.textContent = "Kaydediliyor…";
-      try { const kayit = { ogretmen_id: OGT.id, cikti_kod: fs.value, baslik: bas_.value.trim(), sorular: S, son_gun: sg.value || null, yayinda: yay.checked };
+      try { const kayit = { ogretmen_id: OGT.id, cikti_kod: fs.value, baslik: bas_.value.trim(), sorular: S, son_gun: sg.value || null, yayinda: yay.checked, ...(ysa.deger() || d.yayin ? { yayin: ysa.deger() } : {}) };
         const r = yeni ? await q(sb.from("au_odev").insert(kayit).select().single()) : await q(sb.from("au_odev").update(kayit).eq("id", d.id).select().single());
         const gorO = sec.tumO;
         const sil = AUATAMA.filter(a => a.odev_id === r.id && (a.sinif_id || gorO.has(a.ogrenci_id))).map(a => a.id);
@@ -6981,7 +7287,7 @@ function auOdevler(alan) {
         h("button", { class: "btn", type: "button", on: { click: () => topluSec(x => x[1] === "O") } }, "Ortalar"), h("button", { class: "btn", type: "button", on: { click: () => topluSec(x => x[1] === "Z") } }, "Zorlar"),
         h("button", { class: "btn", type: "button", on: { click: () => topluSec(() => false) } }, "Temizle")), sorK,
       h("div", { class: "izgara i2", style: "margin-top:10px" }, h("label", {}, "Son gün (isteğe bağlı)", sg), h("label", { style: "flex-direction:row;align-items:center;gap:8px;margin-top:22px" }, yay, "Yayında (öğrenciler görsün)")),
-      sec.el,
+      sec.el, ysa.el,
       h("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px" }, kaydet, yeni ? null : h("button", { class: "btn", type: "button", on: { click: () => { AU_SEKME = "odevler"; SAYFA = "acik"; uygulama(); } } }, "Vazgeç"), not));
     sorCiz(); return k; };
   const yeniKart = form(null); alan.append(yeniKart);
@@ -6992,7 +7298,7 @@ function auOdevler(alan) {
     const C = AUCEVAP.filter(c => c.odev_id === o.id), bek = C.filter(c => c.durum === "gonderildi").length;
     l.append(h("div", { class: "satir" }, h("div", { class: "ad" }, o.baslik, h("small", {}, `${o.sorular.length} soru · ${auMaks(o)} puan · ${kim}${o.son_gun ? ` · son gün ${gun(o.son_gun)}` : ""} · ${C.length} cevap`)),
       bek ? h("span", { class: "etiket e-mavi" }, `${bek} bekliyor`) : null,
-      h("span", { class: "etiket " + (o.yayinda ? "e-iyi" : "e-orta") }, o.yayinda ? "yayında" : "taslak"),
+      h("span", { class: "etiket " + (o.yayinda ? "e-iyi" : "e-orta") }, o.yayinda ? "yayında" : "taslak"), yayinEtiket(o, "au_odev"),
       h("button", { class: "btn", type: "button", on: { click: async e => { e.currentTarget.disabled = true; try { await q(sb.from("au_odev").update({ yayinda: !o.yayinda }).eq("id", o.id)); AU_SEKME = "odevler"; SAYFA = "acik"; uygulama(); } catch (er) { bilgi(`<p>${kac(hataMetni(er))}</p>`); } } } }, o.yayinda ? "Yayından al" : "Yayınla"),
       h("button", { class: "btn", type: "button", on: { click: () => { const f = form(o); yeniKart.replaceWith(f); scrollTo(0, 0); } } }, "Düzenle"),
       h("button", { class: "btn", type: "button", on: { click: async e => { const b = e.currentTarget; if (!b.dataset.emin) { b.dataset.emin = 1; b.textContent = C.length ? `${C.length} cevap da silinir. Emin misiniz?` : "Emin misiniz?"; return; }
@@ -11909,7 +12215,7 @@ async function odBelge(ic) {
     if (fs.value !== b.id) return; pdfTahta(alan, adres, `belge:${b.id}`, `${b.sinif}. sınıf · ${b.donem} · ${b.ad}`, null); };
   fs.onchange = ac; ic.append(h("div", { class: "od-secim" }, fs), alan); ac();
 }
-OGRS.yazili = OGTS.yazili = YONS.yazili = ic => belgeSayfa(ic);
+OGRS.yazili = YONS.yazili = ic => belgeSayfa(ic); OGTS.yazili = ic => ogtYaziliSayfa(ic);   /* 27.12.2026: öğretmen yazılısı açık uçlu sorulardan; arşiv sekmede */
 
 // ---------- yönetici: okul dışı öğrenciler (kendisi kaydolanlar ve eski veli hesaplarından açılmış profiller) ----------
 async function yonBireysel(ic) {
@@ -12238,6 +12544,9 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 145, tarih: "2026-12-26", baslik: "Telefonda görünüm değiştirme", maddeler: ["Telefonda alttaki “Diğer” menüsünde, Çıkış'ın hemen üstünde Görünüm seçici var: Yönetici · Öğretmen · Öğrenci. Öğrenci önizlemesinden de buradan dönülür."] },
+  { no: 146, tarih: "2026-12-27", baslik: "Ödev ve sınav: kaynak düzeni ve kime verileceği", maddeler: ["Öğretmen Ödev ve sınav bölümü kaynağa göre düzenlendi: Ödev ver (fasikül ve soru bankası testleri; kaynak işaretlenerek seçilir), Test hazırla (aynı kaynaklardan kazanım başına soru sayısıyla test, A-B kitapçık ve online), Yazılı (yalnız açık uçlu sorular), Deneme (deneme havuzu), Açık uçlu (ödev ve değerlendirme). Her sayfanın üstünde kaynaklar şeridi var.", "Hazırlanan içeriğin kime verileceği hazırlama sayfasında seçiliyor: sınıfın tamamı, tek öğrenci ya da birkaç öğrenci. Test ödevi, test, çoklu ödev, dosya ödevi ve yazılı için geçerli.", "Yazılı: kazanım başına soru sayısı yazılır, sorular açık uçlu havuzdan seçilir; soru kâğıdı ve soru + çözüm kâğıdı PDF olarak alınır ya da öğrencilere online verilir (öğrencinin Yazılıya hazırlan listesine \"öğretmenin verdi\" etiketiyle düşer, 40 dk online çözer). Verdiğim yazılılar sekmesinde kimin başladığı ve bitirdiği görünür. Eski yazılı PDF arşivi aynı sayfada ayrı sekmede.", "Dosyadan test: dosya ödevinde \"Soruları tek tek ayır\" işaretlenince yüklenen PDF'teki soru numaralarından her soru ayrı kesilir (iki sütunlu sayfalar sütun sütun okunur, dosyada cevap anahtarı varsa okunur). Öğretmen yanlış parçayı birleştirir ya da siler, cevap anahtarını işaretler. Öğrenci soru soru online çözer, puan sunucuda hesaplanır; öğretmen listeden PDF'i ve sonuçları alır.", "Supabase'te 369_atama_kaynak_duzeni.sql çalıştırılmalı (kişiye özel atama, öğretmen yazılısı ve dosyadan test bunu ister)."] },
+  { no: 147, tarih: "2026-12-27", baslik: "Zamanlı gönderim", maddeler: ["Ödev, test, çoklu ödev, dosya ödevi, açık uçlu ödev ve yazılı boş zamanda hazırlanıp ileri bir tarih ve saate zamanlanabiliyor (\"Ne zaman gönderilsin? Hemen / Şu zamanda\"). Öğrenci o zamana kadar göremez, açamaz, gönderemez; zaman gelince kendiliğinden görünür.", "Listelerde zamanlanmış içerik ⏰ tarih etiketiyle görünür; \"Şimdi gönder\" ile öne alınabilir.", "Supabase'te 370_zamanli_gonderim.sql çalıştırılmalı (369'dan sonra)."] },
   { no: 144, tarih: "2026-12-26", baslik: "Sınav ve çalışma yaprağı: yazılı ve deneme mantığı", maddeler: ["Sınav kurmanın Konular adımında iki yol var: Yazılı mantığı (her kazanımdan kaç soru çıkacağı tek tek yazılır; her sorunun puanı 100 üzerinden hesaplanır) ve Deneme mantığı (konular işaretlenir, toplam soru sayısı verilir, konulara eşit dağıtılır).", "Temalar açılır-kapanır; başlıkta o temadan seçilen soru ya da konu sayısı görünür. “Hepsinden 1 soru”, “Hepsinden 2 soru”, “Hepsini seç” ve “Temizle” kısayolları eklendi; son seçilen yol hatırlanır."] },
   { no: 143, tarih: "2026-12-26", baslik: "Öğretmen sütunu ve boş sınıf silme", maddeler: ["Yönetici öğrenci listesinin Öğretmen sütunu yöneticinin atadığı öğretmenleri (branşıyla) gösteriyor; kartta yapılan atama listeye anında yansıyor.", "Öğrencisi olmayan sınıf yönetici tarafından silinebiliyor: satırdaki “Sil” ya da gizli boş sınıflar satırındaki “Hepsini sil”. İçinde öğrenci olan sınıf silinmez; okul kaydı kalır. (Supabase: 368_bos_sinif_sil.sql)"] },
   { no: 142, tarih: "2026-12-26", baslik: "Öğrenciye birden fazla öğretmen", maddeler: ["Bir öğrenciye aynı ya da farklı branşlardan birden fazla öğretmen atanabiliyor.", "Yönetici öğrenci kartındaki “Öğretmenleri” bölümünde atama ekliyor (＋ Ata), satırdaki seçiciden öğretmeni değiştiriyor ya da “Çıkar” ile kaldırıyor; yeni öğrenci kaydında ve toplu yüklemede de birden fazla atama seçilebiliyor.", "Öğrencinin “Öğretmenlerim” sayfasında bir branşta atanan bütün öğretmenler görünüyor; atama olmayan branşta sınıfın öğretmeni görünür. (Supabase: 367_ogrenci_coklu_ogretmen.sql)"] },
@@ -13575,8 +13884,8 @@ function yzSayfala(L, b) {   // iki görselin genişlikleri toplamı satıra sı
   return S;
 }
 function yzKagitHtml(y, coz) {
-  const ad = String((BEN && (BEN.ad || BEN.takma_ad)) || ""), okul = BEN && BEN.okul ? okulEtiket(BEN.okul, BEN.il, BEN.ilce) : "", sube = (BEN && BEN.okul_sinif) || (SINIF && SINIF.ad) || "";
-  const duz = typeof duzeyAd === "function" ? duzeyAd(BEN.duzey || (SINIF && SINIF.seviye)) : "";
+  const OK_ = ROL === "ogr", ad = OK_ ? String((BEN && (BEN.ad || BEN.takma_ad)) || "") : "", okul = OK_ && BEN && BEN.okul ? okulEtiket(BEN.okul, BEN.il, BEN.ilce) : "", sube = OK_ ? (BEN && BEN.okul_sinif) || (SINIF && SINIF.ad) || "" : "";   /* 27.12.2026: öğretmen basınca ad, numara ve şube boş kalır */
+  const duz = OK_ && typeof duzeyAd === "function" ? duzeyAd((BEN && BEN.duzey) || (SINIF && SINIF.seviye)) : "";
   const tr = y.tarih ? new Date(String(y.tarih).slice(0, 10) + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" }) : "";
   const L = []; (y.kapsam || []).forEach(k => (k.sorular || []).forEach(n => L.push({ kod: k.kod, no: n, puan: auPuan(k.kod, n), yer: auYerlesim(k.kod, n), sira: L.length + 1 })));
   yzPuanDagit(L);   // cevap alanı yüksekliği de yeni puana göre
@@ -13584,7 +13893,7 @@ function yzKagitHtml(y, coz) {
   const top = L.reduce((a, x) => a + x.puan, 0);
   const ust = `<div class="yz-ust"><h1>${kac(okul ? okul + " · " : "")}${kac(y.ad)}</h1><table class="yz-t">
     <tr><td><b>Ders:</b> Matematik</td><td><b>Dönem / Yazılı:</b> ${y.donem}. dönem ${y.yazili_no}. yazılı</td></tr>
-    <tr><td><b>Adı soyadı:</b> ${kac(ad)}</td><td><b>Okul numarası:</b> ${kac(String((BEN && BEN.numara) || ""))}</td></tr>
+    <tr><td><b>Adı soyadı:</b> ${kac(ad)}</td><td><b>Okul numarası:</b> ${kac(String((OK_ && BEN && BEN.numara) || ""))}</td></tr>
     <tr><td><b>Sınıf / Şube:</b> ${kac(sube || duz || "")}</td><td><b>Tarih:</b> ${kac(tr)}</td></tr>
     <tr><td><b>Süre:</b> ${y.sure_dk} dk · ${L.length} soru · ${top} puan</td><td><b>Aldığı puan:</b> ……………</td></tr></table></div>`;
   const hucre = (x, pc) => `<div class="yz-h" style="width:${pc.toFixed(2)}%"><div class="yz-sb"><span>${x.sira}. Soru</span><span>(${x.puan} puan)</span></div><img src="${kac(yzSrc(x))}" alt="${x.sira}. soru" style="width:${yzImgW(x, bo).toFixed(1)}mm;height:${yzImgH(x, bo).toFixed(1)}mm"><div class="yz-cev"></div></div>`;
@@ -13602,7 +13911,7 @@ async function yzHazirla(y, cozumIste) {
   await Promise.all((y.kapsam || []).flatMap(k => (k.sorular || []).map(n => new Promise(r => { const key = `${k.kod}-${n}`; if (YZ_OLCU[key]) return r(); const i = new Image();
     i.onload = () => { const t = yzRozetKes(i), t2 = yzCozumKes(t || i), son = t2 || t, kay = son || i; if (son) { try { YZ_TEMIZ[key] = son.toDataURL("image/png"); } catch (e) { } }
       const w = kay.naturalWidth || kay.width, hh = kay.naturalHeight || kay.height; YZ_OLCU[key] = hh ? w / hh : 1; YZ_GEN[key] = w; const bt = yzMetinBandi(kay, !t); if (bt) YZ_BANT[key] = bt; r(); }; i.onerror = () => r(); i.src = auResmi(k.kod, n); }))));
-  let coz = null; if (cozumIste) coz = (await q(sb.rpc("yazili_cozumlerim", { p_yazili: y.id }))) || {};
+  let coz = null; if (cozumIste) coz = (await q(ROL === "ogr" ? sb.rpc("yazili_cozumlerim", { p_yazili: y.id }) : sb.rpc("yazili_cozum_ogt", { p_kapsam: y.kapsam || [] }))) || {};
   return coz;
 }
 async function yzYazdir(y, cozumlu) {
@@ -13619,7 +13928,7 @@ async function yaziliHazirlaSayfa(ic) {
   if (L.length) { const k = h("section", { class: "kart" }, h("h3", {}, "Yazılılarım"));
     L.slice().sort((a, b) => String(a.tarih || "9999").localeCompare(String(b.tarih || "9999"))).forEach(y => {
       const kalan = y.tarih ? sinavKalan(y.tarih) : null;
-      k.append(h("div", { class: "yz-sira" }, h("div", {}, h("b", {}, y.ad), h("small", { class: "not", style: "display:block" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş (tarih girersen kalan gün sayılır)"}${kalan != null ? (kalan > 0 ? ` · ${kalan} gün kaldı` : kalan === 0 ? " · bugün" : " · geçti") : ""} · ${yzSoruSayisi(y)} soru${y.bitti ? ` · online çözüldü${y.puanlar ? ` · ${yzOzPuan(y)}/100` : ""}` : y.basladi && yzKalanSn(y) > 0 ? " · online sürüyor" : ""} · 100 puan · online çözersen ${YZ_SURE} dk`)),
+      k.append(h("div", { class: "yz-sira" }, h("div", {}, h("b", {}, y.ad, y.ogretmen_id ? h("span", { class: "etiket e-mavi", style: "margin-left:6px" }, "öğretmenin verdi") : null), h("small", { class: "not", style: "display:block" }, `${y.tarih ? tarihUzun(y.tarih) : "Tarih girilmemiş (tarih girersen kalan gün sayılır)"}${kalan != null ? (kalan > 0 ? ` · ${kalan} gün kaldı` : kalan === 0 ? " · bugün" : " · geçti") : ""} · ${yzSoruSayisi(y)} soru${y.bitti ? ` · online çözüldü${y.puanlar ? ` · ${yzOzPuan(y)}/100` : ""}` : y.basladi && yzKalanSn(y) > 0 ? " · online sürüyor" : ""} · 100 puan · online çözersen ${YZ_SURE} dk`)),
         h("button", { class: "btn", type: "button", on: { click: () => { YZ_SEC = y.id; YZ_COZ_GOSTER = false; uygulama(); } } }, "Aç"))); });
     yer.append(k); }
   // ---- yeni yazılı ----
@@ -13688,9 +13997,9 @@ async function yzGoster(yer, y) {
   // 22.12.2026: deneme yapısı: ister online çöz (süre 40 dk, kareli çözüm alanı ve kalem), ister kâğıda yazdırıp çöz
   const onl = h("section", { class: "kart" }, h("h3", {}, "Nasıl çözmek istersin?"),
     h("p", { class: "not", style: "margin:0 0 8px" }, `Süre ${YZ_SURE} dakikadır. Online çözersen her sorunun yanında kareli bir çözüm alanı ve kalem olur; bitirince çözümlerle karşılaştırıp kendi puanını verirsin.`),
-    h("div", { class: "yz-dugmeler" }, h("button", { class: "btn ana", type: "button", on: { click: async e => { e.currentTarget.disabled = true; if (y.bitti) { try { await q(sb.rpc("yazili_sifirla", { p_id: y.id })); } catch (er) {} y.basladi = y.bitti = y.puanlar = null; } YZ_ONLINE = true; uygulama(); } } }, y.bitti ? "↻ Yeniden online çöz" : "▶ Online çöz (40 dk)"),
+    h("div", { class: "yz-dugmeler" }, y.ogretmen_id && y.bitti ? null : h("button", { class: "btn ana", type: "button", on: { click: async e => { e.currentTarget.disabled = true; if (y.bitti) { try { await q(sb.rpc("yazili_sifirla", { p_id: y.id })); } catch (er) {} y.basladi = y.bitti = y.puanlar = null; } YZ_ONLINE = true; uygulama(); } } }, y.bitti ? "↻ Yeniden online çöz" : "▶ Online çöz (40 dk)"),
       y.bitti ? h("button", { class: "btn", type: "button", on: { click: () => { YZ_ONLINE = true; uygulama(); } } }, `Sonucum${y.puanlar ? ` · ${yzOzPuan(y)} / 100` : ""}`) : null, yaz1));
-  yer.append(onl, h("div", { class: "yz-dugmeler" }, yaz2, yeni, duz, sil), boyutSec, durum, onizle, cozKutu);
+  yer.append(onl, h("div", { class: "yz-dugmeler" }, yaz2, y.ogretmen_id ? null : yeni, y.ogretmen_id ? null : duz, y.ogretmen_id ? null : sil), boyutSec, durum, onizle, cozKutu);
   onizle.append(h("p", { class: "not" }, "Soru kağıdı hazırlanıyor…"));
   try { await yzHazirla(y, false); onizle.innerHTML = ""; onizle.append(h("div", { class: "yz-kagit", html: yzKagitHtml(y, null) })); }
   catch (e) { onizle.innerHTML = ""; onizle.append(h("p", { class: "ekran-yok" }, hataMetni(e))); }
