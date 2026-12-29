@@ -989,6 +989,7 @@ button.an-satir:hover{background:var(--kagit);border-color:color-mix(in srgb,var
 .hafta-bu{border-color:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.16)}.hafta-bu .tema-buhafta{background:#f59e0b;color:#fff;border-color:#f59e0b}
 .hafta-gelecek{border-style:dashed}.hafta-gelecek .tema-buhafta{background:var(--lacivert);color:#fff;border-color:var(--lacivert)}
 .koc-uyari{border-left:5px solid var(--lacivert)}.koc-bas{font-size:17px;font-weight:700}
+.bakim-is{padding:12px 0;border-bottom:1px solid var(--cizgi)}.bakim-is:last-child{border-bottom:0}.bakim-is.acil{border-left:4px solid var(--zayif);padding-left:10px}.bakim-bas{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.bakim-bas b{min-width:0}.bakim-bilgi{display:block;color:var(--ikincil,#666);margin-top:2px}.bakim-ack,.bakim-sonuc{margin:6px 0 0;white-space:pre-wrap}.bakim-dug{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}.bakim-dug input{flex:1 1 220px;min-width:0}.bakim-toplu{display:flex;justify-content:flex-end;padding-bottom:8px}.bakim-metin{white-space:pre-wrap;font-size:.95em;line-height:1.5;overflow-wrap:anywhere}.bakim-son{margin-bottom:10px}
 .devam-sekme{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .devam-sekme button{border:1px solid var(--cizgi);background:var(--yuzey);border-radius:999px;min-height:38px;padding:0 14px;font-weight:700;cursor:pointer}
 .devam-sekme button[aria-selected="true"]{background:var(--murekkep);color:var(--yuzey);border-color:var(--murekkep)}
@@ -1856,7 +1857,7 @@ const TN_DB = (() => {
     ogrenciler: ogr, sonuclar, giris_gunu: giris, etkinlik_kayit: etk,
     odevler: [{ id: "t-od1", sinif_id: "t-sinif", test_id: TN_TID, son_gun: tnGun(1), olusturma: tnTarih(-3) }],
     anahtar: TN_SORU.map((x, i) => ({ test_id: TN_TID, no: i + 1, cevap: x.c })),
-    takip_kayit: [], duyuru: [], geri_bildirim: [], videolar: [], konu_video: []
+    takip_kayit: [], duyuru: [], geri_bildirim: [], videolar: [], konu_video: [], bakim_is: [], bakim_rapor: []
   };
 })();
 // sorgu oluşturucu: Supabase istemcisinin bu sayfada kullanılan biçimlerini taklit eder, veriyi TN_DB'den okur, yazılanı yalnız bellekte tutar
@@ -3062,7 +3063,7 @@ const MENU = {
         ["videolar", "Video", "oynat", [["vdurum", "Video durumu"], ["vstudyo", "Video Stüdyosu"], ["kvideo", "Konu videoları"]], "turkuaz"],
         ["rehberlik", "Rehberlik", "yorum", [["rehprog", "Rehberlik programı"], ["rehber", "Rehberlik köşesi"]], "yesil"],
         ["odemeler", "Kredi ve ödeme", "tablo", [["odul", "Hediye ve ödüller"], ["kredi", "Kredi hareketleri"], ["odeme", "Kartla ödemeler"]], "turuncu"],
-        ["sistem", "Sistem", "ayar", [["ayar", "Ayarlar"], ["sinavtakvim", "Sınav takvimi"], ["guncellemeler", "Son güncellemeler"], ["yapilacak", "Yapılacaklar"]], "gri"],
+        ["sistem", "Sistem", "ayar", [["bakim", "Bakım"], ["ayar", "Ayarlar"], ["sinavtakvim", "Sınav takvimi"], ["guncellemeler", "Son güncellemeler"], ["yapilacak", "Yapılacaklar"]], "gri"],
         ["profil", "Profilim", "profil", null, "gri"]] };
 const menuAlt = (rol, m) => m[3] ? m[3].filter(x => !(rol === "ogr" && x[0] === "kredi" && !KREDI) && !(rol === "ogr" && ["havuz", "yazili", "yazilihaz", "deneme"].includes(x[0]) && !okulAcik())) : null;
 const menuSayfalari = rol => MENU[rol].filter(menuGoster).flatMap(m => m[3] ? menuAlt(rol, m).map(x => x[0]) : [m[0]]);
@@ -5589,6 +5590,7 @@ async function ogtYzVerilen(yer) {
       h("button", { class: "btn", type: "button", on: { click: async e => { const b = e.currentTarget; if (!b.dataset.emin) { b.dataset.emin = 1; b.textContent = "Emin misiniz? (öğrencilerden de kalkar)"; return; } b.disabled = true;
         try { await q(sb.from("ogr_yazili").delete().in("id", Y.map(y => y.id))); uygulama(); } catch (er) { b.disabled = false; b.textContent = hataMetni(er); } } } }, "Kaldır")), ayr); });
 }
+
 // ---------- yazdırma ----------
 const BASKI_CSS = `body{margin:0;font:13px/1.45 "Nunito Sans","Segoe UI",sans-serif;color:#111}.sayfa{max-width:780px;margin:0 auto;padding:22px}.bas{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px}.bas h1{font-size:19px;margin:2px 0}.m{font:600 10px monospace;letter-spacing:.08em;color:#555}.kim{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin:8px 0 14px}.kim span{border-bottom:1px solid #999;padding-bottom:2px;font-size:12px;color:#444}.qr{text-align:center;font-size:10px;color:#444}.qr svg{display:block;margin:0 auto 2px}.sorular{columns:2;column-gap:22px}.s{break-inside:avoid;margin:0 0 14px}.s b{display:block;margin-bottom:4px}.s img{max-width:100%}.kitap{font:700 22px monospace;border:2px solid #111;border-radius:8px;padding:2px 10px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:center}.yazdir{margin:14px auto;display:block;padding:9px 16px;border:0;border-radius:8px;background:#24466b;color:#fff;font-weight:700;cursor:pointer}@media print{.yazdir{display:none}.sayfa{padding:0}}.anahtar{break-before:page}`;
 function baskiAc(baslik, govde) { const w = window.open("", "_blank"); if (!w) { bilgi("<p>Tarayıcı yeni pencereyi engelledi. Açılır pencerelere izin verip tekrar deneyin.</p>"); return; }
@@ -12567,6 +12569,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 150, tarih: "2026-12-30", baslik: "Bakım sayfası", maddeler: ["Sistem menüsüne \"Bakım\" eklendi. Ajanların bulduğu sorunlar ve önerileri burada sıralanır; her iş \"Onayla\" ya da \"Reddet\" ile karara bağlanır, isteğe bağlı not yazılabilir, birden çok iş tek düğmeyle onaylanır.", "Sekmeler: onay bekleyen, onaylanan, yapılan, reddedilen ve günlük raporlar. Son raporun özeti sayfanın üstünde durur."], kurulum: "583_bakim_sayfasi.sql" },
   { no: 149, tarih: "2026-12-27", baslik: "Pekiştirme etkinlikleri tek tek açılıyor", maddeler: ["1–4. sınıf, 9–12. sınıf, TYT ve AYT gibi kademelerde pekiştirme etkinliği açılınca üstte konunun bütün etkinliklerinin listesi görünüyordu. Artık yalnız seçilen etkinlik görünüyor; başlık ve toplu liste gizlendi."] },
   { no: 145, tarih: "2026-12-26", baslik: "Telefonda görünüm değiştirme", maddeler: ["Telefonda alttaki “Diğer” menüsünde, Çıkış'ın hemen üstünde Görünüm seçici var: Yönetici · Öğretmen · Öğrenci. Öğrenci önizlemesinden de buradan dönülür."] },
   { no: 146, tarih: "2026-12-27", baslik: "Ödev ve sınav: kaynak düzeni ve kime verileceği", maddeler: ["Öğretmen Ödev ve sınav bölümü kaynağa göre düzenlendi: Ödev ver (fasikül ve soru bankası testleri; kaynak işaretlenerek seçilir), Test hazırla (aynı kaynaklardan kazanım başına soru sayısıyla test, A-B kitapçık ve online), Yazılı (yalnız açık uçlu sorular), Deneme (deneme havuzu), Açık uçlu (ödev ve değerlendirme). Her sayfanın üstünde kaynaklar şeridi var.", "Hazırlanan içeriğin kime verileceği hazırlama sayfasında seçiliyor: sınıfın tamamı, tek öğrenci ya da birkaç öğrenci. Test ödevi, test, çoklu ödev, dosya ödevi ve yazılı için geçerli.", "Yazılı: kazanım başına soru sayısı yazılır, sorular açık uçlu havuzdan seçilir; soru kâğıdı ve soru + çözüm kâğıdı PDF olarak alınır ya da öğrencilere online verilir (öğrencinin Yazılıya hazırlan listesine \"öğretmenin verdi\" etiketiyle düşer, 40 dk online çözer). Verdiğim yazılılar sekmesinde kimin başladığı ve bitirdiği görünür. Eski yazılı PDF arşivi aynı sayfada ayrı sekmede.", "Dosyadan test: dosya ödevinde \"Soruları tek tek ayır\" işaretlenince yüklenen PDF'teki soru numaralarından her soru ayrı kesilir (iki sütunlu sayfalar sütun sütun okunur, dosyada cevap anahtarı varsa okunur). Öğretmen yanlış parçayı birleştirir ya da siler, cevap anahtarını işaretler. Öğrenci soru soru online çözer, puan sunucuda hesaplanır; öğretmen listeden PDF'i ve sonuçları alır.", "Supabase'te 369_atama_kaynak_duzeni.sql çalıştırılmalı (kişiye özel atama, öğretmen yazılısı ve dosyadan test bunu ister)."] },
@@ -12693,6 +12696,61 @@ YONS.guncellemeler = ic => {
       g.kurulum ? h("span", { class: "og-say", title: "Supabase'te çalıştırılacak" }, "kurulum var") : null, h("span", { class: "og-ok", "aria-hidden": "true" }, "›")),
       h("div", { class: "og-ic" }, h("ul", { class: "gunc-liste" }, ...g.maddeler.map(m => h("li", {}, m))), g.kurulum ? h("p", { class: "not", style: "margin:8px 0 0" }, `Kurulum: ${g.kurulum}`) : null));
     ic.append(det); });
+};
+// ---------- 30.12.2026 güncelleme 150: Bakım sayfası (ajan raporları ve onay bekleyen işler) ----------
+const BAKIM_AJAN = { B0: "Koordinatör", B1: "İlkokul denetçisi", B2: "Ortaokul denetçisi", B3: "Lise denetçisi", B4: "Sınavlar denetçisi", B5: "Portal testçisi", B6: "Dönüt ajanı", B7: "Sistem sağlığı", B8: "Kural bekçisi", B9: "Düzeltici",
+  Y7: "7. sınıf yazarı", Y8: "8. sınıf ve LGS yazarı", Y12: "12. sınıf yazarı", YT: "TYT yazarı", YA: "AYT yazarı", E1: "Eksik bulucu", M: "Mobil ajan" };
+const BAKIM_TUR = { duzeltme: "Düzeltme", sql: "Veritabanı (SQL)", icerik: "İçerik", ozellik: "Yeni özellik", yanit: "Yanıt / bildirim", kural: "Kural", diger: "Diğer" };
+const BAKIM_SEKME = [["bekliyor", "Onay bekleyen"], ["onaylandi", "Onaylanan"], ["yapildi", "Yapılan"], ["reddedildi", "Reddedilen"], ["rapor", "Raporlar"]];
+const bakimSaat = s => { if (!s) return ""; const d = new Date(s); return `${d.getDate()} ${AYLAR[d.getMonth()]} ${String(d.getHours()).padStart(2, "0")}.${String(d.getMinutes()).padStart(2, "0")}`; };
+YONS.bakim = async ic => {
+  ic.append(bas("Bakım", "Ajanların bulduğu sorunlar ve önerileri. Onayladığınız işler düzeltici ajan tarafından uygulanır; siteyi canlıya yükleme yine sizdedir."));
+  const yer = h("div", {}, h("p", { class: "not" }, "Yükleniyor…")); ic.append(yer);
+  let L, R;
+  try { [L, R] = await Promise.all([q(sb.from("bakim_is").select("*").order("olusturma", { ascending: false }).limit(500)),
+    q(sb.from("bakim_rapor").select("*").order("olusturma", { ascending: false }).limit(60))]); }
+  catch (e) { yer.innerHTML = ""; yer.append(h("div", { class: "kart uyari-kart" }, h("p", { style: "margin:0" },
+    /bakim_|PGRST20[25]|does not exist|could not find/i.test(String(e && (e.message || e))) ? "Bakım tabloları kurulmamış: Supabase'te 583_bakim_sayfasi.sql çalıştırılmalı." : hataMetni(e)))); return; }
+  L = L || []; R = R || []; yer.innerHTML = "";
+  let sek = depo.al("bakim_sekme", "bekliyor"); if (!BAKIM_SEKME.some(s => s[0] === sek)) sek = "bekliyor";
+  const yenile = () => { SAYFA = "bakim"; uygulama(); }, durum = h("p", { class: "not", role: "status", style: "margin:0" });
+  const guncelle = async (idler, k) => { try { await q(sb.from("bakim_is").update(k).in("id", idler)); yenile(); } catch (e) { durum.textContent = hataMetni(e); } };
+  const say = d => d === "rapor" ? R.length : L.filter(x => x.durum === d).length;
+  const bar = h("div", { class: "devam-sekme", role: "tablist" });
+  BAKIM_SEKME.forEach(([d, a]) => bar.append(h("button", { type: "button", role: "tab", "aria-selected": String(d === sek), on: { click: () => { depo.yaz("bakim_sekme", d); yenile(); } } }, `${a} (${say(d)})`)));
+  // son rapor özeti her sekmede üstte
+  if (R[0]) ic.append(h("div", { class: "kart bakim-son" }, h("b", {}, `Son rapor · ${bakimSaat(R[0].olusturma)}`), h("p", { style: "margin:4px 0 0" }, R[0].ozet)));
+  ic.append(bar, durum);
+  const kutu = h("div", { class: "liste bakim-liste" }); ic.append(h("div", { class: "kart" }, kutu));
+  if (sek === "rapor") {
+    if (!R.length) { kutu.append(h("p", { class: "ekran-yok" }, "Henüz rapor yok. İlk rapor, ajanlar ilk kez çalıştığında burada görünür.")); return; }
+    R.forEach((r, k) => { const det = h("details", { class: "okul-grup" }); if (k === 0) det.open = true;
+      det.append(h("summary", {}, h("span", { class: "og-ad" }, h("b", {}, r.ozet), h("small", {}, `${bakimSaat(r.olusturma)} · ${{ sabah: "sabah", ogle: "öğle", gece: "gece", haftalik: "haftalık" }[r.tur] || r.tur}`)), h("span", { class: "og-ok", "aria-hidden": "true" }, "›")),
+        h("div", { class: "og-ic" }, h("div", { class: "bakim-metin" }, r.metin || r.ozet)));
+      kutu.append(det); });
+    return;
+  }
+  const X = L.filter(x => x.durum === sek).sort((a, b) => (a.oncelik - b.oncelik) || (b.olusturma > a.olusturma ? 1 : -1));
+  if (!X.length) { kutu.append(h("p", { class: "ekran-yok" }, { bekliyor: "Onayınızı bekleyen iş yok.", onaylandi: "Uygulanmayı bekleyen onaylı iş yok.", yapildi: "Henüz yapılan iş yok.", reddedildi: "Reddedilen iş yok." }[sek])); return; }
+  if (sek === "bekliyor" && X.length > 1) kutu.append(h("div", { class: "bakim-toplu" },
+    h("button", { class: "btn ana", type: "button", on: { click: e => { e.target.disabled = true; guncelle(X.map(x => x.id), { durum: "onaylandi" }); } } }, `Hepsini onayla (${X.length})`)));
+  X.forEach(x => {
+    const not = h("input", { maxlength: "500", placeholder: "Not (isteğe bağlı)", "aria-label": "Karar notu" });
+    const dug = [];
+    if (x.durum === "bekliyor") {
+      dug.push(h("button", { class: "btn ana", type: "button", on: { click: e => { e.target.disabled = true; guncelle([x.id], { durum: "onaylandi", karar_notu: not.value.trim() || null }); } } }, "Onayla"));
+      dug.push(h("button", { class: "btn", type: "button", on: { click: e => { e.target.disabled = true; guncelle([x.id], { durum: "reddedildi", karar_notu: not.value.trim() || null }); } } }, "Reddet"));
+    } else if (x.durum !== "yapildi") dug.push(h("button", { class: "btn", type: "button", on: { click: e => { e.target.disabled = true; guncelle([x.id], { durum: "bekliyor", karar_notu: null }); } } }, "Onay bekleyene al"));
+    const bilgiSat = [BAKIM_AJAN[x.ajan] || x.ajan, BAKIM_TUR[x.tur] || x.tur, x.yer, bakimSaat(x.olusturma)].filter(Boolean).join(" · ");
+    kutu.append(h("div", { class: "bakim-is" + (x.oncelik === 1 ? " acil" : "") },
+      h("div", { class: "bakim-bas" }, h("b", {}, x.baslik), h("span", { class: "etiket " + (x.oncelik === 1 ? "e-zayif" : x.oncelik === 3 ? "" : "e-orta") }, ["", "acil", "normal", "düşük"][x.oncelik] || "normal")),
+      h("small", { class: "bakim-bilgi" }, bilgiSat),
+      x.aciklama ? h("p", { class: "bakim-ack" }, x.aciklama) : null,
+      x.sonuc ? h("p", { class: "bakim-sonuc" }, h("b", {}, "Onaylarsanız: "), x.sonuc) : null,
+      x.karar_notu ? h("p", { class: "not", style: "margin:4px 0 0" }, `Notunuz: ${x.karar_notu}`) : null,
+      x.yapan_notu ? h("p", { class: "not", style: "margin:4px 0 0" }, `Yapılan: ${x.yapan_notu}${x.yapildi_tarihi ? " · " + bakimSaat(x.yapildi_tarihi) : ""}`) : null,
+      dug.length ? h("div", { class: "bakim-dug" }, x.durum === "bekliyor" ? not : null, ...dug) : null));
+  });
 };
 YONS.yapilacak = async ic => {
   ic.append(bas("Yapılacaklar", "Planladığımız işler. Yeni iş ekleyin, başlayınca \"Başladı\", bitince \"Bitti\" deyin."));
