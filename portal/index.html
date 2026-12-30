@@ -1253,7 +1253,7 @@ dialog:has(.havuz-coz){width:min(760px,94vw);max-width:min(760px,94vw)}.havuz-co
   .ot-serit{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.ot-serit::-webkit-scrollbar{display:none}.ot-serit .ot-no{flex:none}
   .ot-kontrol{flex-wrap:wrap;gap:6px}.ot-kontrol .ot-dug{min-height:40px;padding:6px 12px}
   .ot-kontrol .ot-dug[aria-label="Tam ekran"],.ot-kontrol .ot-dug:last-child:not(.ana){display:none}
-  .ot-sec{width:100%;font-size:15px}
+  .ot-sec{width:100%;font-size:16px}
   /* öğrenci soru ekranı */
   .soru-kart{padding:10px 8px!important}
   .soru-alt{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:6px}.soru-alt .btn{min-width:0;padding:10px 6px;font-size:14px}
@@ -1270,6 +1270,7 @@ dialog:has(.havuz-coz){width:min(760px,94vw);max-width:min(760px,94vw)}.havuz-co
   input,select,textarea{font-size:16px}
   .vt{font-size:14px}
 }
+@media (max-width:860px){input,select,textarea{font-size:16px}}   /* 30.12.2026 (M): yan çevrilmiş telefon ve tablette de yazı kutuları 16 px; iPhone kutuya dokununca sayfayı büyütmesin */
 /* özet kutuları: dört renk yerine tek ana renk */
 .izgara>.ozet:nth-child(n){--r:var(--lacivert)}
 @media (max-width:600px){
@@ -2216,8 +2217,17 @@ let ETK_MESAJ = "";
 async function cikis() { if (TNM) { try { sessionStorage.removeItem("tn_rol"); } catch (e) {} location.href = "/"; return; } try { await izGonder(); } catch (e) {} IZ.sayfa = null; if (VELI_DON && ROL === "ogr") return veliyeDon(); VELI = null; await sb.auth.signOut().catch(() => {}); ROL = SAYFA = null; BEN = OGT = SINIF = null; OZET = YGB = null; YON_IKI = false; SEVIYE_SEC = null; SONUC = {}; AUODEV = []; AUATAMA = []; AUCEVAP = []; CANLI = []; SINIF_OGT = []; giris(); }
 
 // ---------- oturum açılınca veriyi yükle ----------
+// 30.12.2026: kitaptaki karekod (404.html buraya yönlendirir) etkinliği ya da konu videosunu açar; giriş gerekiyorsa girişten sonra açılır
+function karekodAc() {
+  const a = depo.al("ac_karekod", null); if (!a || !ROL || !BEN) return; depo.yaz("ac_karekod", null);
+  if (Date.now() - (a.t || 0) > 36e5) return;
+  const f = VERI.find(x => x.kod === a.kod); if (!f) return bilgi("<p>Bu karekodun konusu portalda bulunamadı.</p>");
+  if (a.ac === "konu") return ROL === "ogr" ? konuYolu(f, { sira: a.no }) : kvideoOnizle(f);
+  if (!etkListe(f, "kesif")[a.no - 1]) return bilgi("<p>Bu etkinlik portalda bulunamadı.</p>");
+  return etkinlikAc(f.kod, "kesif", a.no);
+}
 async function yukle() {
-  try { await yukleIc(); }
+  try { await yukleIc(); setTimeout(() => { try { karekodAc(); } catch (e) { console.error(e); } }, 80); }
   catch (e) { console.error(e); const k = $("#kok"); k.innerHTML = "";
     k.append(h("div", { class: "giris" }, h("div", { class: "giris-kart" }, h("h3", {}, "Veriler yüklenemedi"), h("p", { style: "margin:0;color:var(--zayif)" }, hataMetni(e)),
       h("p", { class: "not", style: "margin:0" }, "Sorun sürerse bu yazının ekran görüntüsünü gönderin."),
@@ -7741,6 +7751,7 @@ async function ekranBaglanti(url, kod = null) {
   // eski kitap karekodları claude.ai bağlantısı taşır: açık konunun keşfetme (?e=) ya da pekiştirme (?p=) etkinliğine çevrilir
   if (/claude\.ai\/artifact\//.test(yolTam) && kod) { const f0 = VERI.find(x => x.kod === kod); if (f0) yolTam = (P.has("p") && !P.has("e") ? f0.pek : f0.kesif) || yolTam; }
   const yol = siteYolu(yolTam);
+  { const m = /mat-(\d+)-(\d+)-(\d+)\/konu\.html$/.exec(yolTam), fv = m && VERI.find(x => x.kod === m.slice(1).join(".")); if (fv) { document.querySelectorAll(".okuyucu").forEach(x => x.remove()); return ROL === "ogr" ? konuYolu(fv, { sira: +P.get("v") || 1 }) : kvideoOnizle(fv); } }
   for (const f of VERI) {
     for (const [tur, u] of [["kesif", f.kesif], ["pek", f.pek]]) { if (!u || siteYolu(u) !== yol) continue;
       const no = +(P.get(tur === "kesif" ? "e" : "p") || P.get("e") || P.get("p") || 1), L = etkListe(f, tur), ad = `${ETK_AD[tur]} ${no}${L[no - 1] ? " · " + L[no - 1] : ""}`;
@@ -12569,6 +12580,8 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 152, tarih: "2026-12-30", baslik: "Kitaptaki karekodlar", maddeler: ["Fasiküldeki karekod okutulunca ya da üzerine tıklanınca ilgili pekiştirme etkinliği veya konu anlatımı videosu portalda açılır. Giriş yapılmamışsa girişten sonra açılır."] },
+  { no: 151, tarih: "2026-12-30", baslik: "Telefonda yazı kutuları", maddeler: ["Yan çevrilmiş telefonda ve tablette arama, seçim ve yazı kutularının yazısı 16 piksele çıkarıldı; iPhone kutuya dokununca sayfa artık büyümüyor. Online tahtadaki konu ve test seçimi de telefonda 16 piksel."] },
   { no: 150, tarih: "2026-12-30", baslik: "Bakım sayfası", maddeler: ["Sistem menüsüne \"Bakım\" eklendi. Ajanların bulduğu sorunlar ve önerileri burada sıralanır; her iş \"Onayla\" ya da \"Reddet\" ile karara bağlanır, isteğe bağlı not yazılabilir, birden çok iş tek düğmeyle onaylanır.", "Sekmeler: onay bekleyen, onaylanan, yapılan, reddedilen ve günlük raporlar. Son raporun özeti sayfanın üstünde durur."], kurulum: "583_bakim_sayfasi.sql" },
   { no: 149, tarih: "2026-12-27", baslik: "Pekiştirme etkinlikleri tek tek açılıyor", maddeler: ["1–4. sınıf, 9–12. sınıf, TYT ve AYT gibi kademelerde pekiştirme etkinliği açılınca üstte konunun bütün etkinliklerinin listesi görünüyordu. Artık yalnız seçilen etkinlik görünüyor; başlık ve toplu liste gizlendi."] },
   { no: 145, tarih: "2026-12-26", baslik: "Telefonda görünüm değiştirme", maddeler: ["Telefonda alttaki “Diğer” menüsünde, Çıkış'ın hemen üstünde Görünüm seçici var: Yönetici · Öğretmen · Öğrenci. Öğrenci önizlemesinden de buradan dönülür."] },
@@ -14618,6 +14631,7 @@ YONS.vdurum = ic => {
 
 // ---------- başlat ----------
 (async () => { try { const u = new URLSearchParams(location.search), rt = u.get("rapor"); if (rt && /^[0-9a-f-]{36}$/i.test(rt)) return raporGoster(rt);
+    const ka = u.get("ac"), kk = u.get("kod") || ""; if (/^(kesif|konu)$/.test(ka || "") && /^\d+\.\d+\.\d+$/.test(kk)) { depo.yaz("ac_karekod", { ac: ka, kod: kk, no: Math.max(1, parseInt(u.get("no"), 10) || 1), t: Date.now() }); history.replaceState(null, "", location.pathname + location.hash); }
     const sv = u.get("sinav"); if (sv && /^[0-9a-f-]{36}$/i.test(sv)) { depo.yaz("ac_sinav", { id: sv, k: u.get("k") || "" }); history.replaceState(null, "", location.pathname + location.hash); } } catch (e) {}
   // 17.11.2026: veri_ek.json — index.html'de kaydı olmayan konular (veri_tara.py üretir); yeni konu için index.html düzenlenmez
   try { const r = await fetch("veri_ek.json?v=" + Date.now(), { cache: "no-store" }); if (r.ok) { const E = await r.json(); (E.konular || []).forEach(e => { if (e && e.kod && !VERI.some(f => f.kod === e.kod)) {
