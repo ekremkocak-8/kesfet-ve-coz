@@ -181,6 +181,7 @@ dialog::backdrop{background:rgba(20,25,35,.45)}
 .tkal{width:30px;height:26px;border:0;border-radius:6px;background:transparent;cursor:pointer;display:grid;place-items:center}
 .tkal i{display:block;width:18px;background:var(--murekkep);border-radius:3px}.tkal[aria-pressed="true"]{background:var(--lacivert2)}
 .tahta-kayar{overflow:auto;background:#fff;border:1px solid var(--cizgi);border-radius:12px;padding:10px;display:flex;justify-content:center;max-height:calc(100vh - 140px)}
+@media (max-width:1000px){.tahta-kayar{min-width:0;max-width:100%;justify-content:flex-start}}   /* 30.12.2026 (B5): telefonda ve tablette tahta sayfayı yana taşırmasın, kendi kutusunda kaysın */
 .tahta.buyuk .tahta-kayar{max-height:none}
 .tahta-sahne{position:relative;display:inline-block;line-height:0;touch-action:pan-y}
 .tahta-sahne .soru-resim{max-width:none;display:block;user-select:none;-webkit-user-drag:none}
@@ -1271,6 +1272,18 @@ dialog:has(.havuz-coz){width:min(760px,94vw);max-width:min(760px,94vw)}.havuz-co
   .vt{font-size:14px}
 }
 @media (max-width:860px){input,select,textarea{font-size:16px}}   /* 30.12.2026 (M): yan çevrilmiş telefon ve tablette de yazı kutuları 16 px; iPhone kutuya dokununca sayfayı büyütmesin */
+/* 30.12.2026 (M, Bakım #7–#10): telefonda ve tablette her dokunma alanı en az 44 px */
+@media (max-width:860px){
+  .alt-sekme button,.devam-sekme button,.btn,select,.ana-duzenle,.tk-gun,.tdug,.ot-dug,.ot-no,label.secim{min-height:44px}
+  .btn.ince,.tdug,.tahta.sunum .tdug,.ot-no{min-width:44px}.tahta.sunum .tdug{min-height:44px}.satir-menu-dug{width:44px;height:44px}
+  .ad-bag,.isi-ogr,.gb-hedef{min-height:44px;display:inline-flex;align-items:center}label.secim{display:inline-flex;align-items:center}
+  .trenk-b,.tahta.sunum .trenk-b,.tahta.sunum .trenk .trenk-b{width:44px;height:44px}.tkal,.tahta.sunum .tkal{width:44px;height:44px}
+  .sekme button,.odev-sekme button,.od-sekme button,.sih-adim button,.kayit-dug,.katla-bas,.yol-grup,.tahta-ciz-dug,.ot-kontrol .ot-dug{min-height:44px}.ot-kontrol .ot-dug,.ad-bag{min-width:44px}.btn.gb-kucuk{min-height:44px!important}
+  .sekme[style*="flex-wrap"]{display:flex;gap:4px}.sekme[style*="flex-wrap"] button{min-width:44px;padding:9px 12px;white-space:nowrap}
+}
+@media (max-height:500px){.tanitim-serit{position:static}}   /* yan çevrilmiş telefonda tanıtım şeridi ekranı kaplamasın */
+@media (max-width:380px){.mobil-nav button{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;white-space:normal;text-align:center;line-height:1.15}.tk-izgara{margin-left:-10px;margin-right:-10px}}   /* 30.12.2026 (M): 360 px telefonda alt menü ekrandan taşmasın ("Diğer" kesiliyordu); takvim günleri 44 px genişlikte */
+@media (max-width:860px){.nob{width:44px;height:44px}.btn.gb-kucuk{min-width:44px!important}}   /* 30.12.2026 (M): test çözerken soru numaraları ve 💬 düğmesi en az 44x44 */
 /* özet kutuları: dört renk yerine tek ana renk */
 .izgara>.ozet:nth-child(n){--r:var(--lacivert)}
 @media (max-width:600px){
@@ -1853,7 +1866,7 @@ const TN_DB = (() => {
   const giris = []; ogr.forEach((o, i) => { for (let g = 0; g < 12; g++) if ((g + i) % 3 !== 2 || g === 0 && i === 0) giris.push({ ogrenci_id: o.id, gun: tnGun(-g) }); });
   const etk = []; ogr.slice(1, 7).forEach((o, i) => { etk.push({ ogrenci_id: o.id, kod: TN_KONU, tur: "kesif", no: 1, tarih: tnTarih(-2, 17) }); if (i % 2) etk.push({ ogrenci_id: o.id, kod: TN_KONU, tur: "kesif", no: 2, tarih: tnTarih(-1, 17) }); });
   return {
-    ogretmenler: [{ id: "t-ogt", ad: "Ayşe Yılmaz", aktif: true, branslar: ["MAT"], brans: "MAT", olusturma: tnTarih(-60) }],
+    ogretmenler: [{ id: "t-ogt", ad: "Ayşe Yılmaz", aktif: true, branslar: ["MAT"], brans: ["MAT"], olusturma: tnTarih(-60) }],
     siniflar: [{ id: "t-sinif", ad: "7-A", seviye: 7, okul: "Tanıtım Ortaokulu", ogretmen_id: "t-ogt", kod: "TANIT7", demo: false, brans: "MAT", olusturma: tnTarih(-60) }],
     ogrenciler: ogr, sonuclar, giris_gunu: giris, etkinlik_kayit: etk,
     odevler: [{ id: "t-od1", sinif_id: "t-sinif", test_id: TN_TID, son_gun: tnGun(1), olusturma: tnTarih(-3) }],
@@ -4580,6 +4593,7 @@ async function kvIlerleme(v, sn, y) {
   if (ROL !== "ogr" || !BEN) return; const o = KVIZD[v.id] || { yuzde: 0 }, yy = Math.max(o.yuzde || 0, Math.min(100, Math.round(y)));
   KVIZD[v.id] = { saniye: Math.round(sn), yuzde: yy, guncelleme: new Date().toISOString() }; if (yy >= 90) KVIZ.add(v.id); try { kvYolCanli(v.id); } catch (e) {}
   if (v.prog) { const A = depo.al(`pviz_${BEN.id}`, null) || {}; A[v.id] = KVIZD[v.id]; depo.yaz(`pviz_${BEN.id}`, A); return; }   // program videosu: izleme bu cihazda saklanır
+  if (ONIZLEME) return;   // 30.12.2026 (B5/B7): yönetici öğrenci önizlemesinde izleme sunucuya yazılmaz (403 veriyordu)
   try { await q(sb.from("konu_video_izleme").upsert({ video_id: v.id, ogrenci_id: BEN.id, saniye: Math.round(sn), yuzde: yy, guncelleme: KVIZD[v.id].guncelleme }, { onConflict: "video_id,ogrenci_id" })); }
   catch (e) { if (yy >= 90) try { await q(sb.from("konu_video_izleme").upsert({ video_id: v.id, ogrenci_id: BEN.id })); } catch (e2) {} }
 }
@@ -10674,6 +10688,8 @@ const oyunKurulmamis = e => /oyun_durum|sinif_siralama|sinif_takip|PGRST20[25]|d
 
 // durum: öğrencinin kendisi için ödülleri de verir; yeni kazanılanlar varsa kutlar
 async function oyunYukle(ogrId, kutla) {
+  /* 30.12.2026 (B5/B7): yönetici önizlemesinde öğrencinin kendi oturumuna ait çağrı gönderilmez (sunucu 400 veriyordu) */
+  if (!ogrId && ONIZLEME) { OYUN_HATA = null; return null; }
   try { const d = await q(sb.rpc("oyun_durum", ogrId ? { p_ogr: ogrId } : {})); OYUN_HATA = null; if (!ogrId) { OYUN = d; if (kutla !== false && d && d.yeni && d.yeni.length) oyunKutla(d.yeni); } return d; }
   catch (e) { OYUN_HATA = e; return null; }
 }
@@ -10711,7 +10727,7 @@ function oyunKarti(o, bakis) {
   oyunYukle(bakis ? o.id : null, !bakis).then(d => {
     k.innerHTML = ""; k.append(h("div", { class: "baslik-satir", style: "margin-bottom:8px" }, h("h3", { style: "margin:0" }, bakis ? "Seviye ve haftalık hedefler" : "Seviyem ve haftalık hedeflerim"),
       bakis || !d ? "" : h("button", { class: "btn", type: "button", on: { click: git_("basari") } }, "Başarılarım →")));
-    if (!d) { if (bakis || oyunKurulmamis(OYUN_HATA)) k.remove(); else k.append(h("p", { class: "not" }, ONIZLEME ? "Önizlemede seviye ve görevler gösterilmez; bunlar öğrencinin kendi oturumunda hesaplanır." : "Seviye bilgisi şu an alınamadı; sayfayı yenileyince yeniden denenir.")); return; }
+    if (!d) { if (bakis || TNM || oyunKurulmamis(OYUN_HATA)) k.remove(); else k.append(h("p", { class: "not" }, ONIZLEME ? "Önizlemede seviye ve görevler gösterilmez; bunlar öğrencinin kendi oturumunda hesaplanır." : "Seviye bilgisi şu an alınamadı; sayfayı yenileyince yeniden denenir.")); return; }
     const tamam = (d.gorevler || []).filter(g => g.deger >= g.hedef).length, F = (typeof KREDI !== "undefined" && KREDI && KREDI.fiyat) || {};
     k.append(seviyeCubuk(d), gorevListe(d),
       h("p", { class: "not", style: "margin:8px 0 0" }, `Bu hafta ${d.hafta_xp} XP · hedefler ${tamam}/4${tamam < 4 && F.odul_hafta && !bakis ? ` · hepsini bitirirsen +${F.odul_hafta} ödül kredisi` : ""} · ${d.rozetler.length} rozet`)); });
@@ -10724,6 +10740,7 @@ async function basariSayfa(ic) {
   const d = await oyunYukle(null, true);
   /* 25.12.2026 (inceleme S21): yönetici/öğretmen önizlemesinde boş veri hatası yerine önizleme sınırı söylenir */
   if (!d && ONIZLEME) { ic.append(h("section", { class: "kart" }, bosEkran("👁", "Önizlemede gösterilmez", "XP, seviye ve rozetler öğrencinin kendi oturumunda hesaplanır. Öğrencinin bu sayfada ne gördüğünü görmek için demo öğrenciyle giriş yapabilirsiniz."))); return; }
+  if (!d && TNM) { ic.append(h("section", { class: "kart" }, bosEkran("🏅", "Tanıtımda gösterilmez", "XP, seviye ve rozetler kayıtlı öğrencinin kendi oturumunda hesaplanır."))); return; }
   if (!d) { ic.append(h("section", { class: "kart" }, oyunKurulmamis(OYUN_HATA) ? bosEkran("⚙", "Başarı sistemi henüz kurulmadı", "Öğretmenine haber ver: 45_oyun.sql çalıştırılmalı.") : h("p", { class: "ekran-yok" }, hataMetni(OYUN_HATA)))); return; }
   const F = (typeof KREDI !== "undefined" && KREDI && KREDI.fiyat) || {};
   const ust = h("section", { class: "kart" }, seviyeCubuk(d),
@@ -10785,7 +10802,7 @@ async function hikayeKarti() {
 async function ogtTakipSayfa(ic) {
   ic.append(bas("Öğrenci takibi", "Kim çalışıyor, kim geride kaldı? Takip nedeni (çalışmıyor, geciken ödev, %40 altı kazanım) olan öğrenciler üstte. Yaptığınız işlemi (görüşme, yakınla görüşme, program, yeniden ölçüm, hatırlatma) kaydedin; öğrencinin sonra dönüp dönmediğini sistem izler."));
   if (!SINIF) { ic.append(bosEkran("☷", "Sınıf yok", "Önce bir sınıf oluşturun.")); return; }
-  let L; try { L = await q(sb.rpc("sinif_takip", { p_sinif: SINIF.id })); }
+  let L; try { L = (await q(sb.rpc("sinif_takip", { p_sinif: SINIF.id }))) || []; }
   catch (e) { ic.append(h("section", { class: "kart" }, oyunKurulmamis(e) ? bosEkran("⚙", "Takip sistemi kurulmamış", "Supabase'de 45_oyun.sql dosyasını çalıştırın.") : h("p", { class: "ekran-yok" }, hataMetni(e)))); return; }
   const simdi = Date.now(), gunOnce = s => s ? Math.floor((simdi - new Date(s).getTime()) / 864e5) : null, bugunS = bugun();
   let TK = []; try { TK = await q(sb.from("takip_kayit").select("*").in("ogrenci_id", L.map(o => o.id)).order("tarih", { ascending: false })); } catch (e) {}
@@ -12580,6 +12597,11 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 157, tarih: "2026-12-30", baslik: "Telefonda alt menü ve test ekranı", maddeler: ["Küçük telefonlarda (360 piksel) alttaki menü ekrandan taşıyordu ve \"Diğer\" düğmesi kesiliyordu; artık beş düğme ekrana sığıyor.", "Ana sayfadaki takvim günleri küçük telefonlarda da 44 piksel genişlikte.", "Test çözerken soru numarası düğmeleri ve 💬 düğmesi telefonda ve tablette en az 44x44 piksel."] },
+  { no: 156, tarih: "2026-12-30", baslik: "Seviye kartı", maddeler: ["Yönetici öğrenci önizlemesindeyken seviye kartı sunucuya boşuna istek gönderip hata alıyordu; önizlemede artık gönderilmiyor.", "Tanıtımda ana sayfadaki boş \"Seviye bilgisi alınamadı\" kartı gizlendi; Başarılarım sayfası tanıtımda gösterilmediğini söylüyor."] },
+  { no: 155, tarih: "2026-12-30", baslik: "Telefonda daha büyük dokunma alanları", maddeler: ["Telefonda ve tablette alt sekmeler, düğmeler, seçim kutuları, ana sayfadaki takvim günleri ve ay okları, öğretmen listelerindeki onay kutusu, öğrenci adı ve satır menüsü ile Online tahtanın düğmeleri en az 44 piksel oldu; parmakla dokunmak kolaylaştı.", "Yan çevrilmiş telefonda tanıtım şeridi artık ekranın üstüne yapışmıyor; tahtaya ve içeriğe yer kalıyor."] },
+  { no: 154, tarih: "2026-12-30", baslik: "Telefonda Online tahta", maddeler: ["Telefonda ve tablette Online tahta sayfayı yana kaydırıyor, alttaki menüyü ekrandan taşırıyordu. Tahta artık kendi kutusunda kayıyor; sayfa ekrana sığıyor."] },
+  { no: 153, tarih: "2026-12-30", baslik: "Tanıtımda öğretmen sayfaları", maddeler: ["Öğretmen tanıtımında Öğrenci takibi ve Profilim sayfaları hata verip açılmıyordu; düzeltildi.", "Yönetici öğrenci önizlemesinde video izlerken sunucuya boşuna kayıt gönderilip reddediliyordu; önizlemede artık gönderilmiyor."] },
   { no: 152, tarih: "2026-12-30", baslik: "Kitaptaki karekodlar", maddeler: ["Fasiküldeki karekod okutulunca ya da üzerine tıklanınca ilgili pekiştirme etkinliği veya konu anlatımı videosu portalda açılır. Giriş yapılmamışsa girişten sonra açılır."] },
   { no: 151, tarih: "2026-12-30", baslik: "Telefonda yazı kutuları", maddeler: ["Yan çevrilmiş telefonda ve tablette arama, seçim ve yazı kutularının yazısı 16 piksele çıkarıldı; iPhone kutuya dokununca sayfa artık büyümüyor. Online tahtadaki konu ve test seçimi de telefonda 16 piksel."] },
   { no: 150, tarih: "2026-12-30", baslik: "Bakım sayfası", maddeler: ["Sistem menüsüne \"Bakım\" eklendi. Ajanların bulduğu sorunlar ve önerileri burada sıralanır; her iş \"Onayla\" ya da \"Reddet\" ile karara bağlanır, isteğe bağlı not yazılabilir, birden çok iş tek düğmeyle onaylanır.", "Sekmeler: onay bekleyen, onaylanan, yapılan, reddedilen ve günlük raporlar. Son raporun özeti sayfanın üstünde durur."], kurulum: "583_bakim_sayfasi.sql" },
