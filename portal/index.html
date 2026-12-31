@@ -1284,6 +1284,9 @@ dialog:has(.havuz-coz){width:min(760px,94vw);max-width:min(760px,94vw)}.havuz-co
 @media (max-height:500px){.tanitim-serit{position:static}}   /* yan çevrilmiş telefonda tanıtım şeridi ekranı kaplamasın */
 @media (max-width:380px){.mobil-nav button{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;white-space:normal;text-align:center;line-height:1.15}.tk-izgara{margin-left:-10px;margin-right:-10px}}   /* 30.12.2026 (M): 360 px telefonda alt menü ekrandan taşmasın ("Diğer" kesiliyordu); takvim günleri 44 px genişlikte */
 @media (max-width:860px){.nob{width:44px;height:44px}.btn.gb-kucuk{min-width:44px!important}}   /* 30.12.2026 (M): test çözerken soru numaraları ve 💬 düğmesi en az 44x44 */
+@media (max-width:860px){body.odak .no-serit{position:sticky;top:0;z-index:6;background:var(--kagit);margin:0 -12px;padding:6px 12px;align-items:center;box-shadow:0 1px 0 var(--cizgi)}body.odak .no-serit .sure{flex:none;font:700 15px var(--f-sayi);padding:0 4px;min-width:44px}body.odak .soru-kart{scroll-margin-top:64px}html.tanitim body.odak .tanitim-serit{position:static}}   /* 31.12.2026 (M, Bakım #30): telefonda sayaç ve soru numaraları test boyunca üstte görünür */
+.tahta-cubuk-yer:has(+ .calisma-alani[hidden]){border-bottom:1px solid var(--cizgi);border-radius:12px}   /* 31.12.2026 (M, Bakım #30): katlı çözüm alanının başlığı kapalı kutu görünür */
+.ana-iki .kart:not(.fas) > .baslik-satir:first-child .not{color:inherit;opacity:.85}   /* 31.12.2026 (M, Bakım #31): renkli başlık şeridindeki açıklama yazısı okunur (eskiden gri üstüne yeşil) */
 /* özet kutuları: dört renk yerine tek ana renk */
 .izgara>.ozet:nth-child(n){--r:var(--lacivert)}
 @media (max-width:600px){
@@ -1318,6 +1321,11 @@ dialog:has(.havuz-coz){width:min(760px,94vw);max-width:min(760px,94vw)}.havuz-co
 .okul-grup{background:var(--yuzey);border:1px solid var(--cizgi);border-radius:14px;margin:0 0 8px}
 .okul-grup>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:14px}
 .okul-grup>summary::-webkit-details-marker{display:none}
+/* 31.12.2026 (#20): telefonda katlanan ay takvimi */
+.takvim-katla{margin:0}.takvim-katla>summary{min-height:48px}.takvim-katla>.takvim-kart{border:0;box-shadow:none;margin:0;background:none}.takvim-katla .takvim-kart>.baslik-satir>h3{display:none}
+.an-harita-katla>.an-harita{padding:0 12px 12px}
+.sade-bag{background:none;border:0;padding:10px 2px;min-height:44px;font:inherit;font-weight:700;color:var(--ana);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.sade-bag:hover{filter:brightness(1.2)}
+.birlesik-ana{display:contents}.birlesik{margin-top:4px}.birlesik>summary{min-height:48px}.birlesik-ic{padding:0 12px 12px;display:flex;flex-direction:column;gap:12px}.birlesik-ic>.baslik-satir:first-child h2{display:none}
 .okul-grup>summary:hover{background:var(--kagit)}
 .okul-grup>summary:focus-visible{outline:2px solid var(--lacivert);outline-offset:2px}
 .og-ad{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -1576,7 +1584,7 @@ tr.soluk-satir td{color:var(--soluk)}
 .fas2-sat em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
 .fas2-kt{display:flex;flex-wrap:wrap;gap:3px}.fas2-kt i{width:9px;height:9px;border-radius:3px;background:var(--lacivert2)}.fas2-kt i.d{background:var(--ana)}
 .fas2-yok{font-size:13px;color:var(--soluk);font-weight:500}
-.fas2-dugler{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.fas2-dugler{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}.fas2-dugler.tek{grid-template-columns:1fr}.fas2-dugler.tek .fas2-d{min-height:56px}
 .fas2-d{min-height:72px;border:0;border-radius:12px;padding:12px 14px;font-weight:700;font-size:16px;line-height:1.25;font-family:inherit;color:#fff;cursor:pointer;text-align:center;background:var(--ana)}
 .fas2-d.test{background:var(--lacivert)}
 .fas2-d span{display:block}.fas2-d .ik{font-size:13px;font-weight:600;opacity:.92}
@@ -1826,14 +1834,16 @@ const TN_SORU = [
     coz: "−3/4, sıfırın solunda ve 1 birimden kısa bir uzaklıktadır; −1 ile 0 arasındadır. Pay ya da payda tam sayı gibi okunursa −4 ile −3 seçilir." }
 ];
 const TN_ANAHTAR = TN_SORU.map(x => x.c).join("");
-function tnSvg(x, no) {
+function tnSvg(x, no) {   /* 31.12.2026 (M, Bakım #29): telefonda soru 500 px genişlikte, satırlar bölünerek çizilir; ekranda yazı ~17 px */
   const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   const kes = t => esc(t).replace(/(−?\d+)\/(\d+)/g, "$1⁄$2");
+  const G = innerWidth <= 600 ? 500 : 880, SG = Math.floor((G - 90) / 15.5);
+  const bol = t => { if (t.length <= SG) return [t]; const L = []; let a = ""; String(t).split(" ").forEach(k => { if (a && (a + " " + k).length > SG) { L.push(a); a = k; } else a = a ? a + " " + k : k; }); if (a) L.push(a); return L; };
   let y = 46, gov = `<text x="28" y="${y}" font-size="30" font-weight="700" fill="#24466b">${no}.</text>`;
-  x.s.forEach((l, i) => { gov += `<text x="70" y="${y}" font-size="29" fill="#1d2430">${kes(l)}</text>`; y += 44; });
-  y += 10; x.o.forEach((o, i) => { gov += `<text x="70" y="${y}" font-size="29" fill="#1d2430"><tspan font-weight="700">${"ABCD"[i]})</tspan> ${kes(o)}</text>`; y += 46; });
+  x.s.flatMap(bol).forEach(l => { gov += `<text x="70" y="${y}" font-size="29" fill="#1d2430">${kes(l)}</text>`; y += 44; });
+  y += 10; x.o.forEach((o, i) => { bol(o).forEach((p, j) => { gov += `<text x="${j ? 108 : 70}" y="${y}" font-size="29" fill="#1d2430">${j ? "" : `<tspan font-weight="700">${"ABCD"[i]})</tspan> `}${kes(p)}</text>`; y += j ? 40 : 46; }); });
   const H = y + 6;
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="880" height="${H}" viewBox="0 0 880 ${H}" font-family="Arial, Helvetica, sans-serif"><rect width="880" height="${H}" fill="#fff"/>${gov}</svg>`);
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${G}" height="${H}" viewBox="0 0 ${G} ${H}" font-family="Arial, Helvetica, sans-serif"><rect width="${G}" height="${H}" fill="#fff"/>${gov}</svg>`);
 }
 const TN_EKRAN = `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>
 body{margin:0;background:#fff;color:#1d2430;font:18px/1.6 Arial,Helvetica,sans-serif}main{max-width:820px;margin:0 auto;padding:28px 26px 60px}
@@ -3064,15 +3074,16 @@ function ogretmenEtkinlestir() {
 const MENU = {
   /* 09.12.2026: menü düzeni: Gelişimim telefonda ilk 4'e alındı; Duyuru ve bildirim adı öğretmenle aynı; Öğretmenlerim Hesabım'a; Hızlı okuma hazır olana kadar menüde yok (OGRS.okuma duruyor) */
   ogr: [["ana", "Ana sayfa", "ev", null, "mavi"],
-        ["calisma", "Çalışma masası", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["terim", "Terim defterim"], ["yazilihaz", "Yazılıya hazırlan"], ["yazili", "Yazılılar"]], "mor"],
+        /* 31.12.2026 (bakım #22, sadeleştirme): tek kartlık alt sayfalar ana sayfalarının altında katlanır bölüm oldu (bkz. OGR_BIRLESIK); hiçbir özellik silinmedi */
+        ["calisma", "Çalışma masası", "kitap", [["kitap", "Kitaplığım"], ["havuz", "Soru havuzu"], ["terim", "Terim defterim"], ["yazili", "Yazılılar"]], "mor"],
         ["odevler", "Ödevlerim", "odev", null, "turuncu"],
         ["gelisim", "Gelişimim", "karne", [["genel", "Özetim"], ["karne", "Analizim"], ["basari", "Başarılarım"]], "yesil"],
         ["deneme", "Denemeler", "optik", null, "kirmizi"],
-        ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Soru bildirimlerim"]], "pembe"],
-        ["dersler", "Derslerim", "canli", [["canli", "Canlı dersler"], ["video", "Öğretmenimin videoları"]], "turkuaz"],
+        ["duyuru", "Duyuru ve bildirim", "yorum", null, "pembe"],
+        ["canli", "Derslerim", "canli", null, "turkuaz"],
         ["rehber", "Rehberlik", "oynat", null, "yesil"],
-        ["plan", "Planım", "tablo", [["program", "Programım"], ["yillik", "Yıllık plan"]], "mavi"],
-        ["hesap", "Hesabım", "profil", [["profil", "Profilim"], ["ogretmen", "Öğretmenlerim"], ["kredi", "Kredilerim"], ["tanitim", "Portal tanıtımı"]], "gri"]],
+        ["program", "Planım", "tablo", null, "mavi"],
+        ["profil", "Hesabım", "profil", null, "gri"]],
   /* 09.12.2026: Soru analizi Sınıfım'a, Yazılılar Ödev ve sınav'a, Rehberlik ayrı düğme, "Derslerim (video)" adı Videolarım */
   ogt: [["ana", "Ana sayfa", "ev", null, "mavi"], ["sinifim", "Sınıfım", "tablo", [["tablo", "Sınıf tablosu"], ["takip", "Öğrenci takibi"], ["analiz", "Soru analizi"], ["ogrenci", "Öğrenciler"]], "mavi"],
         ["odevler", "Ödev ve sınav", "odev", [["odev", "Ödev ver"], ["sinav", "Test hazırla"], ["yazili", "Yazılı"], ["deneme", "Deneme"], ["acik", "Açık uçlu"]], "turuncu"],
@@ -3094,6 +3105,7 @@ const menuVar = (rol, s) => !!s && menuSayfalari(rol).includes(s);
 const menuGrup = (rol, s) => MENU[rol].find(m => m[3] ? menuAlt(rol, m).some(x => x[0] === s) : m[0] === s);
 const BRANSLI_OGR = new Set(["kitap", "test", "karne", "acik"]), BRANSLI_OGT = new Set(["tablo", "odev", "sinav", "coklu", "analiz", "etkinlik", "video", "tahta", "acik"]);
 function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayfa içeriğini çağıran doldurur)
+  if (ROL === "ogr" && typeof OGR_YONLEN !== "undefined" && OGR_YONLEN[SAYFA]) { OGR_BIRLESIK_AC = SAYFA; SAYFA = OGR_YONLEN[SAYFA]; }   /* 31.12.2026 (#22) */
   try { izSayfaDegisti(); } catch (e) {}
   const k = $("#kok"); k.innerHTML = "";
   const nav = h("nav", { "aria-label": "Ana menü" }), mnav = h("nav", { class: "mobil-nav", "aria-label": "Ana menü" });
@@ -3129,7 +3141,7 @@ function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayf
   if (ROL === "ogr" && VELI_DON) ic.append(h("div", { class: "veli-serit" }, h("span", {}, `${VELI_DON.cocuk || BEN.takma_ad} adlı çocuğunuzun ekranındasınız.`), h("button", { class: "btn", type: "button", on: { click: veliyeDon } }, "← Veli paneline dön")));
   if (ROL === "veli" && innerWidth <= 860) ic.append(h("div", { style: "display:flex;justify-content:flex-end;gap:6px" }, h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış")));
   if (ROL === "yon" && innerWidth <= 860 && !ONIZLEME) ic.append(h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px" }, h("span", { class: "not" }, (KULLANICI && KULLANICI.email) || "Yönetici"), h("span", { style: "display:flex;gap:6px" }, h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim"), h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış"))));
-  if (ROL === "ogr" && innerWidth <= 860) ic.append(h("div", { style: "display:flex;justify-content:space-between;align-items:center" }, h("span", { class: "not" }, `${BEN.numara} · ${BEN.takma_ad} · ${SINIF.ad}`), h("span", { style: "display:flex;gap:6px" }, h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim"), h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış"))));
+  /* 31.12.2026 (#22): telefonda üstteki Profilim / Çıkış kaldırıldı; ikisi de Hesabım sayfasında */
   const GRUP = menuGrup(ROL, SAYFA); if (GRUP) ic.classList.add("r-" + GRUP[4]);
   if (BRANS_SECIM && (!GRUP || GRUP[0] !== BRANS_SECIM.grup || !bransSorulur(ROL, GRUP[0]))) BRANS_SECIM = null;
   if (BRANS_SECIM && kabuk !== true) { ic.append(bransSecEkrani(GRUP && GRUP[1])); return; }
@@ -3172,7 +3184,8 @@ function menuRozet(id) {
     if (id === "acik") return au;
     if (id === "dersler" || id === "gelisim" || id === "yazili") return (typeof ROZET_EK !== "undefined" && ROZET_EK[id]) || 0;
     if (id === "ana") return 0;
-    if (id === "hesap") return tanitimIzlenmemis();
+    if (id === "hesap" || id === "profil") return tanitimIzlenmemis();
+    if (id === "canli") return menuRozet("dersler");   /* 31.12.2026 (#22): menü kimlikleri değişti */
     if (id === "calisma") return menuRozet("yazili");
     if (id === "tanitim") return tanitimIzlenmemis();
     if (id === "odevler") return (ODEV || []).filter(o => !S[o.test_id]).length + au + (DOSYA_ODEV || []).filter(o => !DOSYA_INDIR.has(o.id)).length;
@@ -3208,10 +3221,11 @@ function gundemKarti() {
   const L = h("div", { class: "gundem-liste" }), kart = h("section", { class: "kart gundem" }, h("div", { class: "gundem-bas" }, h("h3", {}, "📢 Duyurular ve gündem"),
     h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "duyuru"; uygulama(); scrollTo(0, 0); } } }, "Bütün duyurular →")), L);
   const U = duyuruOkunmamis().slice(0, 3); U.forEach(d => L.append(duyuruKart(d)));
+  if (ROL === "ogr" && !U.length) kart.style.display = "none";
   if (ROL === "ogr") (async () => { try { if (await canliYukle() !== true) return; const n = Date.now();
       CANLI.filter(c => !c.iptal && canliDurum(c) !== "bitti" && new Date(c.baslangic).getTime() - n < 3 * 864e5).slice(1, 4).forEach(c => L.append(h("div", { class: "gundem-canli" },
         h("span", { class: "gundem-ikon", "aria-hidden": "true" }, "🎥"), h("div", {}, h("b", {}, c.baslik), h("span", { class: "not" }, `Canlı ders · ${tarihSaat(c.baslangic)} · ${c.sure_dk} dk`)), katilDugme(c))));
-      if (!L.children.length) L.append(h("p", { class: "not", style: "margin:0" }, "Yeni duyuru ya da yaklaşan canlı ders yok.")); } catch (e) {} })();
+      if (!L.children.length) kart.remove(); else kart.style.display = ""; } catch (e) { if (!L.children.length) kart.remove(); } })();   /* 31.12.2026 (#20): duyuru ve yakın ders yoksa kart çıkmaz */
   else if (!U.length) L.append(h("p", { class: "not", style: "margin:0" }, "Yeni duyuru yok."));
   return kart;
 }
@@ -3397,9 +3411,9 @@ function ogrKonuKartiAl(f) {
 const kitapYokKarti = (kod, ad) => {   // içeriği henüz yüklenmemiş konu: gerçek kartla aynı iskelet, düğmeler pasif
   const halka = h("div", { class: "fas2-halka" }); halka.innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke-width="4" class="iz"/></svg><b>…</b>`;
   const sat = a => h("div", { class: "fas2-sat" }, h("span", {}, a), h("span", { class: "fas2-yok" }, "hazırlanıyor"), h("em", {}, "–"));
-  const dug = (c, ust) => h("button", { type: "button", class: "fas2-d " + c, disabled: true }, h("span", { class: "ik" }, ust), h("span", {}, "Başla"));
+  const dug = (c, ust) => h("button", { type: "button", class: "fas2-d " + c, disabled: true }, h("span", { class: "ik" }, ust), h("span", {}, "Çalışmaya Başla"));
   return h("div", { class: "kart fas fas2 fas2-bkart r-gri", title: "Bu konunun içeriği hazırlanıyor" }, h("div", { class: "fas2-ust" }, halka, h("div", { class: "fas2-b" }, h("span", { class: "kod" }, kodKisa(kod)), h("h4", {}, ad || ""))),
-    h("div", { class: "fas2-ilr" }, sat("Test"), sat("Etkinlik")), h("div", { class: "fas2-dugler" }, dug("konu", "Konuyu Öğrenmeye"), dug("test", "Test Çözmeye")));
+    h("div", { class: "fas2-ilr" }, sat("Test"), sat("Etkinlik")), h("div", { class: "fas2-dugler tek" }, dug("konu", "Anlatım · etkinlik · test")));
 };
 function kitapGrup(o, kartlar) {   // o: { no, kucuk, baslik, orta:[metin], sag, rk, acik, degisti(a), alt(element) }
   const acik = o.acik !== false;
@@ -3422,11 +3436,12 @@ function konuKarti(f, { kilit, cz, tt, e }) {
   const halka = h("div", { class: "fas2-halka" }); halka.innerHTML = `<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke-width="4" class="iz"/><circle cx="18" cy="18" r="15" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="${(94.2 * (1 - P / 100)).toFixed(1)}" class="dl"/></svg><b>%${P}</b>`;
   const satir = (ad, n, d) => { const kt = h("span", { class: "fas2-kt" }); for (let i = 0; i < Math.min(n, 40); i++) kt.append(h("i", { class: i < d ? "d" : "" }));
     return h("div", { class: "fas2-sat", title: `${ad}: ${d}/${n}` }, h("span", {}, ad), n ? kt : h("span", { class: "fas2-yok" }, "yok"), h("em", {}, n ? `%${yuz(d, n)}` : "–")); };
-  const dug = (sinif, ust, dev, tik) => h("button", { type: "button", class: "fas2-d " + sinif, on: { click: tik } }, h("span", { class: "ik" }, ust), h("span", {}, dev ? "Devam Et" : "Başla"));
+  /* 31.12.2026 (bakım #21, sadeleştirme): kartta tek düğme; konu yolu anlatım → etkinlik → test sırasıyla açılır, testler yolun içinden */
+  const dug = (sinif, ust, dev, tik) => h("button", { type: "button", class: "fas2-d " + sinif, on: { click: tik } }, h("span", { class: "ik" }, ust), h("span", {}, dev ? "Devam Et" : "Çalışmaya Başla"));
   return h("div", { class: "kart fas fas2 r-" + temaRenk(f) }, kilit,
     h("div", { class: "fas2-ust" }, halka, h("div", { class: "fas2-b" }, h("span", { class: "kod" }, (f.dizi === "LGS" ? `LGS · ${f.kod}` : `${fBrans(f)}.${f.kod}`) + (f.fasikul ? ` · Fasikül ${f.fasikul}` : "")), h("h4", {}, f.ad))),
     h("div", { class: "fas2-ilr" }, satir("Test", tt, cz), satir("Etkinlik", e.n, ed)),
-    h("div", { class: "fas2-dugler" }, dug("konu", "Konuyu Öğrenmeye", konuDevam, () => konuYolu(f, {})), dug("test", "Test Çözmeye", testDevam, () => testleriAc(f))));
+    h("div", { class: "fas2-dugler tek" }, dug("konu", "Anlatım · etkinlik · test", konuDevam || testDevam, () => konuYolu(f, {}))));
 }
 const etkBtn = (f, tur, yazi) => h("button", { type: "button", class: "b-" + tur, on: { click: () => etkinlikAc(f.kod, tur) } }, yazi);
 const OGRS = {
@@ -3620,7 +3635,7 @@ async function optikAc(tid, ilk, ops) {
   function ciz() {
     const [no] = x.t.sorular[i];
     // numara şeridi (telefonda optik yerine)
-    serit.innerHTML = ""; x.t.sorular.forEach(([nn], j) => { const r = durumRenk(j);
+    serit.innerHTML = ""; if (odak && !genis) serit.append(sureS); x.t.sorular.forEach(([nn], j) => { const r = durumRenk(j);
       serit.append(h("button", { type: "button", class: "nob" + (j === i ? " su" : "") + (SONRA.has(j) ? " sonra" : ""), style: r ? `background:var(--${r === "lacivert" ? "lacivert" : r});color:#fff;border-color:transparent` : "", "aria-label": `${nn}. soru`, on: { click: () => git(j) } }, String(nn))); });
     // soru
     sol.innerHTML = "";
@@ -3718,7 +3733,7 @@ async function optikAc(tid, ilk, ops) {
     else if (!e.ctrlKey && !e.metaKey && (e.key === "s" || e.key === "S")) sonraCevir();
     else if (genis && bitti && (e.key === "ç" || e.key === "Ç")) { goster = !goster; ciz(); } };
   addEventListener("keydown", TUS);
-  ciz();
+  ciz(); if (odak && !genis) requestAnimationFrame(() => sol.scrollIntoView({ block: "start" }));   /* 31.12.2026 (M, Bakım #30): telefonda test soru kartından başlar; soru ve seçenekler ilk ekranda */
 }
 
 // ====== Aşama 0 · yeni ana sayfalar, öğrenci gözüyle bak, her yerden arama, odak modu (01.11.2026) ======
@@ -4204,7 +4219,11 @@ function sinavTakvimSatir(o, bakis) {
   const sayac = h("div", { class: "kart sayac-kart", "data-kutu": "sayac" }), takvim = h("div", { class: "kart takvim-kart", "data-kutu": "takvim" });
   const ciz = () => {
     satir.innerHTML = ""; const L = sinavlarim(o), U = sinavUygun(ogrDuzey(o));
-    takvimCiz(takvim, o, L, bakis); satir.append(takvim); satir.classList.add("tek"); };   // sınava kalan gün artık ana sayfadaki dairede
+    takvimCiz(takvim, o, L, bakis); satir.classList.add("tek");   // sınava kalan gün artık ana sayfadaki dairede
+    /* 31.12.2026 (#20): telefonda ay takvimi kapalı "Takvim" satırına katlanır (dokununca açılır) */
+    if (matchMedia("(max-width: 600px)").matches) { const yk = takvimOlaylari(o, L).filter(e => e.gun >= bugun()).length;
+      const det = h("details", { class: "okul-grup takvim-katla", "data-kutu": "takvim" }, h("summary", {}, h("b", {}, "Takvim"), h("span", { class: "not", style: "margin-left:auto" }, yk ? `${yk} yaklaşan` : "yaklaşan yok")), takvim);
+      takvim.removeAttribute("data-kutu"); satir.append(det); } else satir.append(takvim); };
 
   satir.append(h("div", { class: "kart" }, h("p", { class: "not", style: "margin:0" }, "Sınav takvimi yükleniyor…")));
   Promise.all([sinavTakvimYukle(), ROL === "ogr" && !bakis ? ogrYaziliYukle().catch(() => null) : null]).then(ciz).catch(ciz);
@@ -4334,7 +4353,9 @@ function ogrAnaSayfa(ic, o, bakis) {
   /* 25.12.2026 (inceleme S03): serinin neyle sayıldığı yazılır; giriş günü ile çalışma (test/etkinlik) günü karıştırılmaz */
   const calisG = (() => { try { const A = aktivite(oid); return hg.filter(g => A[g]).length; } catch (e) { return null; } })();
   seriD.title = "Seri: portala girdiğin art arda günler. Çalışma günü: test ya da etkinlik tamamladığın gün.";
-  seriD.append(h("b", { class: "daire-et" }, "Giriş serisi"), h("span", { class: "not daire-alt" }, seriAlt), calisG != null ? h("span", { class: "not daire-alt" }, `Bu hafta ${calisG} gün test ya da etkinlik yaptın`) : null);
+  /* 31.12.2026 (#20): ayrı "Bu hafta" grafiği kaldırıldı; haftanın test ve etkinlik sayısı seride yazar */
+  const haftaTop = (() => { try { const A = aktivite(oid); return hg.reduce((a, g) => ({ test: a.test + (A[g] ? A[g].test : 0), etk: a.etk + (A[g] ? A[g].etk : 0) }), { test: 0, etk: 0 }); } catch (e) { return null; } })();
+  seriD.append(h("b", { class: "daire-et" }, "Giriş serisi"), h("span", { class: "not daire-alt" }, seriAlt), calisG != null ? h("span", { class: "not daire-alt" }, haftaTop && (haftaTop.test || haftaTop.etk) ? `Bu hafta ${calisG} gün çalıştın: ${haftaTop.test} test · ${haftaTop.etk} etkinlik` : "Bu hafta henüz test ya da etkinlik yok.") : null);
   const seriKart = h("section", { class: "seri-kart daireler", "aria-label": "Giriş serisi ve sınava kalan gün", "data-kutu": "seri" }, seriD, sinavD);
   ic.append(h("div", { class: "ana-ust" }, karsila, seriKart));
   // özet kutuları
@@ -4358,7 +4379,8 @@ function ogrAnaSayfa(ic, o, bakis) {
   sag.append(kutuAd(oyunKarti(o, bakis), "oyun"));   // Hızlı İşlem kutusu ana sayfadan kaldırıldı (29.11.2026)
   // kaldığın yerden devam (yalnız öğrencinin kendisi)
   /* 26.12.2026 (inceleme S25): bugünün işleri tek listede, her satırda tahmini süre: yakın teslimli ödev, program görevleri, açık uçlu ödev, yıllık planın bu haftaki konusu, tekrar zamanı gelen hatalar */
-  if (!bakis) { const BL = [], ekle = (ad, alt, dk, fn) => BL.push({ ad, alt, dk, fn });
+  /* 31.12.2026 (bakım #20, sadeleştirme): "Bugün" kartı kaldırıldı; karşılamadaki tek ana düğme sıradaki işi açar */
+  if (false) { const BL = [], ekle = (ad, alt, dk, fn) => BL.push({ ad, alt, dk, fn });
     ODEV.filter(x => !S[x.test_id] && TID[x.test_id] && (!x.son_gun || x.son_gun <= bugun(3))).sort((a, b) => String(a.son_gun || "9").localeCompare(String(b.son_gun || "9"))).slice(0, 3)
       .forEach(x => { const t = TID[x.test_id]; ekle(`Ödev: ${fAd(t.f)}`, `${tad(t.t)}${x.son_gun ? ` · son gün ${gun(x.son_gun)}` : ""}`, Math.max(5, Math.round(t.t.sorular.length * 1.5)), () => optikAc(x.test_id)); });
     if (kalan.length) ekle(`Programındaki ${kalan.length} görev`, P ? P.ad : "Çalışma programı", Math.max(10, kalan.length * 15), git_("program"));
@@ -4368,37 +4390,35 @@ function ogrAnaSayfa(ic, o, bakis) {
     if (BL.length) { const top = BL.reduce((a, x) => a + x.dk, 0), k = h("section", { class: "kart", "data-kutu": "bugun" }, h("div", { class: "baslik-satir", style: "margin-bottom:6px" }, h("h3", { style: "margin:0" }, "Bugün"), h("span", { class: "not" }, `toplam yaklaşık ${sureYaz(top)}`)));
       BL.forEach(x => k.append(h("div", { class: "satir" }, h("div", { class: "ad" }, x.ad, h("small", {}, `${x.alt} · ~${x.dk} dk`)), h("button", { class: "btn", type: "button", on: { click: x.fn } }, "Başla"))));
       sol.append(kutuAd(k, "bugun")); } }
-  if (!bakis) { sol.append(kutuAd(devamKarti(), "devam")); }
+  if (!bakis) { const dk = devamKarti(); if (dk) sol.append(kutuAd(dk, "devam")); }   /* 31.12.2026 (#20): yarım iş yoksa kart hiç çıkmaz */
   // geliştirmen gereken noktalar
-  const zk = h("section", { class: "kart", "data-kutu": "gelistir" }, h("div", { class: "baslik-satir", style: "margin-bottom:6px" }, h("h3", { style: "margin:0" }, "Geliştirmen gereken noktalar"),
-    bakis ? null : h("button", { class: "btn", type: "button", on: { click: git_("karne") } }, "Bütün konularım")));
+  const zk = h("section", { class: "kart", "data-kutu": "gelistir" }, h("div", { class: "baslik-satir", style: "margin-bottom:6px" }, h("h3", { style: "margin:0" }, "Geliştirmen gereken noktalar")));   /* 31.12.2026 (#20): "Bütün konularım" kısa yolu kaldırıldı (menüde var) */
   /* 25.12.2026 (inceleme S14): eşik ve renk anlamı kartın içinde yazar */
   zk.append(h("p", { class: "not", style: "margin:0 0 8px" }, `Doğru oranı %${ESIK.gelistir}’in altındaki en fazla 3 konu. Renkler: yeşil %${ESIK.iyi} ve üzeri, sarı %${ESIK.orta}–${ESIK.iyi - 1}, kırmızı %${ESIK.orta}’nin altı. %${ESIK.kritik}’ın altı “Kritik” diye işaretlenir.`));
   const Z = Object.entries(R).map(([k, v]) => [VERI.find(x => x.kod === k), Math.round(100 * v.d / v.n), v.n]).filter(([f, p]) => f && VB(f) && p < ESIK.gelistir).sort((a, b) => a[1] - b[1]).slice(0, 3);
-  if (!Z.length) zk.append(bitmis.length ? bosEkran("✓", "Zayıf konu görünmüyor", "Çözdüğün testlerin hepsinde %70 ve üstündesin.") : bosEkran("✎", "Henüz test çözmedin", "İlk testini çözünce en çok çalışman gereken konular burada çıkar.", bakis ? null : h("button", { class: "btn ana", type: "button", on: { click: git_("kitap") } }, "Kitaplığım")));
+  /* 31.12.2026 (#20): zayıf konu yoksa kart hiç çıkmaz */
   Z.forEach(([f, p, n]) => { const c = p < ESIK.kritik ? "z" : "o";
     zk.append(h("div", { class: "zayif-satir" }, h("div", { class: "z-ic" }, h("div", { class: "z-kod" }, `${fBrans(f)}.${f.kod} · ${n} soru`), h("b", {}, f.ad),
         h("div", { class: "z-cubuk" }, h("div", { class: "cub " + c }, h("i", { style: `width:${Math.max(3, p)}%` })), h("span", { class: "sayi", style: "font-weight:700" }, `%${p}`))),
       h("span", { class: "etiket " + (p < ESIK.kritik ? "e-zayif" : "e-orta") }, p < ESIK.kritik ? "Kritik" : "Geliştirilmeli"),
       bakis ? null : h("div", { class: "z-dug" }, h("button", { class: "btn ana", type: "button", on: { click: () => konuYolu(f, {}) } }, "Çalış"), h("button", { class: "btn", type: "button", on: { click: git_("program") } }, "Planla")))); });
-  sol.append(zk);
+  if (Z.length) sol.append(zk);
   if (!bakis) { const g = gundemKarti(); if (g) sol.append(kutuAd(g, "gundem")); }
   // bugünün görevleri
-  if (D) { const k = h("section", { class: "kart", "data-kutu": "gorev" }, h("h3", {}, "Bugünün görevleri"));
-    if (!bugunL.length) k.append(bosEkran("☼", "Bugün görev yok", "İyi dinlen; yarın programın devam ediyor."));
+  if (D && (bugunL.length || D.geciken.length)) { const k = h("section", { class: "kart", "data-kutu": "gorev" }, h("h3", {}, "Bugünün görevleri"));   /* 31.12.2026 (#20): görev yoksa kart çıkmaz */
     bugunL.slice(0, 5).forEach(x => { const ok = gorevBitti(P, x, oid);
       k.append(h("div", { class: "satir" }, h("span", { "aria-hidden": "true", style: `width:22px;height:22px;border-radius:50%;flex:none;${ok ? "background:var(--iyi)" : "border:2px solid var(--cizgi)"}` }),
         h("div", { class: "ad", style: ok ? "text-decoration:line-through;color:var(--soluk)" : "" }, gorevAd(x), h("small", {}, `${x.k || ""}${x.d ? " · " + sureYaz(x.d) : ""}`)))); });
     if (D.geciken.length) k.append(h("p", { class: "not", style: "color:var(--zayif);font-weight:700;margin:8px 0 0" }, `${D.geciken.length} geciken görev`));
     if (!bakis) k.append(h("button", { class: "btn", type: "button", style: "margin-top:10px", on: { click: git_("program") } }, "Programım →"));
     gorevYer.append(k); }
-  else if (!bakis) { const bp = bugunPlanKarti(); gorevYer.append(kutuAd(bp, "gorev") || h("section", { class: "kart", "data-kutu": "gorev" }, h("h3", {}, "Bugünün görevleri"), bosEkran("☷", "Programın yok", "Kendine bir program kur; görevlerin her gün burada çıksın.", h("button", { class: "btn ana", type: "button", on: { click: git_("program") } }, "Program kur")))); }
+  else if (!bakis && !D) { const bp = bugunPlanKarti(); if (bp) gorevYer.append(kutuAd(bp, "gorev")); }   /* 31.12.2026 (#20): "Programın yok" boş kartı kaldırıldı */
   { const yer = h("div", { class: "plan-ana" }); ic.insertBefore(yer, ic.querySelector(".ana-iki")); yplanYukle().then(() => { const L = yer.isConnected ? anaPlanBlok(oid) : null; if (L && L.length) yer.append(...L); else yer.remove(); }).catch(() => {}); }
   if (ROL === "ogr" && !bakis) { const yer2 = h("div", { class: "plan-ana" }); ic.insertBefore(yer2, ic.querySelector(".ana-iki")); const yz = () => { yer2.innerHTML = ""; const k = rpAnaKart(yz); if (k) yer2.append(k); }; rpYukle().then(() => { if (yer2.isConnected) yz(); }).catch(() => {}); }
   // bu hafta
   const A = aktivite(oid), deg = hg.map(g => (A[g] ? A[g].test + A[g].etk : 0)), en = Math.max(1, ...deg);
   const top = hg.reduce((a, g) => ({ test: a.test + (A[g] ? A[g].test : 0), etk: a.etk + (A[g] ? A[g].etk : 0) }), { test: 0, etk: 0 });
-  sag.append(h("section", { class: "kart", "data-kutu": "hafta" }, h("h3", {}, "Bu hafta"),
+  if (false) sag.append(h("section", { class: "kart", "data-kutu": "hafta" }, h("h3", {}, "Bu hafta"),
     h("div", { class: "hafta-cubuklar", role: "img", "aria-label": "Gün gün yapılan test ve etkinlik sayısı: " + hg.map((g, i) => `${HAFTA_AD[i]} ${deg[i]}`).join(", ") },
       ...deg.map((v, i) => h("i", { class: hg[i] === bugun() ? "bugun" : "", style: `height:${Math.round(100 * v / en)}%`, title: `${HAFTA_AD[i]}: ${v}` }))),
     h("div", { class: "hafta-adlar" }, ...HAFTA_AD.map(a => h("span", {}, a))),
@@ -4455,6 +4475,7 @@ function devamKarti() {
   // program (olimpiyat, YKS…) videoları: izleme bilgisi pviz_ ile aynı KVIZD'de
   const PV = []; try { const PG = pKonular(PROG.L || []); (PROG.L || []).filter(i => i.tur === "video" && KVIZD[i.id] && KVIZD[i.id].yuzde >= 3 && KVIZD[i.id].yuzde < 90).sort((a, b) => String(KVIZD[b.id].guncelleme || "").localeCompare(String(KVIZD[a.id].guncelleme || ""))).slice(0, 3)
     .forEach(i => { const g = PG.find(x => x.L.includes(i)); if (g) PV.push([i, g.k]); }); } catch (e) {}
+  if (!V.length && !PV.length && !T.length && !K.length && !(s0 => s0 && VB(s0))(VERI.find(x => x.kod === depo.al("yol_konu", "")))) return null;   /* 31.12.2026 (#20) */
   const sekmeler = [["video", "Videolar", V.length + PV.length], ["test", "Testler", T.length], ["konu", "Konu anlatımı", K.length]];
   let sec = depo.al("devam_sekme", null); if (!sekmeler.some(x => x[0] === sec && x[2])) sec = (sekmeler.find(x => x[2]) || sekmeler[0])[0];
   const alan = h("div"), bar = h("div", { class: "devam-sekme", role: "tablist", "aria-label": "Devam türü" });
@@ -6760,7 +6781,7 @@ function tahtaBilesen(anahtar, kaynak, { kalemAcik = false, buyuk = false, alanA
   let arac = salt ? "el" : kalemAcik ? "kalem" : "el", perdeY = null, calisma = alanAcik || sunum;
   const kok = h("div", { class: "tahta" + (buyuk ? " buyuk" : "") + (sunum ? " sunum" : "") });
   const cubuk = h("div", { class: "tahta-cubuk", role: "toolbar", "aria-label": "Çizim araçları" });
-  const cizDug = salt ? null : h("button", { type: "button", class: "tahta-ciz-dug", "aria-expanded": "false", on: { click: () => { const a = kok.classList.toggle("cizim-acik"); cizDug.setAttribute("aria-expanded", String(a)); cizDug.textContent = a ? "✕ Çizimi kapat" : "✏️ Çiz"; kayar.scrollLeft = 0; setTimeout(() => { kayar.scrollLeft = 0; dispatchEvent(new Event("resize")); }, 30); } } }, "✏️ Çiz");
+  const cizDug = salt ? null : h("button", { type: "button", class: "tahta-ciz-dug", "aria-expanded": "false", on: { click: () => { if (alanAcik && alan.hidden) alan.hidden = false; const a = kok.classList.toggle("cizim-acik"); cizDug.setAttribute("aria-expanded", String(a)); cizDug.textContent = a ? "✕ Çizimi kapat" : "✏️ Çiz"; kayar.scrollLeft = 0; setTimeout(() => { kayar.scrollLeft = 0; dispatchEvent(new Event("resize")); }, 30); } } }, "✏️ Çiz");
   const kayar = h("div", { class: "tahta-kayar" });
   const sahne = h("div", { class: "tahta-sahne" });
   /* 25.12.2026 (inceleme S11): görselin adı soru numarasını taşır; telefonda el aracıyla dokununca soru gerçek boyutunda, kaydırılabilir pencerede açılır */
@@ -6769,7 +6790,7 @@ function tahtaBilesen(anahtar, kaynak, { kalemAcik = false, buyuk = false, alanA
     $("#dlgIc").append(h("div", { style: "width:min(96vw,1100px);max-height:80vh;overflow:auto;-webkit-overflow-scrolling:touch" }, h("img", { src: resim.src, alt: resim.alt, style: `width:${Math.max(resim.naturalWidth || 880, 700)}px;max-width:none;background:#fff` })),
       h("p", { class: "not", style: "margin:6px 0 0" }, "Sağa sola kaydırarak oku. Kapatıp cevabını işaretle."));
     try { d.showModal(); } catch (e) { d.setAttribute("open", ""); } });
-  const alan = h("div", { class: "calisma-alani z-" + (TAHTA_AYAR.zemin || "kare"), hidden: !(alanAcik || sunum) });
+  const alan = h("div", { class: "calisma-alani z-" + (TAHTA_AYAR.zemin || "kare"), hidden: !(alanAcik || sunum) || (alanAcik && !salt && !sunum && innerWidth <= 600 && !C.s.length) });   /* 31.12.2026 (M, Bakım #30): telefonda çözüm alanı katlı; seçenekler sorunun hemen altında, Çiz'e dokununca açılır */
   const tuval = h("canvas", { class: "tahta-tuval" });
   const perde = h("div", { class: "perde", hidden: true }, h("div", { class: "perde-tutamak", title: "Perdeyi sürükleyin" }, "⇕ Perde"));
   // alanAcik: soru görselinin altında kareli çözüm alanı, araç çubuğu bu alanın hemen üstünde (soru ile alan arasında)
@@ -8170,7 +8191,7 @@ async function ogrCanli(ic) {
   ic.append(bas("Canlı dersler", "Öğretmeninin planladığı online dersler. Ders saatinden 15 dakika önce \"Derse katıl\" düğmesi açılır."));
   const d = await canliYukle(); if (d !== true) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, d))); return; }
   const gel = CANLI.filter(c => canliDurum(c) !== "bitti" && !c.iptal), gec = CANLI.filter(c => canliDurum(c) === "bitti").reverse();
-  const l1 = h("div", { class: "liste" }); /* 25.12.2026 (inceleme S24): ders yokken ne yapılabileceği */ if (!gel.length) l1.append(h("p", { class: "ekran-yok" }, "Planlanmış canlı dersin yok. Öğretmenin ders planladığında burada ve ana sayfada görünür; o zamana kadar Kitaplığım’daki konu videoları ve geçmiş derslerin kayıtları seni bekliyor."), h("div", { class: "ok-alt", style: "justify-content:center" }, h("button", { class: "btn", type: "button", on: { click: git_("kitap") } }, "Kitaplığım"), menuVar("ogr", "video") ? h("button", { class: "btn", type: "button", on: { click: git_("video") } }, "Öğretmenimin videoları") : null));
+  const l1 = h("div", { class: "liste" }); /* 25.12.2026 (inceleme S24): ders yokken ne yapılabileceği */ if (!gel.length) l1.append(h("p", { class: "ekran-yok" }, "Planlanmış canlı dersin yok. Öğretmenin ders planladığında burada ve ana sayfada görünür."));   /* 31.12.2026 (#22): Kitaplığım ve videolar düğmeleri menüyü ve aşağıdaki bölümü tekrar ediyordu */
   gel.forEach(c => { const x = c.test_id && TID[c.test_id]; l1.append(canliSatir(c, [x ? h("button", { class: "btn", type: "button", on: { click: () => optikAc(c.test_id) } }, "Soruları aç") : null, canliFoyDugme(c), katilDugme(c)]), canliDosyaSerit(c)); });
   const l2 = h("div", { class: "liste" }); if (!gec.length) l2.append(h("p", { class: "ekran-yok" }, "Geçmiş ders yok."));
   gec.forEach(c => l2.append(canliSatir(c, [canliFoyDugme(c), katilDugme(c)]), canliDosyaSerit(c)));
@@ -9903,8 +9924,8 @@ async function ogrAnaliz(ic) {
   if (n) { const zl = h("div", { class: "an-zorluklar" }); ["K", "O", "Z"].forEach(k => { if (!Z[k].n) return; const p = Math.round(100 * Z[k].d / Z[k].n);
       zl.append(h("div", { class: "an-zr" }, h("div", { class: "an-zr-ust" }, h("span", {}, ZORLUK[k]), h("b", { class: "sayi" }, `%${p}`)), h("div", { class: "an-cubuk", role: "img", "aria-label": `%${p}` }, h("i", { style: `width:${p}%;background:var(--${renk(p)})` })), h("small", {}, `${Z[k].d}/${Z[k].n} doğru`))); });
     kok.append(h("div", { class: "an-iki an-gel" }, gel, anKart("Zorluğa göre", "doğru oranı", zl))); } else kok.append(gel);
-  // 3) konu haritası
-  kok.append(konuHaritasi(R, BEN.id));
+  // 3) konu haritası: 31.12.2026 (bakım #21) bütün konu listesi Kitaplığım'ı tekrar ettiği için kapalı bölüme katlandı
+  kok.append(h("details", { class: "okul-grup an-harita-katla" }, h("summary", {}, h("b", {}, "Bütün konular"), h("span", { class: "not", style: "margin-left:auto" }, `${K.length} konu · dokun, aç`)), konuHaritasi(R, BEN.id)));
 }
 
 // ================= ÖĞRENCİ HESABI, TOPLU KAYIT, ÖĞRETMEN ATAMASI (26_ogrenci_hesap.sql) =================
@@ -10401,7 +10422,10 @@ function satirMenu(baslik, L) {
   b.onclick = e => { e.stopPropagation(); if (SATIR_MENU) { const eski = SATIR_MENU; SATIR_MENU = null; eski.remove(); if (eski._dug === b) return; }
     const m = h("div", { class: "satir-menu", role: "menu" }, ...L.filter(Boolean).map(([ad, fn]) => h("button", { type: "button", role: "menuitem", on: { click: () => { m.remove(); SATIR_MENU = null; fn(); } } }, ad)));
     m._dug = b; document.body.append(m); const r = b.getBoundingClientRect(); m.style.top = `${r.bottom + window.scrollY + 4}px`; m.style.left = `${Math.max(8, r.right + window.scrollX - m.offsetWidth)}px`; SATIR_MENU = m;
-    const kapat = ev => { if (!m.contains(ev.target)) { m.remove(); if (SATIR_MENU === m) SATIR_MENU = null; document.removeEventListener("click", kapat, true); } }; setTimeout(() => document.addEventListener("click", kapat, true)); };
+    const kapat = ev => { if (!m.contains(ev.target)) { m.remove(); if (SATIR_MENU === m) SATIR_MENU = null; document.removeEventListener("click", kapat, true); document.removeEventListener("keydown", esc, true); } };
+    /* 31.12.2026 (bakım #25): Escape menüyü kapatır, odak ⋯ düğmesine döner */
+    const esc = ev => { if (ev.key !== "Escape") return; ev.preventDefault(); m.remove(); if (SATIR_MENU === m) SATIR_MENU = null; document.removeEventListener("click", kapat, true); document.removeEventListener("keydown", esc, true); try { b.focus(); } catch (x) {} };
+    setTimeout(() => { document.addEventListener("click", kapat, true); document.addEventListener("keydown", esc, true); }); };
   return b;
 }
 // bilgiler penceresi (öğretmen, yönetici, veli)
@@ -11090,12 +11114,11 @@ async function ogrGenel(ic) {
     g.append(h("div", { class: "gv-s7" }, gvKart("Koçun yorumu", "hata nedenlerin", kb))); }
   // ---- hata kitapçığı + kamp
   const hk = h("div"); hk.append(h("p", { style: "margin:0 0 10px" }, HK.length ? `Yapamadığın ${HK.length} soru konu konu bekliyor: ${[...kapsam].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} (${n})`).join(", ")}.` : "Hata kitapçığın boş. Yanlış ya da boş bıraktığın sorular burada birikir."),
-    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", disabled: !HK.length, on: { click: () => hataKonuSecimi(HK, "Hata kitapçığım") } }, "Konu seç ve çalış"),
-      h("button", { class: "btn", type: "button", on: { click: () => { depo.yaz("havuz_sekme", "hata"); git_("havuz")(); } } }, "Hatalarımın listesi")));
+    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", disabled: !HK.length, on: { click: () => hataKonuSecimi(HK, "Hata kitapçığım") } }, "Konu seç ve çalış")));   /* 31.12.2026 (bakım #23): "Hatalarımın listesi" Soru havuzu > Hatalarım ile aynıydı, kaldırıldı */
   g.append(h("div", { class: "gv-s5" }, gvKart("Hata kitapçığı", HK.length ? `${HK.length} soru` : "", hk)));
   const kz = Z.slice(0, 3), kp = h("div");
   kp.append(h("p", { style: "margin:0 0 10px" }, kz.length ? `Koçun önerisi: ${kz.map(x => `${x.f.kod} ${x.f.ad}`).join(", ")} konularına ${kz.length > 2 ? "5" : "3"} günlük yoğun bir kamp. Konu videosu, kişisel ödev ve hata kitapçığı soruları günlere dağıtılır. Program, Planım → Programım'da görünür.` : "Zorlandığın konu görünmediği için şimdilik kamp önermiyoruz. İstersen yine de kendi kampını kurabilirsin."),
-    h("div", { class: "ok-alt" }, h("button", { class: "btn ana", type: "button", on: { click: () => { depo.yaz("plan_yeni", "kamp"); git_("program")(); } } }, "Kamp programı oluştur")));
+    h("div", { class: "ok-alt" }, h("button", { class: "sade-bag", type: "button", on: { click: () => { depo.yaz("plan_yeni", "kamp"); git_("program")(); } } }, "Kamp programı oluştur →")));   /* 31.12.2026 (#23): sayfada tek ana düğme */
   g.append(h("div", { class: "gv-s7" }, gvKart("Kamp programı", kz.length ? "önerilen" : "", kp)));
   ic.append(g);
 }
@@ -12597,6 +12620,9 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 160, tarih: "2026-12-31", baslik: "Tanıtımda Denemeler", maddeler: ["Tanıtımda Denemeler sayfası \"henüz deneme sorusu yüklenmedi\" diyordu; oysa kayıtlı kullanıcılar için sorular hazır. Artık tanıtımda denemenin kayıt olunca açılacağı yazıyor."] },
+  { no: 159, tarih: "2026-12-31", baslik: "Öğrenci ekranı sadeleşti", maddeler: ["Ana sayfa kısaldı: \"Bugün\" kartı kaldırıldı, karşılamadaki tek düğme sıradaki işi açar. Boş kartlar (program, yarım video, zayıf konu, duyuru yoksa) artık görünmüyor; haftalık test ve etkinlik sayısı giriş serisinde yazıyor. Telefonda ay takvimi \"Takvim\" satırına katlandı.", "Konu kartlarında tek düğme var: \"Çalışmaya Başla\" konu yolunu açar (anlatım, etkinlik, test). Analizim'de bütün konu listesi \"Bütün konular\" bölümüne katlandı.", "Öğrenci menüsü kısaldı: Yazılıya hazırlan Yazılılar'ın, Yıllık plan Programım'ın, Soru bildirimlerim Duyurular'ın, Öğretmenimin videoları Canlı dersler'in altında; Öğretmenlerim, Kredilerim ve Portal tanıtımı Profilim'de katlı bölüm. Telefonda üstteki Profilim ve Çıkış düğmeleri kaldırıldı; Çıkış Hesabım'da.", "Özetim'de tek ana düğme: \"Konu seç ve çalış\". Öğretmen ekranında öğrenci satırındaki ⋯ menüsü Escape ile kapanıyor."] },
+  { no: 158, tarih: "2026-12-31", baslik: "Telefonda test çözme", maddeler: ["Telefonda test çözerken seçenekler sorunun hemen altında; kareli çözüm alanı Çiz düğmesine dokununca açılıyor.", "Geçen süre ve soru numaraları test boyunca ekranın üstünde görünüyor.", "Tanıtım testinde sorular telefonda daha iri yazıyla gösteriliyor.", "Ana sayfadaki renkli kart başlıklarında açıklama yazısı (ör. toplam süre) artık okunuyor."] },
   { no: 157, tarih: "2026-12-30", baslik: "Telefonda alt menü ve test ekranı", maddeler: ["Küçük telefonlarda (360 piksel) alttaki menü ekrandan taşıyordu ve \"Diğer\" düğmesi kesiliyordu; artık beş düğme ekrana sığıyor.", "Ana sayfadaki takvim günleri küçük telefonlarda da 44 piksel genişlikte.", "Test çözerken soru numarası düğmeleri ve 💬 düğmesi telefonda ve tablette en az 44x44 piksel."] },
   { no: 156, tarih: "2026-12-30", baslik: "Seviye kartı", maddeler: ["Yönetici öğrenci önizlemesindeyken seviye kartı sunucuya boşuna istek gönderip hata alıyordu; önizlemede artık gönderilmiyor.", "Tanıtımda ana sayfadaki boş \"Seviye bilgisi alınamadı\" kartı gizlendi; Başarılarım sayfası tanıtımda gösterilmediğini söylüyor."] },
   { no: 155, tarih: "2026-12-30", baslik: "Telefonda daha büyük dokunma alanları", maddeler: ["Telefonda ve tablette alt sekmeler, düğmeler, seçim kutuları, ana sayfadaki takvim günleri ve ay okları, öğretmen listelerindeki onay kutusu, öğrenci adı ve satır menüsü ile Online tahtanın düğmeleri en az 44 piksel oldu; parmakla dokunmak kolaylaştı.", "Yan çevrilmiş telefonda tanıtım şeridi artık ekranın üstüne yapışmıyor; tahtaya ve içeriğe yer kalıyor."] },
@@ -13816,7 +13842,7 @@ function odevOzetKarti() {
 // --- menü uyarı rozetleri ---
 const MENU_TAKMA = { ogr: { test: "kitap", acik: "odevler", yol: "kitap" }, ogt: { coklu: "odev", etkinlik: "tablo" } };
 let ROZET_EK = { dersler: 0, gelisim: 0, yazili: 0 };
-function rozetAd(id) { return { duyuru: "okunmamış duyuru", iletisim: "okunmamış duyuru", odevler: "bekleyen ödev", ana: "bekleyen ödev", dersler: "bugünkü canlı ders ya da izlenmemiş video", gelisim: "geride kalınan konu", tanitim: "izlenmemiş tanıtım videosu", yazili: "yeni yazılı" }[id] || "yeni"; }
+function rozetAd(id) { return { canli: "bugünkü canlı ders ya da izlenmemiş video", profil: "izlenmemiş tanıtım videosu", duyuru: "okunmamış duyuru", iletisim: "okunmamış duyuru", odevler: "bekleyen ödev", ana: "bekleyen ödev", dersler: "bugünkü canlı ders ya da izlenmemiş video", gelisim: "geride kalınan konu", tanitim: "izlenmemiş tanıtım videosu", yazili: "yeni yazılı" }[id] || "yeni"; }
 function rozetYenile() {
   document.querySelectorAll(".duyuru.yeni[data-id]").forEach(k => { if (DUYURU_OKU.has(k.dataset.id)) { k.classList.remove("yeni"); const y = k.querySelector(".e-mavi"); if (y && y.textContent === "Yeni") y.remove(); } });
   document.querySelectorAll("nav button[data-m]").forEach(b => { const id = b.dataset.m, n = menuRozet(id), ik = b.querySelector(".nav-ikon"); if (!ik) return;
@@ -14232,7 +14258,7 @@ async function dnSayfa(ic) {
   if (!duzey) { yer.append(h("p", { class: "ekran-yok" }, "Sınıf düzeyin bulunamadı.")); return; }
   if (!ogr || duzeyler.length > 1) { const s = h("select", { "aria-label": "Düzey" }, ...(duzeyler.length ? duzeyler : [duzey]).map(d => h("option", { value: d }, dnDuzeyAd(d)))); s.value = duzey;
     s.onchange = () => { depo.yaz(ogr ? "dn_duzey_ogr" : "dn_duzey", s.value); uygulama(); }; yer.append(h("label", { style: "display:inline-flex;gap:8px;align-items:center;margin-bottom:10px" }, "Düzey", s)); }
-  if (!dnSorular(duzey).length) { yer.append(h("p", { class: "ekran-yok" }, `${dnDuzeyAd(duzey)} için henüz deneme sorusu yüklenmedi.`)); return; }
+  if (!dnSorular(duzey).length) { yer.append(h("p", { class: "ekran-yok" }, TNM ? `Tanıtımda deneme açık değil. Kayıt olunca ${dnDuzeyAd(duzey)} denemeleri burada açılır.` : `${dnDuzeyAd(duzey)} için henüz deneme sorusu yüklenmedi.`)); return; }   /* 31.12.2026 (B5): tanıtımda "soru yüklenmedi" yanıltıcıydı */
   if (ogr) {
     let L = []; try { L = await dnBenimDenemeler(); } catch (e) { yer.append(h("p", { class: "not" }, hataMetni(e))); }
     if (DN_SEC) { const r = L.find(x => x.id === DN_SEC); if (r) return dnAc(yer, r); DN_SEC = null; }
@@ -14477,7 +14503,7 @@ function dnGelisimKart() {
     catch (e) { kart.remove(); return; }   // deneme bölümü kurulmadıysa kart görünmez
     govde.innerHTML = "";
     if (!L.length) { govde.append(h("p", { class: "not", style: "margin:0 0 8px" }, "Henüz bir deneme bitirmedin. Deneme çözdükçe netin, başarın ve tema tema durumun burada görünür."),
-      h("button", { class: "btn ana", type: "button", on: { click: () => { SAYFA = "deneme"; uygulama(); scrollTo(0, 0); } } }, "Deneme çöz →")); return; }
+      h("button", { class: "sade-bag", type: "button", on: { click: () => { SAYFA = "deneme"; uygulama(); scrollTo(0, 0); } } }, "Deneme çöz →")); return; }   /* 31.12.2026 (#23): ana düğme değil, sade bağlantı */
     const lgs = L.some(r => r.duzey === "LGS"), yz = r => Math.round(100 * r.dogru / Math.max(1, r.sorular.length));
     const ort = Math.round(L.reduce((a, r) => a + yz(r), 0) / L.length), son = L[L.length - 1], once = L.length > 1 ? L[L.length - 2] : null;
     const tile = (e, s_, alt) => h("div", { class: "gv-tile" }, h("span", { class: "et" }, e), h("b", { class: "sayi" }, s_), alt);
@@ -14630,6 +14656,20 @@ OGRS.deneme = ic => dnSayfa(ic); OGTS.deneme = ic => dnSayfa(ic);
 // </deneme>
 
 OGRS.yazilihaz = ic => yaziliHazirlaSayfa(ic);
+/* 31.12.2026 (bakım #22, sadeleştirme): öğrencide tek kartlık alt sayfalar ana sayfalarının altında katlanır bölüm. Eski sayfa adları yeni yerine gider ve ilgili bölüm açılır. */
+var OGR_BIRLESIK = { yazili: [["yazilihaz", "Yazılıya hazırlan", false]], program: [["yillik", "Yıllık plan", false]], duyuru: [["bildirim", "Soru bildirimlerim", true]],
+  canli: [["video", "Öğretmenimin videoları", true]], profil: [["ogretmen", "Öğretmenlerim", false], ["kredi", "Kredilerim", false], ["tanitim", "Portal tanıtımı", false]] };
+var OGR_YONLEN = { yazilihaz: "yazili", yillik: "program", bildirim: "duyuru", video: "canli", ogretmen: "profil", kredi: "profil", tanitim: "profil" }, OGR_BIRLESIK_AC = null;
+Object.entries(OGR_BIRLESIK).forEach(([ana, L]) => { const asil = OGRS[ana];
+  OGRS[ana] = async ic => { const ac = OGR_BIRLESIK_AC; OGR_BIRLESIK_AC = null;
+    const anaK = h("div", { class: "birlesik-ana" }); ic.append(anaK);   // asıl sayfa kendi kabında: geç yüklenen içerik de katlanır bölümlerin üstünde kalır
+    try { const r0 = asil(anaK); if (r0 && r0.catch) r0.catch(e => { console.error(e); anaK.append(h("p", { class: "ekran-yok" }, "Bu sayfa açılamadı: " + hataMetni(e))); }); } catch (e) { console.error(e); anaK.append(h("p", { class: "ekran-yok" }, "Bu sayfa açılamadı: " + hataMetni(e))); }
+    if (ana === "profil" && innerWidth <= 860 && !ONIZLEME) ic.append(h("button", { class: "btn", type: "button", style: "align-self:flex-start;display:flex;gap:8px;align-items:center", on: { click: VELI_DON ? veliyeDon : cikis } }, ikon("cikis"), VELI_DON ? "Veli paneline dön" : "Çıkış"));
+    for (const [sid, ad, acik] of L) { if (sid === "kredi" && !KREDI) continue; if (sid === "yazilihaz" && !okulAcik()) continue; if (!OGRS[sid]) continue;
+      const govde = h("div", { class: "birlesik-ic" }), det = h("details", { class: "okul-grup birlesik", id: "bl-" + sid }, h("summary", {}, h("b", {}, ad), sid === "tanitim" && tanitimIzlenmemis() ? h("span", { class: "rozet-say", style: "position:static;margin-left:6px" }, String(tanitimIzlenmemis())) : null), govde);
+      if (acik || ac === sid) det.open = true; ic.append(det);
+      try { const r = OGRS[sid](govde); if (r && r.catch) r.catch(e => { console.error(e); govde.append(h("p", { class: "ekran-yok" }, "Bu bölüm açılamadı: " + hataMetni(e))); }); } catch (e) { console.error(e); govde.append(h("p", { class: "ekran-yok" }, "Bu bölüm açılamadı: " + hataMetni(e))); }
+      if (ac === sid) setTimeout(() => { try { det.scrollIntoView({ block: "start" }); } catch (e) {} }, 300); } }; });
 // 26.12.2026 (inceleme Y16): konu başına video durumu tek tabloda: konu anlatımı videosu, video içi etkinlik ve soru çözüm videoları
 YONS.vdurum = ic => {
   ic.append(bas("Video durumu", "Her konunun konu anlatımı videosu ve soru çözüm videoları tek tabloda. Eksik olanlar üstte."));
