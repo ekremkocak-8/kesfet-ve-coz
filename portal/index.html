@@ -3182,7 +3182,7 @@ const MENU = {
         ["profil", "Hesabım", "profil", null, "gri"]],
   /* 09.12.2026: Soru analizi Sınıfım'a, Yazılılar Ödev ve sınav'a, Rehberlik ayrı düğme, "Derslerim (video)" adı Videolarım */
   ogt: [["ana", "Ana sayfa", "ev", null, "mavi"], ["sinifim", "Sınıfım", "tablo", [["tablo", "Sınıf tablosu"], ["takip", "Öğrenci takibi"], ["analiz", "Soru analizi"], ["ogrenci", "Öğrenciler"]], "mavi"],
-        ["odevler", "Ödev ve sınav", "odev", [["odev", "Ödev ver"], ["sinav", "Test hazırla"], ["yazili", "Yazılı"], ["deneme", "Deneme"], ["acik", "Açık uçlu"]], "turuncu"],
+        ["odevler", "Ödev ve sınav", "odev", [["odev", "Ödev ver"], ["sinav", "Test hazırla"], ["yazili", "Yazılı ve açık uçlu"], ["deneme", "Deneme"]], "turuncu"],
         ["plan", "Plan", "tablo", [["program", "Çalışma programları"], ["yillik", "Yıllık plan"]], "yesil"],
         ["canlilar", "Dersler", "canli", [["canli", "Canlı ders planı"], ["tahta", "Online tahta"], ["simulasyon", "Simülasyonlar"], ["ders", "Videolarım"], ["video", "Soru çözüm videoları"]], "turkuaz"],
         ["kaynaklar", "Özel İçerikler", "kaynak", [["kaynak", "Dosyalarım"], ["evrak", "Evrak şablonları"]], "mor"], ["rehber", "Rehberlik", "oynat", null, "yesil"], ["iletisim", "Duyuru ve bildirim", "yorum", [["duyuru", "Duyurular"], ["bildirim", "Geri bildirimler"]], "pembe"], ["profil", "Profilim", "profil", null, "gri"]],
@@ -5681,14 +5681,25 @@ async function dsCoz(o, ds) {
 }
 
 // ---------- öğretmen: Yazılı (yalnız açık uçlu sorular) ----------
-let OGT_YZ_SEKME = "hazirla";
+let OGT_YZ_SEKME = "hazirla", OGT_YZ_TUR = "yazili";   /* 01.01.2027 (bakım #48): Yazılı ile Açık uçlu tek sekme; Hazırla'da yazılı ya da açık uçlu ödev seçilir */
 async function ogtYaziliSayfa(ic) {
-  ic.append(bas("Yazılı", "Yazılı yalnız açık uçlu sorulardan hazırlanır. Her kazanımdan kaç soru çıkacağını yazın; soru kâğıdını PDF olarak alın ya da seçtiğiniz öğrencilere online verin."));
-  const sek = h("div", { class: "sekme", role: "tablist", style: "max-width:640px" }), yer = h("div");
-  [["hazirla", "Yazılı hazırla"], ["verilen", "Verdiğim yazılılar"], ["arsiv", "Yazılı arşivi (PDF)"]].forEach(([k, a]) => sek.append(h("button", { type: "button", role: "tab", "aria-selected": String(OGT_YZ_SEKME === k), on: { click: () => { OGT_YZ_SEKME = k; uygulama(); } } }, a)));
+  ic.append(bas("Yazılı ve açık uçlu", "Açık uçlu sorulardan yazılı ya da ödev hazırlayın. Yazılı süreli çözülür ya da kâğıda basılır; ödev son güne kadar çözülür, ikisi de burada puanlanır."));
+  const sek = h("div", { class: "sekme", role: "tablist", style: "max-width:640px;grid-template-columns:repeat(4,1fr)" }), yer = h("div");
+  let bek = 0; try { bek = (typeof AUCEVAP !== "undefined" ? AUCEVAP : []).filter(c => c.durum === "gonderildi").length; } catch (e) {}
+  [["hazirla", "Hazırla"], ["verilen", "Verdiklerim"], ["degerlendir", `Puanla${bek ? ` (${bek})` : ""}`], ["arsiv", "Arşiv"]].forEach(([k, a]) => sek.append(h("button", { type: "button", role: "tab", "aria-selected": String(OGT_YZ_SEKME === k), on: { click: () => { OGT_YZ_SEKME = k; uygulama(); } } }, a)));
   ic.append(sek, yer);
   if (OGT_YZ_SEKME === "arsiv") return belgeSayfa(yer);
-  if (OGT_YZ_SEKME === "verilen") return ogtYzVerilen(yer);
+  if (OGT_YZ_SEKME === "verilen" || OGT_YZ_SEKME === "degerlendir") { const yk = h("p", { class: "not" }, "Yükleniyor…"); yer.append(yk); await hedefYukle(); await auYukle(tumOgr().map(o => o.id)); yk.remove();
+    if (AU_HATA) yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, AU_HATA)));
+    if (OGT_YZ_SEKME === "degerlendir") { if (!AU_HATA) auDegListe(yer); return; }
+    const y1 = h("div"); yer.append(y1); await ogtYzVerilen(y1);
+    if (!AU_HATA) { yer.append(h("h3", { style: "margin:18px 0 8px" }, `Açık uçlu ödevler (${AUODEV.length})`)); const y2 = h("div", { style: "display:flex;flex-direction:column;gap:14px" }); yer.append(y2); auSonuclar(y2); } return; }
+  { const sw = h("div", { class: "sekme", role: "radiogroup", "aria-label": "Nasıl verilecek", style: "max-width:640px;grid-template-columns:1fr 1fr;margin:0 0 12px" });
+    [["yazili", "Yazılı", "süreli · kâğıt ya da online"], ["odev", "Açık uçlu ödev", "son güne kadar · online"]].forEach(([k, a, alt]) => sw.append(h("button", { type: "button", role: "radio", "aria-selected": String(OGT_YZ_TUR === k), "aria-checked": String(OGT_YZ_TUR === k), style: "display:flex;flex-direction:column;line-height:1.2", on: { click: () => { OGT_YZ_TUR = k; uygulama(); } } }, h("b", {}, a), h("small", { style: "font-weight:500;opacity:.8" }, alt))));
+    yer.append(sw);
+    if (OGT_YZ_TUR === "odev") { const yk = h("p", { class: "not" }, "Yükleniyor…"); yer.append(yk); await hedefYukle(); await auYukle(tumOgr().map(o => o.id)); yk.remove();
+      if (AU_HATA) { yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, AU_HATA))); return; }
+      const a = h("div", { style: "display:flex;flex-direction:column;gap:14px" }); yer.append(a); return auOdevler(a); } }
   await hedefYukle();
   const K = VERI.filter(f => !f.ek && fBrans(f) === BRANS && fSev(f) === aktifSeviye() && (f.au || []).length), adet = {};
   if (!K.length) { yer.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, `${aktifSeviye()}. sınıf ${BRANS_AD[BRANS] || BRANS} konularında açık uçlu soru yok.`))); return; }
@@ -5733,7 +5744,7 @@ async function ogtYzVerilen(yer) {
   catch (e) { yer.innerHTML = ""; yer.append(h("div", { class: "kart uyari-kart" }, h("p", { style: "margin:0" }, hata369(e)))); return; }
   yer.innerHTML = ""; const G = new Map(); L.forEach(y => { const k = y.grup || y.id; if (!G.has(k)) G.set(k, []); G.get(k).push(y); });
   const k = h("section", { class: "kart" }, h("h3", {}, "Verdiğim yazılılar")); yer.append(k);
-  if (!G.size) { k.append(h("p", { class: "ekran-yok" }, "Henüz öğrencilere yazılı vermediniz. \"Yazılı hazırla\" sekmesinden hazırlayıp verin.")); return; }
+  if (!G.size) { k.append(h("p", { class: "ekran-yok" }, "Henüz öğrencilere yazılı vermediniz. \"Hazırla\" sekmesinden hazırlayıp verin.")); return; }
   const H = HEDEF || { O: OGR }, ad = id => { const g = H.O.find(x => x.id === id) || OGR.find(x => x.id === id); return g ? ogrAd(g) : "öğrenci"; };
   G.forEach((Y, g) => { const y0 = Y[0], bit = Y.filter(y => y.bitti), pu = bit.filter(y => y.puanlar), ort = pu.length ? Math.round(pu.reduce((a, y) => a + yzOzPuan(y), 0) / pu.length) : null;
     const ayr = h("div", { class: "liste", hidden: true }, ...Y.map(y => h("div", { class: "satir" }, h("div", { class: "ad" }, ad(y.ogrenci_id)), h("span", { class: "etiket " + (y.bitti ? "e-iyi" : y.basladi ? "e-orta" : "e-gri") }, y.bitti ? `bitirdi${y.puanlar ? ` · ${yzOzPuan(y)}/100 (öz değerlendirme)` : ""}` : y.basladi ? "çözüyor" : "başlamadı"))));
@@ -6686,7 +6697,7 @@ function indir(ad, satirlar) { const csv = "﻿" + satirlar.map(r => r.map(x => 
   const a = h("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), download: ad }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 const OGTS = {
 tahta(ic) { onlineDers(ic); },
-acik(ic) { ogtAcik(ic); },
+acik(ic) { OGT_YZ_SEKME = AU_SEKME === "degerlendir" ? "degerlendir" : AU_SEKME === "sonuc" ? "verilen" : "hazirla"; if (AU_SEKME === "odevler") OGT_YZ_TUR = "odev"; SAYFA = "yazili"; uygulama(); },   /* bakım #48: açık uçlu Yazılı ve açık uçlu sekmesinde; ogtAcik() duruyor */
 canli(ic) { ogtCanli(ic); },
 kaynak(ic) { ogtKaynaklar(ic); },
 ders(ic) { ogtDersler(ic); },
@@ -7369,7 +7380,7 @@ function auDegListe(alan) {
   const l = h("div", { class: "liste" }); alan.append(h("div", { class: "izgara i2" }, os, ds), h("div", { class: "kart" }, l));
   const ciz = () => { depo.yaz("au_deg", { o: os.value, d: ds.value }); l.innerHTML = "";
     const L = auSirala(AUCEVAP.filter(c => (!os.value || c.odev_id === os.value) && (!ds.value || c.durum === ds.value) && AUODEV.some(o => o.id === c.odev_id)));
-    if (!L.length) l.append(h("p", { class: "ekran-yok" }, ds.value === "gonderildi" ? (AUODEV.length ? "Puan bekleyen cevap yok." : "Henüz açık uçlu ödev vermediniz. Ödevler sekmesinden soru seçip atayın.") : "Bu seçime uyan cevap yok."));
+    if (!L.length) l.append(h("p", { class: "ekran-yok" }, ds.value === "gonderildi" ? (AUODEV.length ? "Puan bekleyen cevap yok." : "Henüz açık uçlu ödev vermediniz. Hazırla > Açık uçlu ödev'den soru seçip atayın.") : "Bu seçime uyan cevap yok."));
     L.forEach(c => { const o = AUODEV.find(x => x.id === c.odev_id), d = AUD[c.durum];
       l.append(h("div", { class: "satir" }, h("div", { class: "ad" }, auOgrAd(c.ogrenci_id), h("small", {}, `${o.baslik} · ${c.no}. soru · ${once(c.gonderme)}`)),
         h("span", { class: "etiket " + d[1] }, c.durum === "puanlandi" ? `${c.puan}/${auPuan(o.cikti_kod, c.no)}` : d[0]),
@@ -7377,10 +7388,10 @@ function auDegListe(alan) {
   os.onchange = ciz; ds.onchange = ciz; ciz();
 }
 async function auDegerlendir(cid, sira) {
-  SAYFA = "acik"; uygulama(true); const ic = $(".ic"); scrollTo(0, 0);
-  const c = AUCEVAP.find(x => x.id === cid); if (!c) { SAYFA = "acik"; return uygulama(); }
+  OGT_YZ_SEKME = "degerlendir"; SAYFA = "yazili"; uygulama(true); const ic = $(".ic"); scrollTo(0, 0);
+  const c = AUCEVAP.find(x => x.id === cid); if (!c) return uygulama();
   const o = AUODEV.find(x => x.id === c.odev_id), maks = auPuan(o.cikti_kod, c.no), k = sira.indexOf(cid);
-  const geri = () => { SAYFA = "acik"; uygulama(); };
+  const geri = () => { OGT_YZ_SEKME = "degerlendir"; SAYFA = "yazili"; uygulama(); };
   ic.append(bas(`${auOgrAd(c.ogrenci_id)} · ${c.no}. soru`, `${o.baslik} · ${once(c.gonderme)} gönderdi`,
     h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, h("button", { class: "btn", type: "button", disabled: k <= 0, on: { click: () => auDegerlendir(sira[k - 1], sira) } }, "← Önceki"),
       h("button", { class: "btn", type: "button", disabled: k < 0 || k >= sira.length - 1, on: { click: () => auDegerlendir(sira[k + 1], sira) } }, "Sonraki →"), h("button", { class: "btn", type: "button", on: { click: geri } }, "Listeye dön"))));
@@ -12771,6 +12782,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 170, tarih: "2027-01-01", baslik: "Ödev ve sınav: 4 sekme", maddeler: ["Öğretmenin Ödev ve sınav bölümünde ayrı \"Açık uçlu\" sekmesi kalktı; Yazılı sekmesinin adı \"Yazılı ve açık uçlu\" oldu. İçinde dört bölüm var: Hazırla (yazılı ya da açık uçlu ödev seçilir), Verdiklerim (yazılılar ve açık uçlu ödevler), Puanla, Arşiv.", "Açık uçlu ödev verme ve puanlama aynı şekilde çalışıyor; yalnız yeri değişti. Eski Açık uçlu bağlantıları yeni sekmeyi açıyor."] },
   { no: 169, tarih: "2027-01-01", baslik: "Öğrenci takibinde seçim kutuları", maddeler: ["Telefonda ve tablette Öğrenci takibi tablosundaki seçim kutuları büyüdü; kutunun bulunduğu hücrenin tamamına dokununca öğrenci seçiliyor. Masaüstü aynı."] },
   { no: 168, tarih: "2027-01-01", baslik: "Telefonda test ve tanıtım", maddeler: ["Telefonda soru numarasına dokununca sayfa sorunun başına kayıyor; seçenekler ve Gönder ekranda kalıyor.", "Yan çevrilmiş telefonda A–D seçenekleri ekranın altında sabit duruyor; kaydırmadan cevaplanıyor.", "Tanıtım şeridindeki düğmeler ile Gelişimim ve Öğrenci takibi seçim düğmeleri telefonda daha büyük, dokunması kolay."] },
   { no: 167, tarih: "2027-01-01", baslik: "Öğrenci ekranında tekrarlar kalktı", maddeler: ["Ana sayfadaki \"Koçunun önerisi\" kartı kaldırıldı (aynı öneri Gelişimim'de). \"Geliştirmen gereken noktalar\" Gelişimim > Zorlandığın konular ile aynı olduğu için ana sayfada gizli; Düzenle'den açılabilir.", "Planım'daki okul planının adı \"Okulun yıllık planı\" oldu; kendi programında tür \"Bütün yıl\" yazıyor. Eski sayfa adı (Planım → Programım) düzeltildi.", "Yazılılar'da prova yoksa boş kart yerine tek satır var; Yazılıya hazırlan açık ve üstte. Telefonda soru sayısı kutuları artık daralmıyor.", "Kitaplığım'da tema başlığındaki \"7 konu · 3/43 test çözüldü\" düz yazı; düğmeye benzemiyor."] },
