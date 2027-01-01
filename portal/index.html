@@ -1694,6 +1694,7 @@ tr.soluk-satir td{color:var(--soluk)}
 @media (max-width:860px){.tanitim-serit a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 10px;font-size:14px}}@media (max-width:600px){.tanitim-serit a{padding:0 8px;font-size:13px}.tanitim-serit .tn-dug{gap:6px}}   /* 01.01.2027 (M, Bakım #35): şerit düğmeleri telefonda 44 px, dar ekranda tek satır */
 @media (max-width:860px) and (max-height:500px){body.odak .soru-kart .siklar{position:sticky;bottom:0;z-index:4;background:var(--yuzey);padding:6px 0;margin:0 -8px;padding-inline:8px;box-shadow:0 -1px 0 var(--cizgi)}}   /* 01.01.2027 (M, Bakım #34): yan telefonda A–D altta sabit */
 .gonder-yan{display:none}@media (max-width:860px) and (max-height:500px){body.odak .soru-kart .siklar .gonder-yan{display:block;grid-column:1/-1}body.odak .soru-kart .gonder-yan .btn{width:100%;min-height:44px}body.odak .soru-kart:has(.gonder-yan) .soru-alt .btn.kirmizi{display:none}}   /* 01.01.2027 (B5, Bakım #54): yan telefonda son soruda Gönder ekranda kalır */
+@media (min-width:861px) and (max-width:1100px){.ot-pano:has(> .ot-cevap) .tahta.sunum .tahta-cubuk{display:none}}   /* 01.01.2027 (B5, Ekrem Bey): dar bilgisayar ekranında çözüm paneli sorunun hemen altında; çizim araçları (çalışma alanı gibi) panel kapanınca döner */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tanitim-serit{background:#3a3220;color:#f3e3b5;border-color:#5a4d2c}:root:not([data-theme="light"]) .tanitim-serit a{background:#2a2418;color:#f3e3b5;border-color:#6a5a30}}
 
 /* 26.12.2026: Diğer menüsündeki görünüm seçici */
@@ -3809,14 +3810,14 @@ async function optikAc(tid, ilk, ops) {
     kontrol.append(gbDugme({ brans: fBrans(x.f), cikti_kod: x.f.kod, tur: "soru", test_id: tid, no }, "💬", "ot-dug"), h("button", { type: "button", class: "ot-dug", title: "Tam ekran (F)", on: { click: tamEkran } }, "⛶ Tam ekran"));
     sol.append(h("div", { class: "ot-ust og-ust" }, bilgi1, siklar, kontrol));
     const pano = h("div", { class: "ot-pano" }); sol.append(pano);
-    pano.append(tahtaBilesen(`${tid}-${no}`, soruResmi(tid, no), { kalemAcik: true, sunum: true, altPay: 54 }));
+    pano.append(tahtaBilesen(`${tid}-${no}`, soruResmi(tid, no), { kalemAcik: true, sunum: true, altPay: 54, soruPay: bitti && goster ? .9 : .58 }));   /* çözüm paneli açıkken soru tahtanın çoğunu kaplar (244 px'e küçülüyordu) */
     if (bitti && goster) {
       const k = h("aside", { class: "ot-cevap", "aria-live": "polite" }, h("button", { type: "button", class: "ot-kapat", "aria-label": "Kapat", on: { click: () => { goster = false; ciz(); } } }, "×"),
         h("div", { class: "ot-harf" }, h("span", {}, "Doğru cevap"), h("b", {}, anah[i] || "?")),
         h("div", { class: "not" }, cev[i] ? `Senin cevabın: ${cev[i]}` : "Bu soruyu boş bıraktın."));
-      if (ROL === "ogr" && !ONIZLEME && !tekrar && s.isaret[i] !== "D") k.append(nedenSecici(tid, no, s.isaret[i], +x.f.seviye));
-      if (coz[no]) k.append(h("div", { class: "cozum-metin", html: coz[no] })); else k.append(cozKilit() || "");
+      if (coz[no]) k.append(h("div", { class: "cozum-metin", html: coz[no] })); else k.append(cozKilit() || "");   /* 01.01.2027 (B5, Ekrem Bey): çözüm "Doğru cevap"ın hemen altında; "Neden yanlış yaptın?" sonra (çözüm ekranın altında kalıyordu) */
       const v = VIDEO[tid]?.[no]; if (v) k.append(h("a", { class: "btn kirmizi", href: v, target: "_blank", rel: "noopener", style: "text-decoration:none;align-self:flex-start" }, "▶ Video çözümü izle"));
+      if (ROL === "ogr" && !ONIZLEME && !tekrar && s.isaret[i] !== "D") k.append(nedenSecici(tid, no, s.isaret[i], +x.f.seviye));
       pano.append(k);
     }
   }
@@ -7035,7 +7036,7 @@ const tusAd = k => !k ? "—" : k === " " ? "Boşluk" : k.length === 1 ? k.toLoc
 // sabit ölçek: soru görselleri aynı çözünürlükte kesilir (en geniş sütun 1100 px). Her soru bu ölçüye göre küçültülür;
 // böylece dar ya da kısa bir soru büyüyüp yazısı iri görünmez, bütün sorularda punto aynı kalır.
 const SORU_REF = 1100;
-function tahtaBilesen(anahtar, kaynak, { kalemAcik = false, buyuk = false, alanAcik = false, salt = false, cizim = null, degisti = null, altPay = 130, sunum = false, oran = null, ref = SORU_REF } = {}) {
+function tahtaBilesen(anahtar, kaynak, { kalemAcik = false, buyuk = false, alanAcik = false, salt = false, cizim = null, degisti = null, altPay = 130, sunum = false, oran = null, ref = SORU_REF, soruPay = .58 } = {}) {
   // sunum: öğretmen tahtası — araçlar solda dikey, soru solda, kareli çalışma alanı sağda; ikisi birlikte ekranı doldurur
   // cizim: dışarıdan verilen çizgi kaydı { s, o } (açık uçlu cevap); salt: yalnız göster (öğretmen değerlendirmesi)
   const C = cizim || (CIZIM[anahtar] = CIZIM[anahtar] || { s: [], r: [] }); C.s = C.s || []; C.r = C.r || []; C.o = C.o || .25;
@@ -7072,7 +7073,7 @@ function tahtaBilesen(anahtar, kaynak, { kalemAcik = false, buyuk = false, alanA
     // soru sütunu sabit genişlikte (sayfanın %58'i); görsel herkes için aynı ölçekle yerleşir, çalışma alanı hep aynı yerden başlar
     // 20.11.2026: soru görseli ilk açılışta soru sütununu enine doldurur (tablette sorular çok küçük kalıyordu).
     // Dar görseller en çok 2,4 katına büyütülür; çok uzun soru biraz küçülür, kalanı kaydırılır.
-    const Q = Math.round(KW * .58), nw = resim.naturalWidth || 800;
+    const Q = Math.round(KW * soruPay), nw = resim.naturalWidth || 800;   /* soruPay: çözüm paneli açıkken soru daha geniş (B5, 01.01.2027) */
     let w = Math.min(Q, nw * Math.min(2.4, Q / 880)) * TAHTA_AYAR.zoom; if (w * ar > H) w = Math.max(w * .75, H / ar);
     w = Math.round(Math.max(160, w)); const ih = Math.round(w * ar), sutun = Math.max(Q, w);
     resim.style.width = w + "px"; resim.style.marginRight = (sutun - w) + "px"; alan.style.width = Math.max(220, KW - sutun) + "px"; alan.style.height = Math.max(ih, H) + "px"; requestAnimationFrame(ciz); };
@@ -12942,6 +12943,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 179, tarih: "2027-01-01", baslik: "Test incelemesinde çözüm görünür", maddeler: ["Bilgisayarda test incelemesinde \"Çözüm\"e basınca çözüm metni \"Doğru cevap\"ın hemen altında; önceden \"Neden yanlış yaptın?\" listesinin altında, ekranın dışında kalıyordu. Panel açıkken soru tahtanın çoğunu kaplıyor (önceden çok küçülüyordu). Dar bilgisayar ekranında (861–1100 px) panel açıkken çizim araçları gizli, panel sorunun hemen altında."] },
   { no: 178, tarih: "2027-01-01", baslik: "3. sınıf keşfetme etkinlikleri (4)", maddeler: ["Yeni keşfetme etkinlikleri eklendi: \"Kutunun kaç köşesi var?\" (3.3.1), \"Kaç kenarı var?\" (3.3.2), \"Kareli kâğıtta nasıl çizeriz?\" (3.3.3), \"Çevresi kaç ataç?\" (3.3.4), \"Sürahide kaç litre var?\" (3.3.5), \"Kaç farklı yerden katlanır?\" (3.3.6), \"Öbür yarısı nasıl?\" (3.3.7), \"Kod simetriği çizer mi?\" (3.3.8), \"En çok hangisi seçildi?\" (3.4.1)."] },
   { no: 177, tarih: "2027-01-01", baslik: "Öğrenci takibi: kim ne yaptı", maddeler: ["Öğretmen: ödev listesinde “Kim yaptı?” düğmesi yapanları puanıyla, yapmayanları adıyla gösterir; yapmayanlara tek tuşla hatırlatma gider. Çoklu ödevin ayrıntısında da teslim etmeyenlere hatırlatma var.", "Öğretmen: yeni Öğrenci dosyası sayfası. Bir öğrencinin son çalışması, ödevleri ve konu konu konu anlatımı, video, etkinlik ve test durumu ünitelere göre tek ekranda. Öğrenci takibi, sınıf tablosu, öğrenci gözüyle bakış ve aramadan açılır.", "Öğrencinin “Okudum” işareti artık sunucuda da tutulur; öğretmen görür ve öğrenci başka cihazdan girince de işaret kaybolmaz.", "Yönetici: Video durumu ünitelere göre açılır listede; sınıf seçimi tek listede."] },
   { no: 176, tarih: "2027-01-01", baslik: "Telefonda soruyu büyütme", maddeler: ["Test çözerken soruyu büyütünce \"Çözüm alanı\" şeridi ekranın içinde kalıyor; Çiz ve Küçült düğmeleri kaybolmuyor. Telefonda soru her yeni soruda ve sayfa açılışında normal boyutta açılıyor. Tablette Büyüt, soruyu ekrandaki boyutundan biraz büyütüyor. Bilgisayarda değişiklik yok."] },
