@@ -1669,6 +1669,8 @@ tr.soluk-satir td{color:var(--soluk)}
 .sistem-nasil dl{margin:8px 0 0}.sistem-nasil dt{font-weight:700;margin-top:8px}.sistem-nasil dd{margin:2px 0 0;opacity:.92}
 
 /* 26.12.2026: tanıtım şeridi */
+.suz-cubuk{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:0 0 12px;padding:10px 12px;background:var(--kart,#fff);border:1px solid var(--cizgi,#e3e3e3);border-radius:12px}.suz-alan{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--soluk,#5e6b7a);min-width:150px}.suz-alan select,.suz-alan input{min-height:40px}.suz-ara{flex:1 1 220px}.suz-cubuk>.not{align-self:center}
+@media (max-width:600px){.suz-alan{flex:1 1 calc(50% - 6px);min-width:0}.suz-ara{flex-basis:100%}}
 .tanitim-serit{position:sticky;top:0;z-index:60;display:flex;gap:10px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px max(16px,env(safe-area-inset-left,0px));background:#fff4d6;color:#4a3a10;border-bottom:1px solid #e8d49a;font-size:14px}
 .tanitim-serit .tn-dug{display:flex;gap:8px;flex-wrap:wrap}.tanitim-serit a{color:#4a3a10;font-weight:700;text-decoration:none;padding:5px 10px;border-radius:9px;border:1px solid #d9c07a;background:#fff}.tanitim-serit a.tn-ana{background:#24466b;border-color:#24466b;color:#fff}
 @media (max-width:600px){.tanitim-serit{padding:6px 12px;font-size:12.5px;gap:6px}.tanitim-serit .tn-uzun{display:none}.tanitim-serit a{padding:3px 8px;font-size:12.5px}}
@@ -2163,6 +2165,11 @@ let ROL = null, SAYFA = null, KULLANICI = null, YON_IKI = false, YON_GERCEK = fa
 let VELI = null, VELI_DON = (() => { try { return JSON.parse(sessionStorage.getItem("kvc_veli_oturum") || "null"); } catch (e) { return null; } })();
 let BEN = null, SINIF = null, OGT = null, SINIFLAR = [], OGR = [], ODEV = [], SINIF_SAYI = null;
 let SONUC = {};   // ogrenci_id -> test_id -> satır
+/* 31.12.2026 (B5, Ekrem Bey'in isteği): öğretmenin üstteki şube seçicisi kalktı. Öğretmenin bütün şubeleri birlikte yüklenir (OGR_TUM…);
+   Sınıfım ve Ana sayfadaki filtre (okul · şube · öğrenci ara) görünen listeyi (OGR, ODEV, SONUC) daraltır. Tek şube gerektiren sayfalar SINIF'ı kullanır. */
+let OGR_TUM = [], ODEV_TUM = [], SONUC_TUM = {}, GOR_S = [], ARA_ODAK = false;
+let SUZ = (() => { try { const x = JSON.parse(localStorage.getItem("kvcp_suz") || "null"); if (x && typeof x === "object") return { okul: String(x.okul || ""), sinif: String(x.sinif || ""), ara: "" }; } catch (e) {} return { okul: "", sinif: "", ara: "" }; })();
+const SUZ_SAYFA = { ana: "tum", tablo: "tum", takip: "tum", analiz: "tum", ogrenci: "tum", program: "tek", kaynak: "tek" }, ARA_SAYFA = new Set(["tablo", "takip", "analiz", "ogrenci"]);
 let ETKK = {};    // ogrenci_id -> "kod|tur|no" -> true
 let VIDEO = {};   // test_id -> {no: url}
 const ANAHTAR = {}; // test_id -> "ABCD…" (öğretmen ya da çözülmüş test)
@@ -3053,18 +3060,84 @@ async function ogtYukle() {
   try { SINIF_SAYI = {}; (await q(sb.from("ogrenciler").select("sinif_id").neq("durum", "arsiv"))).forEach(o => { SINIF_SAYI[o.sinif_id] = (SINIF_SAYI[o.sinif_id] || 0) + 1; }); } catch (e) { SINIF_SAYI = null; }
   try { SINIF_OGT = await q(sb.from("sinif_ogretmen").select("*")); OGT_ADLARI = {}; (await q(sb.from("ogretmenler").select("id,ad"))).forEach(o => OGT_ADLARI[o.id] = o.ad); } catch (e) { SINIF_OGT = []; }
   const sec = depo.al("sinif", null); SINIF = SINIFLAR.find(s => s.id === sec) || SINIFLAR.find(s => SINIF_SAYI && SINIF_SAYI[s.id]) || SINIFLAR[0] || null;   /* 26.12.2026: ilk açılışta öğrencisi olan sınıf seçilir */
+  suzSinifUydur();   /* 31.12.2026: filtre (okul · şube) */
   videoYukle(await q(sb.from("videolar").select("test_id,no,url,ogretmen_id")));
   await sinifYukle();
   try { await hedefYukle(true); } catch (e) { HEDEF = null; }
 }
 async function sinifYukle() {
-  OGR = []; ODEV = []; SONUC = {}; if (!SINIF) return;
-  OGR = await q(sb.from("ogrenciler").select("*").eq("sinif_id", SINIF.id).order("numara"));
-  ODEV = await q(sb.from("odevler").select("*").eq("sinif_id", SINIF.id).order("olusturma", { ascending: false }));
-  OGR.forEach(o => SONUC[o.id] = {});
-  if (OGR.length) (await tumu(() => sb.from("sonuclar").select("*").in("ogrenci_id", OGR.map(o => o.id)).order("id"))).forEach(s => { (SONUC[s.ogrenci_id] = SONUC[s.ogrenci_id] || {})[s.test_id] = s; });
-  ETKK = {}; if (OGR.length) await etkYukle(() => sb.from("etkinlik_kayit").select("ogrenci_id,kod,tur,no,tarih").in("ogrenci_id", OGR.map(o => o.id)).order("ogrenci_id").order("kod").order("tur").order("no"));
-  await denemeYukle(OGR.map(o => o.id));
+  OGR = []; ODEV = []; SONUC = {}; OGR_TUM = []; ODEV_TUM = []; SONUC_TUM = {}; GOR_S = []; if (!SINIF) return;
+  const IDS = ROL === "ogt" ? [...new Set([SINIF.id, ...gorSiniflar().map(x => x.id)])] : [SINIF.id];   /* 31.12.2026: öğretmende filtredeki bütün şubeler */
+  OGR_TUM = await q(sb.from("ogrenciler").select("*").in("sinif_id", IDS).order("numara"));
+  ODEV_TUM = await q(sb.from("odevler").select("*").in("sinif_id", IDS).order("olusturma", { ascending: false }));
+  OGR_TUM.forEach(o => SONUC_TUM[o.id] = {});
+  if (OGR_TUM.length) (await tumu(() => sb.from("sonuclar").select("*").in("ogrenci_id", OGR_TUM.map(o => o.id)).order("id"))).forEach(s => { (SONUC_TUM[s.ogrenci_id] = SONUC_TUM[s.ogrenci_id] || {})[s.test_id] = s; });
+  ETKK = {}; if (OGR_TUM.length) await etkYukle(() => sb.from("etkinlik_kayit").select("ogrenci_id,kod,tur,no,tarih").in("ogrenci_id", OGR_TUM.map(o => o.id)).order("ogrenci_id").order("kod").order("tur").order("no"));
+  await denemeYukle(OGR_TUM.map(o => o.id));
+  ogrGorunum();
+}
+// ---- öğretmen filtresi (31.12.2026) ----
+const suzKaydet = () => { try { localStorage.setItem("kvcp_suz", JSON.stringify({ okul: SUZ.okul, sinif: SUZ.sinif })); } catch (e) {} };
+const suzSirala = (a, b) => String(a.okul || "").localeCompare(String(b.okul || ""), "tr") || (+a.seviye || 99) - (+b.seviye || 99) || String(a.ad).localeCompare(String(b.ad), "tr", { numeric: true });
+function gorSiniflar() {   // filtreye uyan şubeler (okul ve şube; "" = hepsi)
+  let L = SINIFLAR.slice(); if (SUZ.okul) { const o = L.filter(x => (x.okul || "") === SUZ.okul); if (o.length) L = o; else SUZ.okul = ""; }
+  if (SUZ.sinif) { const x = L.find(y => y.id === SUZ.sinif); if (x) return [x]; SUZ.sinif = ""; }
+  return L.sort(suzSirala);
+}
+const suzDolu = x => !SINIF_SAYI || SINIF_SAYI[x.id];
+function suzSinifUydur() {   // SINIF filtrede görünen şubelerden biri olsun (tercihen öğrencisi olan)
+  const G = gorSiniflar(); if (!G.length) return;
+  if (SUZ.sinif) SINIF = G[0]; else if (!SINIF || !G.some(x => x.id === SINIF.id)) SINIF = G.find(suzDolu) || G[0];
+  try { depo.yaz("sinif", SINIF.id); } catch (e) {}
+}
+function ogrGorunum() {
+  // bellekte eklenenler (ör. yeni verilen ödev, yeni sonuç) bütün listeye geri yazılır
+  ODEV.forEach(o => { if (!ODEV_TUM.includes(o)) ODEV_TUM.unshift(o); }); OGR.forEach(o => { if (!OGR_TUM.includes(o)) OGR_TUM.push(o); });
+  Object.keys(SONUC).forEach(k => { if (!SONUC_TUM[k]) SONUC_TUM[k] = SONUC[k]; });
+  let S = SINIF ? [SINIF] : [];
+  if (ROL === "ogt" && SINIF && SUZ_SAYFA[SAYFA] === "tum") { S = gorSiniflar(); if (new Set(S.map(x => +x.seviye || 0)).size > 1) S = S.filter(x => (+x.seviye || 0) === (+SINIF.seviye || 0)); if (!S.length) S = [SINIF]; }
+  GOR_S = S; const ids = new Set(S.map(x => x.id)), t = ROL === "ogt" && ARA_SAYFA.has(SAYFA) ? SUZ.ara.trim().toLocaleLowerCase("tr") : "";
+  const uyar = o => !t || [o.numara, o.takma_ad, o.ad, o.soyad, o.ad && o.soyad ? `${o.ad} ${o.soyad}` : "", o.kullanici_adi].some(v => v != null && String(v).toLocaleLowerCase("tr").includes(t));
+  const sinifAd = id => (SINIFLAR.find(x => x.id === id) || {}).ad || "";
+  OGR = OGR_TUM.filter(o => ids.has(o.sinif_id) && uyar(o)); if (S.length > 1) OGR.sort((a, b) => sinifAd(a.sinif_id).localeCompare(sinifAd(b.sinif_id), "tr", { numeric: true }) || (+a.numara || 0) - (+b.numara || 0));
+  ODEV = ODEV_TUM.filter(o => ids.has(o.sinif_id));
+  SONUC = {}; OGR.forEach(o => { SONUC[o.id] = SONUC_TUM[o.id] || (SONUC_TUM[o.id] = {}); });
+}
+function gorAd() {   // başlıklarda görünen grup adı
+  const S = GOR_S.length ? GOR_S : SINIF ? [SINIF] : []; if (S.length === 1) return S[0].ad;
+  const okul = SUZ.okul || (new Set(S.map(x => x.okul || "")).size === 1 ? S[0].okul || "" : ""), sev = new Set(S.map(x => +x.seviye || 0)).size === 1 && gorSiniflar().length > S.length ? `${S[0].seviye}. sınıf · ` : "";
+  return `${okul ? okul + " · " : ""}${sev}${S.length} şube`;
+}
+async function suzDegis(okul, sinif) { SUZ.okul = okul; SUZ.sinif = sinif; suzKaydet(); suzSinifUydur(); SEVIYE_SEC = null; try { BELGE_SINIF = null; } catch (e) {} yukleniyor(); await sinifYukle(); uygulama(); }
+function suzgecCubugu() {
+  const mod = SUZ_SAYFA[SAYFA], okullar = [...new Set(SINIFLAR.map(x => x.okul || ""))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b, "tr"));
+  const sayi = x => SINIF_SAYI ? (SINIF_SAYI[x.id] ? ` · ${SINIF_SAYI[x.id]} öğrenci` : " · boş") : "";
+  const kim = x => OGT && x.ogretmen_id !== OGT.id ? ((SINIF_OGT || []).some(z => z.sinif_id === x.id && z.ogretmen_id === OGT.id) ? " · katıldığım" : " · size atanan öğrenciler") : "";
+  const parca = [];
+  if (okullar.length > 1) { const s = h("select", { "aria-label": "Okul" }, h("option", { value: "" }, "Bütün okullar"), ...okullar.map(o => h("option", { value: o }, o || "Okulu yazılmamış"))); s.value = SUZ.okul;
+    s.onchange = () => suzDegis(s.value, ""); parca.push(h("label", { class: "suz-alan" }, h("span", {}, "Okul"), s)); }
+  const SN = SINIFLAR.filter(x => !SUZ.okul || (x.okul || "") === SUZ.okul).sort(suzSirala);
+  if (SN.length > 1) { const s = h("select", { "aria-label": "Şube" }, mod === "tum" ? h("option", { value: "" }, "Bütün şubeler") : null,
+      ...SN.map(x => h("option", { value: x.id }, `${okullar.length > 1 && !SUZ.okul ? (x.okul || "Okulu yazılmamış") + " · " : ""}${x.ad}${sayi(x)}${kim(x)}${x.demo ? " · demo" : ""}`)));
+    s.value = mod === "tek" ? (SINIF ? SINIF.id : "") : SUZ.sinif; s.onchange = () => suzDegis(SUZ.okul, s.value); parca.push(h("label", { class: "suz-alan" }, h("span", {}, "Şube"), s)); }
+  if (mod === "tum" && !SUZ.sinif) { const G = gorSiniflar(), V = [...new Set(G.map(x => +x.seviye || 0))].filter(Boolean).sort((a, b) => a - b);
+    if (V.length > 1) { const s = h("select", { "aria-label": "Sınıf düzeyi" }, ...V.map(v => h("option", { value: String(v) }, SEVIYE_AD && SEVIYE_AD[v] || `${v}. sınıf`))); s.value = String(+SINIF.seviye || V[0]);
+      s.onchange = () => { const y = G.find(x => +x.seviye === +s.value && suzDolu(x)) || G.find(x => +x.seviye === +s.value); if (!y) return; SINIF = y; SEVIYE_SEC = null; try { depo.yaz("sinif", y.id); } catch (e) {} uygulama(); };
+      parca.push(h("label", { class: "suz-alan" }, h("span", {}, "Düzey"), s)); } }
+  if (ARA_SAYFA.has(SAYFA)) { const a = h("input", { type: "search", placeholder: "Öğrenci adı ya da numarası", "aria-label": "Öğrenci ara", value: SUZ.ara }); let z = 0;
+    a.oninput = () => { clearTimeout(z); z = setTimeout(() => { SUZ.ara = a.value; ARA_ODAK = true; uygulama(); }, 300); };
+    if (ARA_ODAK) { ARA_ODAK = false; requestAnimationFrame(() => { a.focus(); try { a.setSelectionRange(a.value.length, a.value.length); } catch (e) {} }); }
+    parca.push(h("label", { class: "suz-alan suz-ara" }, h("span", {}, "Ara"), a)); }
+  if (!parca.length) return null;
+  return h("div", { class: "suz-cubuk", role: "search", "aria-label": "Öğrenci filtresi" }, ...parca, SUZ.ara && ARA_SAYFA.has(SAYFA) ? h("span", { class: "not" }, `${OGR.length} öğrenci`) : null);
+}
+function ogrSubeSec(sonra) {   // tek şube gerektiren işlem: önce şube seçilir, filtre o şubeye geçer
+  const G = gorSiniflar(); if (G.length <= 1) { sonra(); return; }
+  $("#dlgIc").innerHTML = ""; const s = h("select", { "aria-label": "Şube" }, ...G.map(x => h("option", { value: x.id }, `${x.okul ? x.okul + " · " : ""}${x.ad}`)));
+  $("#dlgIc").append(h("div", { style: "display:flex;flex-direction:column;gap:10px;width:min(380px,80vw)" }, h("h3", { style: "margin:0" }, "Hangi şube?"), h("label", {}, "Şube", s),
+    h("div", { class: "ok-alt" }, h("button", { class: "btn", type: "button", on: { click: () => $("#dlg").close() } }, "Vazgeç"),
+      h("button", { class: "btn ana", type: "button", on: { click: async () => { $("#dlg").close(); await suzDegis(SUZ.okul, s.value); sonra(); } } }, "Devam"))));
+  const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
 }
 async function anahtarAl(tid) {
   if (ANAHTAR[tid]) return ANAHTAR[tid];
@@ -3121,6 +3194,7 @@ const BRANSLI_OGR = new Set(["kitap", "test", "karne", "acik"]), BRANSLI_OGT = n
 function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayfa içeriğini çağıran doldurur)
   if (ROL === "ogr" && typeof OGR_YONLEN !== "undefined" && OGR_YONLEN[SAYFA]) { OGR_BIRLESIK_AC = SAYFA; SAYFA = OGR_YONLEN[SAYFA]; }   /* 31.12.2026 (#22) */
   try { izSayfaDegisti(); } catch (e) {}
+  if (ROL === "ogt" && SINIF) try { ogrGorunum(); } catch (e) { console.warn("filtre", e); }
   const k = $("#kok"); k.innerHTML = "";
   const nav = h("nav", { "aria-label": "Ana menü" }), mnav = h("nav", { class: "mobil-nav", "aria-label": "Ana menü" });
   MENU[ROL].filter(menuGoster).forEach(m => { const [id, ad, ik, , renk] = m, A = menuAlt(ROL, m), S = A ? A.map(x => x[0]) : [id], aktif = S.includes(SAYFA) || S.includes(((typeof MENU_TAKMA !== "undefined" && MENU_TAKMA[ROL]) || {})[SAYFA]);
@@ -3151,7 +3225,7 @@ function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayf
   const sev = ROL === "ogr" || (BAKIS && SAYFA === "bakis") ? +((SINIF && SINIF.seviye) || 0) : 0; document.body.classList.remove("odak", "etk-tam");
   k.append(h("div", { class: "app" + (sev >= 5 && sev <= 8 ? " sev-" + sev : "") }, yan, main), mnav);
   requestAnimationFrame(() => { const c = mnav.querySelector("[aria-current=page]"); if (c && mnav.scrollWidth > mnav.clientWidth) mnav.scrollLeft = c.offsetLeft - (mnav.clientWidth - c.offsetWidth) / 2; });
-  if (ROL === "ogt") { if (SINIF && ogtTumSiniflar()) { const c = duzeyCubugu(); if (c) ic.append(c); } else ic.append(sinifCubugu()); if (!SINIF && SAYFA !== "profil") return sinifYok(ic); }
+  if (ROL === "ogt") { if (!SINIF && SAYFA !== "profil") return sinifYok(ic); if (SINIF && !SUZ_SAYFA[SAYFA]) { const c = duzeyCubugu(); if (c) ic.append(c); } }   /* 31.12.2026: üstteki şube seçicisi kalktı; filtre sayfanın içinde */
   if (ROL === "ogr" && VELI_DON) ic.append(h("div", { class: "veli-serit" }, h("span", {}, `${VELI_DON.cocuk || BEN.takma_ad} adlı çocuğunuzun ekranındasınız.`), h("button", { class: "btn", type: "button", on: { click: veliyeDon } }, "← Veli paneline dön")));
   if (ROL === "veli" && innerWidth <= 860) ic.append(h("div", { style: "display:flex;justify-content:flex-end;gap:6px" }, h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış")));
   if (ROL === "yon" && innerWidth <= 860 && !ONIZLEME) ic.append(h("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:6px" }, h("span", { class: "not" }, (KULLANICI && KULLANICI.email) || "Yönetici"), h("span", { style: "display:flex;gap:6px" }, h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim"), h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış"))));
@@ -3162,6 +3236,7 @@ function uygulama(kabuk) {   // kabuk === true: yalnız menü ve çerçeve (sayf
   const BGRUP = GRUP && bransSorulur(ROL, GRUP[0]); if (BGRUP && kabuk !== true) ic.append(bransBaslik(GRUP));
   if (GRUP && GRUP[3] && menuAlt(ROL, GRUP).length > 1) { depo.yaz("grup_" + ROL + (ONIZLEME ? "_oniz" : "") + "_" + GRUP[0], SAYFA);   /* 25.12.2026 (inceleme S06): son açılan alt sekme rol başına ayrı hatırlanır */
     ic.append(h("div", { class: "alt-sekme", role: "tablist", "aria-label": GRUP[1] }, ...menuAlt(ROL, GRUP).map(([sid, sad]) => h("button", { type: "button", role: "tab", "aria-selected": String(sid === SAYFA), on: { click: () => { if (sid !== SAYFA) { SAYFA = sid; uygulama(); } } } }, sad)))); }
+  if (kabuk !== true && ROL === "ogt" && SINIF && SUZ_SAYFA[SAYFA]) { const sc = suzgecCubugu(); if (sc) ic.append(sc); }
   if (kabuk !== true && !BGRUP && ROL !== "yon" && (ROL === "ogr" ? BRANSLI_OGR : BRANSLI_OGT).has(SAYFA)) { const bc = bransCubugu(); if (bc) ic.append(bc); }
   if (kabuk !== true && (ROL === "ogt" || ROL === "yon") && !ONIZLEME) ic.append(sifreIstekSerit());
   if (kabuk !== true) sadeBaslat(ic);
@@ -4521,7 +4596,7 @@ function devamKarti() {
 // öğretmen ana sayfası
 async function ogtAnaSayfa(ic) {
   const saat = new Date().getHours(), sel = saat < 11 ? "Günaydın" : saat < 18 ? "İyi günler" : "İyi akşamlar";
-  ic.append(bas(`${sel} ${(OGT && OGT.ad) || ""}`.trim(), `${SINIF.ad} · ${OGR.length} öğrenci`));
+  ic.append(bas(`${sel} ${(OGT && OGT.ad) || ""}`.trim(), `${gorAd()} · ${OGR.length} öğrenci`));
   const hb = (ad, alt, s, cls) => h("button", { type: "button", class: cls || "", on: { click: git_(s) } }, h("b", {}, ad), h("span", {}, alt));
   ic.append(h("section", { class: "hizli4", "aria-label": "Hızlı işlemler" }, hb("Sınav oluştur", "Havuzdan seç, A-B kitapçık, karekod", "sinav", "koyu"), hb("Ödev ver", "Test, dosya ya da video + test + etkinlik", "odev", "yesil"),
     hb("Canlı ders planla", "Bağlantı, saat, öğrenciler", "canli"), hb("Duyuru yaz", "Sınıfa ya da öğrenciye", "duyuru")));
@@ -4550,7 +4625,7 @@ async function ogtAnaSayfa(ic) {
   const kodlar = Object.keys(son).sort((a, b) => son[b].localeCompare(son[a])).slice(0, 8).sort((a, b) => a.localeCompare(b, "tr", { numeric: true }));
   /* 25.12.2026 (inceleme T06): haritanın kapsamı başlıkta yazar (son çalışılan en çok 8 konu); bütün konular Sınıf tablosunda */
   const topKonu = new Set(T.map(s => (TID[s.test_id] || {}).f).filter(Boolean).map(f => f.kod)).size;
-  const hk = h("section", { class: "kart" }, h("div", { class: "baslik-satir", style: "margin-bottom:8px" }, h("div", {}, h("h3", { style: "margin:0" }, `${SINIF.ad} · konu haritası`),
+  const hk = h("section", { class: "kart" }, h("div", { class: "baslik-satir", style: "margin-bottom:8px" }, h("div", {}, h("h3", { style: "margin:0" }, `${gorAd()} · konu haritası`),
       kodlar.length ? h("small", { class: "not" }, `Son çalışılan ${kodlar.length} konu gösteriliyor${topKonu > kodlar.length ? ` (test çözülen ${topKonu} konudan)` : ""} · `, menuVar("ogt", "tablo") ? h("button", { type: "button", class: "gb-hedef", on: { click: git_("tablo") } }, "bütün konular: Sınıf tablosu") : null) : null),
     h("div", { class: "isi-not", style: "color:inherit" }, h("i", { style: "background:#c8414f" }), "%0–39", h("i", { style: "background:#e7b04a" }), "%40–69", h("i", { style: "background:#2f8a57" }), "%70+", h("i", { style: "background:color-mix(in srgb,var(--soluk) 15%,transparent)" }), "çözmedi")));
   if (!kodlar.length) hk.append(bosEkran("▦", "Henüz test çözülmedi", "Öğrenciler test çözdükçe her konunun başarısı burada renkli karelerle görünür.", h("button", { class: "btn ana", type: "button", on: { click: git_("odev") } }, "Test ödevi ver")));
@@ -5439,7 +5514,7 @@ function duzeyCubugu() {
   const L = [...D.keys()].sort((a, b) => a - b), mob = [innerWidth <= 860 && innerWidth > 600 ? h("button", { class: "btn", type: "button", on: { click: () => { SAYFA = "profil"; uygulama(); scrollTo(0, 0); } } }, "Profilim") : null, innerWidth <= 860 && innerWidth > 600 ? h("button", { class: "btn", type: "button", on: { click: cikis } }, "Çıkış") : null];   /* Bakım #46 */
   if (L.length < 2 && !mob.some(Boolean)) return null;
   const s = L.length > 1 ? h("select", { "aria-label": "Konuların düzeyi", style: "padding:6px 10px" }, ...L.map(v => h("option", { value: String(v) }, SEVIYE_AD[v] || `${v}. sınıf`))) : null;
-  if (s) { s.value = String(aktifSeviye()); s.onchange = async () => { const y = D.get(+s.value); if (!y) return; SINIF = y.x; SEVIYE_SEC = null; depo.yaz("sinif", SINIF.id); yukleniyor(); await sinifYukle(); uygulama(); }; }
+  if (s) { s.value = String(aktifSeviye()); s.onchange = async () => { const y = D.get(+s.value); if (!y) return; SINIF = y.x; SEVIYE_SEC = null; depo.yaz("sinif", SINIF.id); if (SUZ.sinif && SUZ.sinif !== SINIF.id) { SUZ.sinif = ""; suzKaydet(); } yukleniyor(); await sinifYukle(); uygulama(); }; }
   return h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end" }, s ? h("span", { class: "not" }, "Konular") : null, s, ...mob);
 }
 const kaynakSerit = aktif => h("div", { class: "kaynak-serit", role: "note" }, h("span", {}, "Kaynaklar:"),
@@ -6606,12 +6681,12 @@ kaynak(ic) { ogtKaynaklar(ic); },
 ders(ic) { ogtDersler(ic); },
 tablo(ic) {
   const K = KODLAR().filter(k => VB(VERI.find(f => f.kod === k))); const tum = OGR.map(o => cikti(o.id));
-  ic.append(bas("Sınıf tablosu", `${SINIF.ad} · öğrenci × öğrenme çıktısı başarısı (%)`, h("button", { class: "btn", type: "button", on: { click: () => {
-    indir(`${SINIF.ad}_sinif_tablosu.csv`, [["Numara", "Takma ad", ...K, "Genel"], ...OGR.map((o, i) => { let D = 0, N = 0; const r = K.map(k => { const v = tum[i][k]; if (!v) return ""; D += v.d; N += v.n; return Math.round(100 * v.d / v.n); }); return [o.numara, o.takma_ad, ...r, N ? Math.round(100 * D / N) : ""]; })]); } } }, "Excel'e aktar")));
+  ic.append(bas("Sınıf tablosu", `${gorAd()} · öğrenci × öğrenme çıktısı başarısı (%)`, h("button", { class: "btn", type: "button", on: { click: () => {
+    indir(`${gorAd().replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, "_")}_sinif_tablosu.csv`, [["Numara", "Takma ad", ...K, "Genel"], ...OGR.map((o, i) => { let D = 0, N = 0; const r = K.map(k => { const v = tum[i][k]; if (!v) return ""; D += v.d; N += v.n; return Math.round(100 * v.d / v.n); }); return [o.numara, o.takma_ad, ...r, N ? Math.round(100 * D / N) : ""]; })]); } } }, "Excel'e aktar")));
   { const mod = depo.al("tablo_mod", "test"), sk = h("div", { class: "sekme", role: "tablist", style: "max-width:460px;margin-bottom:12px" });
     [["test", "Test başarısı (%)"], ["etk", "Etkinlik tamamlama"]].forEach(([t, a]) => sk.append(h("button", { type: "button", role: "tab", "aria-selected": String(mod === t), on: { click: () => { depo.yaz("tablo_mod", t); uygulama(); } } }, a)));
     ic.append(sk); if (mod === "etk") return OGTS.etkinlik(ic, true); }
-  if (!OGR.length) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Bu sınıfta öğrenci yok. Öğrenciler bölümünden ekleyin."))); return; }
+  if (!OGR.length) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, SUZ.ara ? "Aramaya uyan öğrenci yok." : "Bu sınıfta öğrenci yok. Öğrenciler bölümünden ekleyin."))); return; }
   if (!K.length) { ic.append(h("div", { class: "kart" }, h("p", { class: "ekran-yok" }, "Henüz çözülen test yok. Ödevler bölümünden sınıfa test atayın."))); return; }
   const sinifOrt = K.map(k => { let d = 0, n = 0; tum.forEach(R => { if (R[k]) { d += R[k].d; n += R[k].n; } }); return n ? Math.round(100 * d / n) : null; });
   const dolu = sinifOrt.filter(x => x != null);
@@ -10382,16 +10457,19 @@ function topluCoz(metin) {
 }
 function sifreListesi(L) { indir(`${SINIF.ad}_giris_bilgileri.csv`, [["Okul no", "Ad soyad", "Kullanıcı adı", "İlk giriş şifresi", "Sınıf (girişte yazılır)", "Sınıf kodu (yedek)"],
   ...L.map(o => [o.numara, o.takma_ad, o.kullanici_adi || "", o.hesap_kuruldu ? "kendi şifresini belirledi" : o.pin, SINIF.seviye || 7, SINIF.kod])]); }
+let OGR_EKLE_AC = false;
 function ogtOgrenciler(ic) {
+  const TEK = ROL !== "ogt" || GOR_S.length <= 1;   /* 31.12.2026: birden çok şube görünürken sınıf bilgisi ve toplu kayıt gizli; "Öğrenci ekle" önce şube sorar */
   const PANEL = {}, panelAc = k => { const p = PANEL[k]; if (!p) return; Object.entries(PANEL).forEach(([a, x]) => { if (a !== k) x.hidden = true; }); p.hidden = !p.hidden; if (!p.hidden) { if (p.classList.contains("kapali")) { const kb = p.querySelector(".katla-bas"); if (kb) kb.click(); } p.scrollIntoView({ behavior: "smooth", block: "start" }); } };
   const ustDug = h("div", { class: "ok-alt", style: "margin:0" },
-    (SAHIP() || ROL === "yon") ? h("button", { class: "btn ana", type: "button", on: { click: () => panelAc("toplu") } }, "＋ Öğrenci ekle") : null,
-    SAHIP() ? h("button", { class: "btn", type: "button", on: { click: () => panelAc("sinif") } }, "Sınıf bilgisi") : null,
+    (TEK && (SAHIP() || ROL === "yon")) || (!TEK && ROL === "ogt") ? h("button", { class: "btn ana", type: "button", on: { click: () => TEK ? panelAc("toplu") : ogrSubeSec(() => { OGR_EKLE_AC = true; uygulama(); }) } }, "＋ Öğrenci ekle") : null,
+    TEK && SAHIP() ? h("button", { class: "btn", type: "button", on: { click: () => panelAc("sinif") } }, "Sınıf bilgisi") : null,
+    ROL === "ogt" ? h("button", { class: "btn", type: "button", title: "Okul ve şube seçerek sınıf aç ya da sınıfa katıl", on: { click: yeniSinif } }, "＋ Yeni sınıf") : null,
     h("button", { class: "btn", type: "button", on: { click: () => sifreListesi(OGR) } }, "Giriş bilgilerini indir"));
-  ic.append(bas("Öğrenciler", `${SINIF.ad} · ${OGR.length} öğrenci${SINIF.okul ? " · " + SINIF.okul : ""}`, ustDug));
+  ic.append(bas("Öğrenciler", `${gorAd()} · ${OGR.length} öğrenci${TEK && SINIF.okul ? " · " + SINIF.okul : ""}`, ustDug));
   const durum = h("p", { class: "not", role: "status" });
   // sınıf bilgisi
-  if (SAHIP()) { const [il, ilce] = ilIlceSec(SINIF.il, SINIF.ilce), okulS = okulSec(il, ilce, SINIF.okul);
+  if (TEK && SAHIP()) { const [il, ilce] = ilIlceSec(SINIF.il, SINIF.ilce), okulS = okulSec(il, ilce, SINIF.okul);
     const sv = h("select", { "aria-label": "Sınıf seviyesi" }); DUZEY.filter(v => v <= 12).forEach(v => sv.append(h("option", { value: v }, `${v}. sınıf`))); sv.value = SINIF.seviye || 7;
     const d = h("span", { class: "not", role: "status" });
     const kay = h("button", { class: "btn ana", type: "button", on: { click: async () => { kay.disabled = true; d.textContent = "Kaydediliyor…";
@@ -10403,7 +10481,7 @@ function ogtOgrenciler(ic) {
       h("div", { class: "izgara i4" }, h("label", {}, "İl", il), h("label", {}, "İlçe", ilce), h("label", {}, "Seviye", sv), h("label", {}, "Okul", okulS.el)), h("div", { class: "ok-alt" }, kay, d));
     PANEL.sinif.hidden = !eksik; ic.append(PANEL.sinif); }
   // toplu kayıt
-  if (SAHIP() || ROL === "yon") {
+  if (TEK && (SAHIP() || ROL === "yon")) {
     const ta = h("textarea", { rows: "7", style: "width:100%", placeholder: "Excel'den kopyalayıp yapıştırın. Sütun sırası:\nOkul no · Ad · Soyad · Şube · Veli adı · Veli tel · Anne adı · Anne tel\n(Veli 1. yakın, anne 2. yakın olarak kaydedilir; öğrenci ilk girişte velisinin yakınlığını seçer.)\n\nÖrnek:\n58\tBeren\tKoçak\t7-C\tEkrem Koçak\t0532 111 22 33", spellcheck: "false" });
     const on = h("div", { class: "toplu-onizle" }), sonuc = h("div"), kd = h("span", { class: "not", role: "status" });
     const onizle = () => { const L = topluCoz(ta.value); on.innerHTML = ""; if (!L.length) return;
@@ -10434,12 +10512,12 @@ function ogtOgrenciler(ic) {
     modSec(mod); PANEL.toplu.hidden = !!OGR.length; ic.append(PANEL.toplu); }
   // liste
   const l = h("div");
-  const ciz = () => { l.innerHTML = ""; if (!OGR.length) { l.append(h("p", { class: "ekran-yok" }, "Henüz öğrenci yok. \"＋ Öğrenci ekle\" ile tek tek ya da Excel'den kaydedin.")); return; }
+  const ciz = () => { l.innerHTML = ""; if (!OGR.length) { l.append(h("p", { class: "ekran-yok" }, SUZ.ara ? "Aramaya uyan öğrenci yok." : "Henüz öğrenci yok. \"＋ Öğrenci ekle\" ile tek tek ya da Excel'den kaydedin.")); return; }
     const sifreBelirle = async o => { const v = prompt(`${ogrAd(o)} için yeni ilk giriş şifresi (6 rakam):`, ""); if (v == null) return; if (!/^\d{6}$/.test(v.trim())) { durum.textContent = "Şifre 6 rakam olmalı."; return; }
       try { o.pin = await q(sb.rpc("sifre_belirle", { p_ogrenci: o.id, p_pin: v.trim() })); o.kullanici = null; o.hesap_kuruldu = false; durum.textContent = `${ogrAd(o)}: yeni ilk şifre ${o.pin}. Öğrenci "İlk giriş"ten girip yeni şifresini belirler; sonuçları korunur.`; ciz(); } catch (er) { durum.textContent = hataMetni(er); } };
     const sifreYenile = async (o, b) => { b.disabled = true; try { o.pin = await q(sb.rpc("sifre_yenile", { p_ogrenci: o.id })); o.kullanici = null; o.hesap_kuruldu = false; durum.textContent = `${ogrAd(o)}: yeni ilk şifre ${o.pin}.`; ciz(); } catch (er) { b.disabled = false; durum.textContent = hataMetni(er); } };
     l.append(yonTablo(["No", "Ad soyad", "Şube", "Giriş", "Son giriş", "Test", "Ortalama", "Kayıt", ""], OGR.map(o => { const S = Object.values(SONUC[o.id] || {}), ort = S.length ? Math.round(S.reduce((x, y) => x + y.yuzde, 0) / S.length) : null;
-      return h("tr", {}, h("td", { class: "sayi" }, String(o.numara)), h("td", {}, h("button", { class: "ad-bag", type: "button", title: "Bilgileri aç", on: { click: () => ogrBilgiPencere(o, x => { Object.assign(o, x); ciz(); }) } }, o.ad && o.soyad ? `${o.ad} ${o.soyad}` : o.takma_ad)), h("td", {}, o.okul_sinif || "–"),
+      return h("tr", {}, h("td", { class: "sayi" }, String(o.numara)), h("td", {}, h("button", { class: "ad-bag", type: "button", title: "Bilgileri aç", on: { click: () => ogrBilgiPencere(o, x => { Object.assign(o, x); ciz(); }) } }, o.ad && o.soyad ? `${o.ad} ${o.soyad}` : o.takma_ad)), h("td", {}, o.okul_sinif || (!TEK ? (SINIFLAR.find(x => x.id === o.sinif_id) || {}).ad || "–" : "–")),
         h("td", { "data-s": o.hesap_kuruldu ? "1" : "0" }, o.hesap_kuruldu ? h("span", {}, h("span", { class: "etiket e-iyi" }, "hesap kurdu"), h("small", { class: "not" }, ` ${o.kullanici_adi || ""}`)) : h("span", {}, h("span", { class: "etiket e-orta" }, o.kullanici ? "hesabını kurmadı" : "henüz girmedi"), h("small", { class: "not" }, ` ilk şifre ${o.pin}`))),
         h("td", { "data-s": o.son_giris || "" }, o.son_giris ? once(o.son_giris) : "–"), h("td", { class: "sayi" }, String(S.length)),
         h("td", { "data-s": ort == null ? "-1" : String(ort) }, ort != null ? h("span", { class: "etiket e-" + (ort >= 70 ? "iyi" : ort >= 50 ? "orta" : "zayif") + " sayi" }, `%${ort}`) : "–"),
@@ -10450,8 +10528,9 @@ function ogtOgrenciler(ic) {
               h("p", { class: "not", style: "margin:0" }, "Öğrenci şifresini unuttuysa yeni bir ilk şifre verin. Öğrenci \"İlk giriş\"ten girip kendi şifresini yeniden belirler; sonuçları korunur."),
               h("div", { class: "ok-alt" }, h("button", { class: "btn", type: "button", on: { click: () => { $("#dlg").close(); sifreBelirle(o); } } }, "Şifreyi ben yazayım"),
                 h("button", { class: "btn ana", type: "button", on: { click: e => { $("#dlg").close(); sifreYenile(o, e.currentTarget); } } }, "Rastgele şifre ver"))));
-            const d = $("#dlg"); try { d.showModal(); } catch (x) { d.setAttribute("open", ""); } }] : null]))); }), { ara: "Numara, ad ya da kullanıcı adı ara…" })); };
-  ic.append(h("div", { class: "kart" }, h("h3", {}, `${OGR.length} öğrenci`), l, durum), ipucu("Öğrenci ilk girişte sınıfını (ör. 7), okul numarasını ve ilk şifresini yazar; sonra kendi kullanıcı adını ve şifresini belirler. Şifresini unutan öğrenciye \"Şifre belirle\" ya da \"Şifreyi yenile\" ile yeni ilk şifre verin; öğrenci yeniden \"İlk giriş\"ten girer, sonuçları korunur.", "Giriş nasıl çalışır?"), sinifAyarKarti()); ciz();
+            const d = $("#dlg"); try { d.showModal(); } catch (x) { d.setAttribute("open", ""); } }] : null]))); }), ROL === "ogt" ? { araYok: true } : { ara: "Numara, ad ya da kullanıcı adı ara…" })); };   /* 31.12.2026: öğretmende arama üstteki filtrede */
+  ic.append(h("div", { class: "kart" }, h("h3", {}, `${OGR.length} öğrenci`), l, durum), ipucu("Öğrenci ilk girişte sınıfını (ör. 7), okul numarasını ve ilk şifresini yazar; sonra kendi kullanıcı adını ve şifresini belirler. Şifresini unutan öğrenciye \"Şifre belirle\" ya da \"Şifreyi yenile\" ile yeni ilk şifre verin; öğrenci yeniden \"İlk giriş\"ten girer, sonuçları korunur.", "Giriş nasıl çalışır?"), ...(TEK ? [sinifAyarKarti()] : [])); ciz();
+  if (OGR_EKLE_AC) { OGR_EKLE_AC = false; if (TEK && PANEL.toplu) setTimeout(() => { if (PANEL.toplu.hidden) panelAc("toplu"); else { if (PANEL.toplu.classList.contains("kapali")) { const kb = PANEL.toplu.querySelector(".katla-bas"); if (kb) kb.click(); } PANEL.toplu.scrollIntoView({ behavior: "smooth", block: "start" }); } }, 150); }
 }
 // satır işlemleri tek düğmede: ⋯ → küçük menü
 let SATIR_MENU = null;
@@ -10864,7 +10943,8 @@ async function hikayeKarti() {
 async function ogtTakipSayfa(ic) {
   ic.append(bas("Öğrenci takibi", "Kim çalışıyor, kim geride kaldı? Takip nedeni (çalışmıyor, geciken ödev, %40 altı kazanım) olan öğrenciler üstte. Yaptığınız işlemi (görüşme, yakınla görüşme, program, yeniden ölçüm, hatırlatma) kaydedin; öğrencinin sonra dönüp dönmediğini sistem izler."));
   if (!SINIF) { ic.append(bosEkran("☷", "Sınıf yok", "Önce bir sınıf oluşturun.")); return; }
-  let L; try { L = (await q(sb.rpc("sinif_takip", { p_sinif: SINIF.id }))) || []; }
+  let L = []; try { for (const x of (GOR_S.length ? GOR_S : [SINIF])) L.push(...((await q(sb.rpc("sinif_takip", { p_sinif: x.id }))) || []));   /* 31.12.2026: filtredeki şubeler */
+    const gor = new Set(OGR.map(o => o.id)), gordu = new Set(); L = L.filter(o => gor.has(o.id) && !gordu.has(o.id) && gordu.add(o.id)); }
   catch (e) { ic.append(h("section", { class: "kart" }, oyunKurulmamis(e) ? bosEkran("⚙", "Takip sistemi kurulmamış", "Supabase'de 45_oyun.sql dosyasını çalıştırın.") : h("p", { class: "ekran-yok" }, hataMetni(e)))); return; }
   const simdi = Date.now(), gunOnce = s => s ? Math.floor((simdi - new Date(s).getTime()) / 864e5) : null, bugunS = bugun();
   let TK = []; try { TK = await q(sb.from("takip_kayit").select("*").in("ogrenci_id", L.map(o => o.id)).order("tarih", { ascending: false })); } catch (e) {}
@@ -10895,14 +10975,15 @@ async function ogtTakipSayfa(ic) {
   const GRUP = [["calismadi", "Hiç çalışmadı", o => o.once == null], ["uzun", "7+ gündür çalışmıyor", o => o.once != null && o.once >= 7], ["gecikme", "Geciken ödev", o => o.neden.some(n => /geciken ödev/.test(n[0]))],
     ["dusuk", "%40 altı kazanım", o => o.neden.some(n => /%40 altı/.test(n[0]))], ["basamak", "İlk basamakta kalan", o => o.neden.some(n => /ilk basamakta/.test(n[0]))], ["oruntu", "Dikkat/okuma örüntüsü", o => o.neden.some(n => /örüntüsü/.test(n[0]))]];
   const puan = o => o.neden.reduce((a, n) => a + (n[1] === "e-zayif" ? 2 : 1), 0);
-  const sw = h("input", { type: "checkbox" }); sw.checked = SINIF.siralama !== false;
-  sw.addEventListener("change", async () => { try { await q(sb.rpc("sinif_siralama_ac", { p_sinif: SINIF.id, p_acik: sw.checked })); SINIF.siralama = sw.checked; bilgi(`<p>Sınıf sıralaması ${sw.checked ? "açıldı" : "kapatıldı"}.</p>`); } catch (e) { sw.checked = !sw.checked; bilgi(`<p>${kac(hataMetni(e))}</p>`); } });
+  const TS = GOR_S.length === 1 ? GOR_S[0] : null;   /* sıralama ayarı şube başına: yalnız tek şube görünürken */
+  const sw = h("input", { type: "checkbox" }); sw.checked = !TS || TS.siralama !== false;
+  sw.addEventListener("change", async () => { if (!TS) return; try { await q(sb.rpc("sinif_siralama_ac", { p_sinif: TS.id, p_acik: sw.checked })); TS.siralama = sw.checked; bilgi(`<p>Sınıf sıralaması ${sw.checked ? "açıldı" : "kapatıldı"}.</p>`); } catch (e) { sw.checked = !sw.checked; bilgi(`<p>${kac(hataMetni(e))}</p>`); } });
   const ciz = () => {
     k.innerHTML = "";
     const F = h("div", { class: "secenek-satir", style: "display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px" },
       h("div", { class: "devam-sekme", role: "tablist", "aria-label": "Liste" }, ...[[true, `Takip gereken (${takipN})`], [false, `Hepsi (${L.length})`]].map(([v, a]) => h("button", { type: "button", role: "tab", "aria-selected": String(yalniz === v), on: { click: () => { yalniz = v; sec.clear(); ciz(); } } }, a))),
       h("label", {}, "Sırala ", h("select", { on: { change: e => { sirala = e.target.value; ciz(); } } }, ...[["oncelik", "Öncelik (neden sayısı ve ağırlığı)"], ["takip", "Son çalışma"], ["hafta", "Bu hafta XP"], ["seviye", "Seviye"], ["numara", "Numara"]].map(([v, a]) => { const op = h("option", { value: v }, a); if (v === sirala) op.selected = true; return op; }))),
-      h("label", { style: "margin-left:auto;display:flex;gap:6px;align-items:center" }, sw, "Öğrencilere sınıf sıralaması açık"));
+      TS ? h("label", { style: "margin-left:auto;display:flex;gap:6px;align-items:center" }, sw, "Öğrencilere sınıf sıralaması açık") : null);
     k.append(F);
     if (yalniz && takipN) k.append(h("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px" }, h("span", { class: "not", style: "align-self:center" }, "Neden:"),
       ...[["", "Hepsi", () => true], ...GRUP].map(([id, ad, f]) => { const n = L.filter(o => o.takip && f(o)).length; if (id && !n) return null;
@@ -10965,7 +11046,8 @@ function takipHatirlat(S) {
     h("label", {}, "Hazır mesaj", ss), h("label", {}, "Başlık", bs), h("label", {}, "Mesaj", mt), durum,
     h("div", { class: "ok-alt" }, h("button", { class: "btn", type: "button", on: { click: () => $("#dlg").close() } }, "Vazgeç"),
       h("button", { class: "btn ana", type: "button", on: { click: async e => { e.target.disabled = true;
-        try { await q(sb.rpc("duyuru_gonder", { p_hedef: "kisi", p_sinif: SINIF.id, p_ogrenciler: S.map(o => o.id), p_baslik: bs.value, p_metin: mt.value, p_onemli: false })); try { await q(sb.from("takip_kayit").insert(S.map(o => ({ ogrenci_id: o.id, eylem: "hatirlatma" })))); } catch (y) {} $("#dlg").close(); bilgi(`<p>Hatırlatma ${S.length} öğrenciye gönderildi.</p>`); }
+        try { const SG = {}; S.forEach(o => { const sid = (OGR_TUM.find(x => x.id === o.id) || {}).sinif_id || SINIF.id; (SG[sid] = SG[sid] || []).push(o.id); });   /* 31.12.2026: şube şube gönderilir */
+          for (const [sid, ids] of Object.entries(SG)) await q(sb.rpc("duyuru_gonder", { p_hedef: "kisi", p_sinif: sid, p_ogrenciler: ids, p_baslik: bs.value, p_metin: mt.value, p_onemli: false })); try { await q(sb.from("takip_kayit").insert(S.map(o => ({ ogrenci_id: o.id, eylem: "hatirlatma" })))); } catch (y) {} $("#dlg").close(); bilgi(`<p>Hatırlatma ${S.length} öğrenciye gönderildi.</p>`); }
         catch (x) { e.target.disabled = false; durum.textContent = hataMetni(x); } } } }, "Gönder"))));
   const d = $("#dlg"); try { d.showModal(); } catch (e) { d.setAttribute("open", ""); }
 }
@@ -12675,6 +12757,7 @@ YONS.bireysel = ic => yonOgrenciler(ic, "bireysel");
 // ---------- yönetici: son güncellemeler ve yapılacaklar ----------
 // Her güncellemede en üste yeni kayıt eklenir (KURULUM_ADIMLARI.txt ile aynı numaralar). Sayfa son 10 kaydı gösterir.
 const GUNCELLEMELER = [
+  { no: 166, tarih: "2026-12-31", baslik: "Öğretmende şube filtresi", maddeler: ["Sağ üstteki şube seçimi kaldırıldı. Öğretmen açılışta bütün öğrencilerini birlikte görür.", "Ana sayfa ve Sınıfım (Sınıf tablosu, Öğrenci takibi, Soru analizi, Öğrenciler) sayfalarının üstünde filtre var: okul, şube ve öğrenci adı ya da numarasıyla arama. Farklı sınıf düzeyleri birlikteyse konu sütunları için düzey seçilir.", "Öğrenci eklerken önce şube sorulur; \"+ Yeni sınıf\" Öğrenciler sayfasında. Çalışma programları ve dosya paylaşımı şube seçerek yapılır."] },
   { no: 165, tarih: "2026-12-31", baslik: "Öğretmen ekranları sadeleşti", maddeler: ["Ödev ve sınav sekmelerinin başındaki \"Kaynaklar\" satırı kaldırıldı; \"Sınav programlarını da göster\" kutusu yalnız sınav programlı öğrencisi olan öğretmende görünüyor.", "Kimlere verileceği seçilirken tek okullu öğretmene il, ilçe ve okul süzgeçleri çıkmıyor; bölünmüş bağlam soruları için uyarı tek satır. Test adı boş bırakılırsa konudan ad veriliyor (ör. \"7.1.1 Tam Sayılar ve Rasyonel Sayılar · Test\").", "Simülasyonlar öğretmenin sınıf düzeyiyle açılıyor; Öğrenciler sayfasında tek \"Öğrenci ekle\" düğmesi var (içinde Tek tek ya da Excel'den). Telefonda üst satırdaki ＋ ve Çıkış kalktı; \"+ Yeni sınıf\" sınıf seçiminin son satırında."] },
   { no: 164, tarih: "2026-12-31", baslik: "Gelişimim tek sayfa, sade inceleme ve hesap", maddeler: ["Öğrencinin Özetim ve Analizim sayfaları tek Gelişimim sayfası oldu: önce bu haftanın üç sayısı, sonra zorlandığın konular, sıradaki adım (tek düğme) ve Koçun kartı; ayrıntılar katlı bölümlerde.", "Telefonda test sonrası incelemede çözüm \"neden yanlış yaptın?\" sorusunun üstünde; neden tek satırlık listeden seçiliyor, yıldızlar ve + Terim ⋯ menüsünde, ekranda tek ana düğme (Sonraki) var.", "Hesabım'da tek Kaydet düğmesi; şifre değiştirme katlı, Çıkış en altta. Soru havuzu boşken yalnız \"Henüz hatan yok\" görünüyor.", "Öğretmenin bastığı test ve denemelerde tarih filigranı yok; öğrencinin çıktısındaki filigran ekranda sayfanın dışına taşmıyor.", "Tanıtımda Test hazırla yalnız 7.1.1'i seçtiriyor (öteki konular \"Kayıt olunca açılır\"), Öğrenci takibi örnek öğrencilerle dolu, Deniz'in Gelişimim sayfasında örnek sonuçlar var."] },
   { no: 163, tarih: "2026-12-31", baslik: "Öğrenci sayfa adları", maddeler: ["Öğrencinin Hesabım ve Planım sayfalarının başlığı menüdeki adla aynı oldu (önceden Profilim ve Programım yazıyordu).", "Tanıtım testinde çözüm kutusunda \"Doğru cevap\" iki kez yazıyordu; bir kez yazıyor."] },
